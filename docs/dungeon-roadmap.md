@@ -74,7 +74,7 @@
 ## 毎日の実行のやり方（実行する Claude 向け）
 1. まずこのスレッドの新しいメッセージ（あなたの直し・答え）を読む。直しがあれば、それを先にやる。
 2. 表で「まだ」「とちゅう」の作業のうち、🔶 のついていない一番上を1つ進める（🔶 の作業でも、判断がすでに出ていれば進めてよい）。
-3. 試作の元ファイル `/mnt/project-files/battle-ui/terrain/terrain.html` を直し、版を1つ上げて試作のページを出しなおす。前の形と設定で比べられるようにする。
+3. 試作の元ファイルはリポジトリ brain-dungeon2 の `prototype/terrain/terrain.html`（表は `docs/dungeon-roadmap.md`）。直して版を1つ上げ、main にコミットして push し、試作のページ（崖の部屋の試作）を出しなおす。プロジェクトのフォルダの `battle-ui/terrain/terrain.html` と `dungeon-plan/roadmap.md` にも同じものを写す。前の形と設定で比べられるようにする。
 4. 画像を `/mnt/project-files/battle-ui/terrain/` に置く。
 5. 決まったこと・わかったことはメモ（art-and-effects / dungeon-types）に書く。この表の状態を直す。
 6. 報告は短く（できた物・画像・つぎにやる物・質問）。🔶 に来たら質問をならべて、その作業は「止まっている」にする。
