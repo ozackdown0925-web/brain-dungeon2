@@ -11,8 +11,8 @@
 - キャラ・敵の絵は保護者が描く。地形（ダンジョンのマップチップ）は Claude がコードで1ドットずつ描く。既存のゲームの絵をドット単位で写さない（描き方だけ取り入れる）。
 
 ## フォルダ
-- `prototype/terrain/terrain.html`：地形（崖の部屋）の試作。claude.ai の試作のページ（崖の部屋の試作）と同じ中身。
-- `prototype/battle/waza.html`：技の動きの試作（いちばん新しい戦闘の試作）。claude.ai の「技の動きの試作」と同じ中身。
+- `prototype/terrain/terrain.html`：地形（崖の部屋）の試作。戦闘もふくめて、いちばん新しい試作（戦闘の直しもここに入れる）。claude.ai の試作のページ（崖の部屋の試作）と同じ中身。
+- `prototype/battle/waza.html`：技の動きの試作（崖の部屋の試作の1つ前の版）。claude.ai の「技の動きの試作」と同じ中身。
 - `docs/terrain-rules.md`：地形の描き方の決まり（決まったら足す）。
 - `docs/decisions.md`：判断待ちの一覧。
 - `docs/dungeon-roadmap.md`：ダンジョン作りの道筋の表。毎日の定期実行はこの表の次の作業を1つ進める。
