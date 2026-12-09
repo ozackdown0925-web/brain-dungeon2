@@ -216,6 +216,11 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-ask="0">なし</button>
       </div>
       <div class="grp">
+        <div class="lbl">敵の Lv 表示（12-10：戦っていないときは頭の上に Lv（白＝同じくらい・黄＝強い・赤＝とても強い）、「戦闘開始！」で消える。ネームドは戦闘中、画面の上に名前と HP）</div>
+        <button data-elv="1">今の形（12-10）</button>
+        <button data-elv="0">なし（前の形）</button>
+      </div>
+      <div class="grp">
         <div class="lbl">暗転する技（12-04：表のとおり＝技ごとの「なし・見せ場」と、敵の大技の「合図」）</div>
         <button data-dm="table">表のとおり</button>
         <button data-dm="sel">前の形（Lvをえらんだ技はいつも）</button>
@@ -629,7 +634,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         var bg = k === 0 && d[3];
         var t = { c: d[0], r: d[1], x: d[0] * T, y: d[1] * T, hp: bg ? 180 : 60, max: bg ? 180 : 60, big: bg, flash: 0, down: 0,
                   stun: 0, cd: 1 + k * 0.4, wind: 0, windMax: 1, hop: 0, timer: 0, dx: 0, dy: 0, ax: 0, ay: 0, fx: 0, fy: 0, kbx: 0, kby: 0, bob: TARGETS.length,
-                  sq: si, leader: k === 0, hid: k > 0, gone: false };
+                  sq: si, leader: k === 0, hid: k > 0, gone: false,
+                  lv: bg ? 17 : (k === 0 ? 10 + (si * 2) % 5 : 11), named: bg ? "ヌシ大スライム" : "" };   // 12-10 敵の Lv 表示（試作の仮の Lv。大スライムをネームドに）
         sq.members.push(TARGETS.length); TARGETS.push(t);
       }
       SQ.push(sq);
@@ -952,13 +958,40 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         var L2 = TARGETS[SQ[S0.link].members[0]];
         if (!inactive(L2)) { var a0 = tcenter(t), a1 = tcenter(L2); for (var q2 = 0; q2 < 1; q2 += 0.02) if (Math.floor(q2 * 50) % 3 === 0) dot(a0.x + (a1.x - a0.x) * q2, a0.y + (a1.y - a0.y) * q2, "rgba(255,200,120,0.7)"); }
       }
-      if (alive > 1) {
+      t.alive = alive;
+      if (alive > 1 && !(ELV && !inBattle)) {   // 12-10 Lv 表示のときは「×数」を Lv の札にまとめる
         var bx = t.x + (t.big ? 17 : 13), by = t.y - (t.big ? 12 : 6);
         px(bx - 1, by - 7, 17, 9, "#1a1420"); px(bx, by - 6, 15, 7, "#3a2030");
         ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#ffb0a0"; ctx.fillText("×" + alive, bx + 7.5, by);
       }
     }
     drawEnemyBody(t);
+    drawLvTag(t);
+  }
+  // ---- 12-10 敵の Lv 表示 ----
+  var ELV = true;
+  function partyLv() { var m = 0; CHARS.forEach(function (C) { m = Math.max(m, C.lv); }); return m; }
+  function lvCol(lv) { var d = lv - partyLv(); return d >= 5 ? "#ff5a5a" : d >= 2 ? "#ffd84a" : "#f0f0f0"; }
+  function drawLvTag(t) {
+    if (!ELV || inBattle || inactive(t) || SQ[t.sq].engaged) return;   // 戦っていないときだけ。戦闘開始で消える
+    var txt = (t.named ? t.named + " " : "") + "Lv" + t.lv + (t.leader && t.alive > 1 ? " ×" + t.alive : ""), cx = t.x + 8, y0 = t.y - (t.big ? 16 : 10);
+    ctx.font = t.named ? "bold 8px sans-serif" : "bold 7px sans-serif"; ctx.textAlign = "center";
+    var w = Math.ceil(ctx.measureText(txt).width) + 6;
+    ctx.globalAlpha = 0.75; px(Math.round(cx - w / 2), y0 - 7, w, 9, "#0a0814"); ctx.globalAlpha = 1;
+    if (t.named) { px(Math.round(cx - w / 2), y0 - 7, w, 1, lvCol(t.lv)); }
+    ctx.fillStyle = lvCol(t.lv); ctx.fillText(txt, cx, y0);
+  }
+  function namedInFight() {
+    if (!ELV || !inBattle) return null;
+    for (var i = 0; i < TARGETS.length; i++) { var t = TARGETS[i]; if (t.named && SQ[t.sq].engaged && !inactive(t)) return t; }
+    return null;
+  }
+  function drawNamedBar() {                // ネームドは戦闘中も、画面の上に名前と HP（ボスと同じ形）
+    var t = namedInFight(); if (!t) return;
+    var w = Math.min(220, VW - 40), x = Math.round(VW / 2 - w / 2), y = 4, col = lvCol(t.lv);
+    px(x - 2, y - 1, w + 4, 18, "rgba(10,8,20,0.85)"); px(x - 2, y - 1, w + 4, 1, col);
+    ctx.font = "bold 9px sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = col; ctx.fillText(t.named + "  Lv" + t.lv, x + 2, y + 8);
+    px(x + 2, y + 11, w - 4, 4, "#2a1a24"); px(x + 2, y + 11, Math.round((w - 4) * t.hp / t.max), 4, t.hp > t.max * 0.4 ? "#e05a4a" : "#ff9a3a");
   }
   function drawEnemyBody(t, noBar) {
     (function () {
@@ -1023,7 +1056,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function drawNotes() {
     var i;
     for (i = notes.length - 1; i >= 0; i--) { if (!menuOpen) notes[i].t += 1 / 60; if (notes[i].t > NK[notes[i].k].life) notes.splice(i, 1); }
-    var y = 6;
+    var y = namedInFight() ? 26 : 6;   // 12-10 ネームドの帯の下に出す
     ctx.textAlign = "center";
     for (i = 0; i < notes.length; i++) {
       var n = notes[i], K = NK[n.k], bigN = n.k === "big", hh = bigN ? 40 : 17;
@@ -3942,7 +3975,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     drawEncounter();
     ctx.setTransform(1, 0, 0, 1, 0, 0);       // ここから下は画面に固定（スクロールしない）
     if (dark && dark.show) { drawDarkName(); if (dark.t < 0.3) { ctx.globalAlpha = 0.75 * (1 - dark.t / 0.3); px(0, 0, VW, VH, "#ffffff"); ctx.globalAlpha = 1; } }
-    else drawNotes();
+    else { drawNamedBar(); drawNotes(); }
     drawBossFlash();
     drawCBanner();
   }
@@ -4071,6 +4104,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     gs = document.querySelectorAll("button[data-gr]");
     for (i = 0; i < gs.length; i++) gs[i].className = Number(gs[i].getAttribute("data-gr")) === GR ? "on" : "";
     document.body.classList.toggle("nog", !GAUGE);
+    var elvs = document.querySelectorAll("button[data-elv]");
+    for (i = 0; i < elvs.length; i++) elvs[i].className = (elvs[i].getAttribute("data-elv") === "1") === ELV ? "on" : "";
     var dms = document.querySelectorAll("button[data-dm]");
     for (i = 0; i < dms.length; i++) dms[i].className = dms[i].getAttribute("data-dm") === DARK_MODE ? "on" : "";
     var dks = document.querySelectorAll("button[data-dk]");
@@ -4135,6 +4170,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   document.getElementById("hudBtn").addEventListener("click", function () { showHud = !showHud; refreshButtons(); this.blur(); });
   bindAll("button[data-g]", function () { GAUGE = this.getAttribute("data-g") === "1"; skShown = ["", "", ""]; refreshButtons(); this.blur(); });
   bindAll("button[data-gr]", function () { GR = Number(this.getAttribute("data-gr")); refreshButtons(); this.blur(); });
+  bindAll("button[data-elv]", function () { ELV = this.getAttribute("data-elv") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-dm]", function () { DARK_MODE = this.getAttribute("data-dm"); refreshButtons(); this.blur(); });
   bindAll("button[data-dk]", function () { DARK_T = +this.getAttribute("data-dk"); refreshButtons(); this.blur(); });
   bindAll("button[data-mot]", function () { MOTION = this.getAttribute("data-mot") === "1"; refreshButtons(); this.blur(); });
