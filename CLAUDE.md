@@ -12,6 +12,8 @@
 
 ## フォルダ
 - `prototype/terrain/terrain.html`：地形（崖の部屋）の試作。claude.ai の試作のページ（崖の部屋の試作）と同じ中身。
+- `docs/terrain-rules.md`：地形の描き方の決まり（決まったら足す）。
+- `docs/decisions.md`：判断待ちの一覧。
 - `docs/dungeon-roadmap.md`：ダンジョン作りの道筋の表。毎日の定期実行はこの表の次の作業を1つ進める。
 
 企画の決まりのくわしい記録は、claude.ai のプロジェクト「Brain Dungeon2」のメモにある。
