@@ -242,6 +242,11 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-edk="0">構えの始め（前の形）</button>
       </div>
       <div class="grp">
+        <div class="lbl">仲間の受け方（12-10：小さい攻撃はみんな同じ。大技は仲間もよける）</div>
+        <button data-cpug="1">仲間もよける（よける7割・当たると7割・敵は操作キャラを少し多めにねらう）</button>
+        <button data-cpug="0">前の形（仲間はよけない）</button>
+      </div>
+      <div class="grp">
         <div class="lbl">戦闘の外のボタン</div>
         <button data-pb="1">攻撃だけ（12-10）</button>
         <button data-pb="0">ぜんぶ（前の形）</button>
@@ -1331,7 +1336,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
             var c = tcenter(t);
             effects.push({ type: "slam", x: c.x, y: c.y + 4, r: 34, t: 0, max: 0.35 });
             shake = 0.25;
-            party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < 36 * 36) hurt(m, 24, true); });
+            party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < 36 * 36) hurt(m, m.me || !CPU_GUARD ? 24 : Math.round(24 * CPU_BIGDMG), true); });
           } else { t.hop = 0.22; t.hopHit = false; }
         }
         return;
@@ -1348,7 +1353,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (SQ[t.sq].engaged && !t.mark) {
         var cnt = party.map(function (m) { var n = 0; TARGETS.forEach(function (o) { if (o !== t && !inactive(o) && o.markCi === m.ci) n++; }); return n; });
         var bm2 = null, bs = 1e9;
-        party.forEach(function (m, k) { var dx = m.x + 8 - cc.x, dy = m.y + 8 - cc.y, sc = cnt[k] * 400 + Math.sqrt(dx * dx + dy * dy); if (sc < bs) { bs = sc; bm2 = m; } });
+        party.forEach(function (m, k) { var dx = m.x + 8 - cc.x, dy = m.y + 8 - cc.y, sc = cnt[k] * 400 + Math.sqrt(dx * dx + dy * dy) - (CPU_GUARD && m.me ? 60 : 0); if (sc < bs) { bs = sc; bm2 = m; } });
         t.mark = bm2; t.markCi = bm2 ? bm2.ci : null;
       }
       if (t.mark) { best = t.mark; bd = Math.sqrt(Math.pow(best.x + 8 - cc.x, 2) + Math.pow(best.y + 8 - cc.y, 2)); }
@@ -1356,7 +1361,9 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         var dx = best.x + 8 - cc.x, dy = best.y + 8 - cc.y;
         t.ax = dx / (bd || 1); t.ay = dy / (bd || 1);
         var reach = t.big ? 30 : 22;
-        if (bd < reach && t.cd <= 0) { t.wind = t.windMax = t.big ? 1.1 : 0.45; t.cd = t.big ? 4.5 : 1.8; if (t.big && !dark && !EDARK_HIT) { dark = { t: 0, max: DARK_T, enemy: t }; note("大スライムの のしかかり", "enemy"); } return; }
+        if (bd < reach && t.cd <= 0) { t.wind = t.windMax = t.big ? 1.1 : 0.45; t.cd = t.big ? 4.5 : 1.8;
+          if (t.big && CPU_GUARD) { var sc0 = tcenter(t); party.forEach(function (m) { if (m.me || !m.al) return; var ddx = m.x + 8 - sc0.x, ddy = m.y + 8 - sc0.y; if (ddx * ddx + ddy * ddy < 52 * 52 && Math.random() < CPU_DODGE) m.al.flee = { x: sc0.x, y: sc0.y, d: 0.25 + Math.random() * 0.25, t: 1.6 }; }); }   /* 仲間も赤い輪を見て にげる（少しおくれて・ときどき失敗） */
+          if (t.big && !dark && !EDARK_HIT) { dark = { t: 0, max: DARK_T, enemy: t }; note("大スライムの のしかかり", "enemy"); } return; }
         if (bd > reach - 4) { emove(t, t.ax * (t.big ? 14 : 22) * dt, t.ay * (t.big ? 14 : 22) * dt); t.moving = true; }   // とどく所まで来たら、そこからあまり動かない
       } else {
         // 聖剣風：部屋の中をうろうろ歩きまわる（手下つきの群れのリーダーは近くだけ）。ぶつかった相手のテリトリーで戦闘になる
@@ -1546,6 +1553,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   var skCD = {};
   function cdA(key) { if (!skCD[key]) skCD[key] = [0, 0, 0]; return skCD[key]; }
   var PEACE_BTN = true, peaceShown = null;   // 戦闘の外は攻撃ボタンだけ出す（12-10）
+  var CPU_GUARD = true, CPU_DODGE = 0.7, CPU_BIGDMG = 0.7;   // 12-10：仲間も大技をよける（7割）・当たったら7割のダメージ・敵は操作キャラを少し多めにねらう
   var EDARK_HIT = true;   // 敵の大技：true＝発生の瞬間に暗転＋技名（12-10）／false＝構えの始めに暗転（前の形）
   var autoFire = false, dark = null, DARK_T = 1, DARK_MODE = "table", MOTION = true;
   // 12-04 行動ゲージ：100で技が使える。技を出した瞬間に重さ（g）だけへり、時間でもどる。構えているあいだは止まる
@@ -3418,6 +3426,18 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         if (a.fadeT <= 0) { a.fadeT = null; a.out = false; effects.push({ type: "poof", x: a.x + 8, y: a.y + 4, t: 0, max: 0.35 }); }
         return;
       }
+      if (a.flee) {                              // 大技の赤い輪から にげる（気づくまで少し待ってから、輪の外へ走る）
+        var fl = a.flee; fl.t -= dt;
+        if (fl.d > 0) fl.d -= dt;
+        else {
+          var fdx = a.x + 8 - fl.x, fdy = a.y + 8 - fl.y, fd = Math.sqrt(fdx * fdx + fdy * fdy);
+          a.wind = 0; a.skill = false;
+          if (fd < 46) { moveAlly(a, fdx || 1, fdy, 80); a.moving = true; if (Math.abs(fdx) > Math.abs(fdy)) a.face = fdx > 0 ? "right" : "left"; else a.face = fdy > 0 ? "down" : "up"; }
+          else a.moving = false;
+        }
+        if (fl.t <= 0) a.flee = null;
+        if (a.flee && fl.d <= 0) return;
+      }
       if (a.order) { if (a.cd > 0) a.cd -= dt; updateOrder(a, dt); return; }   // 命じた技があるあいだは、それを優先
       var R = ROLE[roleOf(a.ci)], c = { x: a.x + 8, y: a.y + 8 }, tc0 = TAC[C.tac];
       if (a.cd > 0) a.cd -= dt;
@@ -4205,6 +4225,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < elvs.length; i++) elvs[i].className = (elvs[i].getAttribute("data-elv") === "1") === ELV ? "on" : "";
     var pbs = document.querySelectorAll("button[data-pb]");
     for (i = 0; i < pbs.length; i++) pbs[i].className = (pbs[i].getAttribute("data-pb") === "1") === PEACE_BTN ? "on" : "";
+    var cpgs = document.querySelectorAll("button[data-cpug]");
+    for (i = 0; i < cpgs.length; i++) cpgs[i].className = (cpgs[i].getAttribute("data-cpug") === "1") === CPU_GUARD ? "on" : "";
     var edks = document.querySelectorAll("button[data-edk]");
     for (i = 0; i < edks.length; i++) edks[i].className = (edks[i].getAttribute("data-edk") === "1") === EDARK_HIT ? "on" : "";
     var dms = document.querySelectorAll("button[data-dm]");
@@ -4273,6 +4295,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-gr]", function () { GR = Number(this.getAttribute("data-gr")); refreshButtons(); this.blur(); });
   bindAll("button[data-agv]", function () { AGV = this.getAttribute("data-agv") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-pb]", function () { PEACE_BTN = this.getAttribute("data-pb") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-cpug]", function () { CPU_GUARD = this.getAttribute("data-cpug") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-edk]", function () { EDARK_HIT = this.getAttribute("data-edk") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-stp]", function () { STP = this.getAttribute("data-stp"); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-elv]", function () { ELV = this.getAttribute("data-elv") === "1"; refreshButtons(); this.blur(); });
