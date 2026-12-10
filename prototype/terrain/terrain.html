@@ -4012,7 +4012,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var dpr = window.devicePixelRatio || 1, W = mini.clientWidth - 4, H = mini.clientHeight - 4;
     mini.width = Math.round(W * dpr); mini.height = Math.round(H * dpr);
     var g = mini.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    var COLS = 5, ROWS = 4, pad = 10, cw = (W - pad * 2) / COLS, chh = (H - pad * 2) / ROWS, gap = Math.max(4, Math.min(cw, chh) * 0.28);
+    var COLS = 5, ROWS = 4, pad = W < 120 ? 4 : 10, cw = (W - pad * 2) / COLS, chh = (H - pad * 2) / ROWS, gap = Math.max(4, Math.min(cw, chh) * 0.28);
     // 0=なし 1=まだ 2=行った 3=今 4=入口(行った) 5=出口(まだ)
     var R = [[0, 1, 1, 5, 0], [1, 2, 2, 1, 0], [0, 2, 3, 2, 1], [0, 4, 2, 0, 0]];
     var DOORS = [[1, 1, 1, 2], [1, 2, 2, 2], [2, 2, 2, 3], [1, 2, 2, 2], [2, 1, 3, 1], [2, 2, 3, 2], [2, 3, 1, 3], [0, 2, 1, 2], [0, 1, 1, 1], [0, 2, 0, 3], [1, 3, 1, 4], [2, 3, 2, 4], [1, 0, 1, 1], [2, 3, 2, 2]];
@@ -4066,6 +4066,9 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         var rdw = Math.max(60, rw2 - 8), mbH = mb.offsetHeight || 32;
         for (i = 0; i < 3; i++) place(cards[i], x1 - rdw - 4, y0 + 6 + mbH + 6 + i * 40, rdw, 36);
         place(tm, x0 + 4, y0 + 6, cdw, 0); tm.style.height = "";
+        // 残り時間の下の空いた所に小さなミニマップ（仮・12-10）。十字キーの上まで
+        var padT = y1 - Math.min(150, ah * 0.4) - 8, mTop = y0 + 6 + (tm.offsetHeight || 50) + 6, mH2 = Math.min(cdw * 0.85, padT - 8 - mTop);
+        if (mH2 > 40) { place(mini, x0 + 4, mTop, cdw, mH2); mini.style.display = "block"; drawMini(); }
       } else {
         for (i = 0; i < 3; i++) place(cards[i], x0 + 4, y0 + 6 + i * 40, cdw, 36);
         place(tm, x0 + 4, y0 + 6 + 3 * 40 + 4, cdw, 0); tm.style.height = "";
