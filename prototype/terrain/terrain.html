@@ -327,6 +327,11 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-pre="0">ごほうびなし（前の形）</button>
       </div>
       <div class="grp">
+        <div class="lbl">戦闘開始・戦闘終了で止まる（12-10）</div>
+        <button data-bps="1">止まる（開始1秒・終了0.8秒）</button>
+        <button data-bps="0">前の形（開始0.55秒・終了は止まらない）</button>
+      </div>
+      <div class="grp">
         <div class="lbl">戦闘の外の「先制」ボタン（12-10）</div>
         <button data-ptc="1">みんな同じ動き・ダメージなし（当たると敵がひるむ）</button>
         <button data-ptc="0">武器ごとの攻撃（前の形）</button>
@@ -1046,7 +1051,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     ctx.restore();
   }
   // 12-10 サーチ範囲：前に向いた扇（半分の角度55度）。すぐそば（12ドット＝ぶつかるくらい）は向きに関係なく気づく。SEARCH="circle" は前のまるい範囲
-  var SEARCH = "fan", PRE_GAUGE = true, PRE_TOUCH = true, PRE_ALL = false, TER_BATTLE = false, FAN_HALF = 55 * Math.PI / 180, NEAR_R = 12;
+  var BPAUSE = true, endPause = 0, SEARCH = "fan", PRE_GAUGE = true, PRE_TOUCH = true, PRE_ALL = false, TER_BATTLE = false, FAN_HALF = 55 * Math.PI / 180, NEAR_R = 12;
   function seesAt(s, L, mx, my) {
     var c = tcenter(L), dx = mx - c.x, dy = my - c.y, d2 = dx * dx + dy * dy;
     if (SEARCH === "circle") return d2 < s.ter * s.ter;
@@ -1267,7 +1272,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (inBattle && !any) {
       if (endWait <= 0) endWait = 2;
       endWait -= dt;
-      if (endWait <= 0) { endWait = 0; inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); }
+      if (endWait <= 0) { endWait = 0; inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); if (BPAUSE) endPause = 0.8; }   // 12-10：戦闘終了でも少し止まる
     } else endWait = 0;
     if (retractT > 0) {
       retractT -= dt;
@@ -1282,7 +1287,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     list.forEach(function (k) { SQ[k].engaged = true; });
     if (inBattle) { marks2.push({ t: 0, list: list }); spawnBattle({ list: list }); return; }   // 戦闘中に加わる敵は止めずに ‼ だけ
     if (enc) { enc.list = enc.list.concat(list); return; }   // 同時に入ったテリトリーはまとめて
-    enc = { t: 0, max: 0.55, list: list };
+    enc = { t: 0, max: BPAUSE ? 1.0 : 0.55, list: list };   // 12-10：戦闘開始は少し長く止まる（前は0.55秒）
     if (pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a");
     if (GAUGE) CHARS.forEach(function (C) { C.ag = pre && PRE_GAUGE ? 100 : Math.min(C.ag, 50); });   // 戦闘の始めはゲージ半分から（先制攻撃なら満タン）
     P.sk = null; P.charge = 0; P.charging = false;
@@ -2070,6 +2075,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (enc.t >= enc.max) { var e0 = enc; enc = null; spawnBattle(e0); }
       return;
     }
+    if (endPause > 0) { endPause -= 1 / 60; return; }   // 戦闘終了の止まり
     if (bossKO && bossKO.t < BOSS_STOP) { bossKO.t += 1 / 60; return; }   // ボスをたおした：少しのあいだ時間が止まる
     if (freeze > 0) { freeze--; return; }      // ヒットストップ（当たった瞬間に少し止まる）
     var d = inputDir();
@@ -4362,6 +4368,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < srs.length; i++) srs[i].className = srs[i].getAttribute("data-srch") === SEARCH ? "on" : "";
     var prs = document.querySelectorAll("button[data-pre]");
     for (i = 0; i < prs.length; i++) prs[i].className = (prs[i].getAttribute("data-pre") === "1") === PRE_GAUGE ? "on" : "";
+    var bps = document.querySelectorAll("button[data-bps]");
+    for (i = 0; i < bps.length; i++) bps[i].className = (bps[i].getAttribute("data-bps") === "1") === BPAUSE ? "on" : "";
     var ptc = document.querySelectorAll("button[data-ptc]");
     for (i = 0; i < ptc.length; i++) ptc[i].className = (ptc[i].getAttribute("data-ptc") === "1") === PRE_TOUCH ? "on" : "";
     var pas = document.querySelectorAll("button[data-prea]");
@@ -4440,6 +4448,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-pb]", function () { PEACE_BTN = this.getAttribute("data-pb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-srch]", function () { SEARCH = this.getAttribute("data-srch"); refreshButtons(); this.blur(); });
   bindAll("button[data-pre]", function () { PRE_GAUGE = this.getAttribute("data-pre") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-bps]", function () { BPAUSE = this.getAttribute("data-bps") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-ptc]", function () { PRE_TOUCH = this.getAttribute("data-ptc") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-prea]", function () { PRE_ALL = this.getAttribute("data-prea") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-terb]", function () { TER_BATTLE = this.getAttribute("data-terb") === "1"; refreshButtons(); this.blur(); });
