@@ -194,7 +194,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-aim="0">なし</button>
       </div>
       <div class="grp">
-        <div class="lbl">戦いの速さ（ぜんぶがゆっくりになる）</div>
+        <div class="lbl">戦いの速さ（12-11：戦闘中だけゆっくりになる。探索はふつう）</div>
         <button data-gs="1">ふつう</button>
         <button data-gs="0.85">少しゆっくり（0.85倍）</button>
         <button data-gs="0.7">ゆっくり（0.7倍）</button>
@@ -311,6 +311,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-rv="fit">部屋全体を1画面</button><button data-rv="scroll">同じ比率でカメラが追う</button><button data-rv="orig">元の広さ（下でえらぶ）</button>
       </div>
       <div class="grp">
+        <div class="lbl">全体技のとき部屋全体を映す（12-11 カメラが追うときだけ）</div>
+        <button data-wide="1">映す</button><button data-wide="0">映さない</button>
+      </div>
+      <div class="grp">
         <div class="lbl">元の広さ（マス）</div>
         <button id="rm-48" data-rm="48">48×27（スクロール）</button>
         <button id="rm-30" data-rm="30">30×17（1画面）</button>
@@ -424,7 +428,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     "#............................#",
     "##############################"
   ];
-  var MAP = MAP0, roomCols = 46, startC = 14, startR = 8, roomView = "fit", origCols = 48;
+  var MAP = MAP0, roomCols = 46, startC = 14, startR = 8, roomView = "scroll", origCols = 48;   // 12-11 既定をカメラが追う形に
   // 11-24 前作と同じ比率の部屋（キャラを 24×32 にした分 広げる：前作 30×17 → 46×25 マス）。30×17 の部屋をそのまま引きのばして作る
   // （引きのばして2マスの厚さになった壁は1マスにもどす）
   function makeWide() {
@@ -489,7 +493,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   var showHud = false, atkLock = true;
   // 自動ため（11-12）：通常攻撃は、攻撃したあと足もとの輪が自動でたまる。1周で次の攻撃ができ、待てば2周目・3周目でため攻撃。
   // 技は1回押すと構え→輪が自動でたまる→もう1回押すとそのLvで出る（押しっぱなしにしなくてよい）
-  var GSPD = 1, AIM = true, aimT = null;   // オートエイム：ねらう敵（印をつける）   // 戦いの速さ（試作で比べる）
+  var GSPD = 0.85, WIDE = true, WIDE_T = 0, wideNow = false, AIM = true, aimT = null;   // オートエイム：ねらう敵（印をつける）   // 戦いの速さ（試作で比べる）
   var AUTO = true, AG1 = 0.5, AG2 = 1.3, AG3 = 2.2, atkQ = 0;
   var mode = "b", spd = 60, showGrid = false, big = true, wpn = "sword", curSet = "swordA", menuOpen = false, usedItem = false, itemFx = null, itemCDmax = 3;
   var INFO = {
@@ -736,7 +740,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function inactive(t) { return t.down > 0 || t.hid || t.gone; }
   function buildRoom(cols) {
     var rows = cols === 48 ? 27 : cols === 46 ? 25 : cols === 30 ? 17 : cols === 26 ? 15 : 12;
-    roomCols = cols; COLS = cols; ROWS = rows; W = cols * T; H = rows * T; roomCv = null;
+    roomCols = cols; COLS = cols; ROWS = rows; W = cols * T; H = rows * T; roomCv = null; wideNow = false; WIDE_T = 0;
     VW = Math.min(480, W); VH = Math.min(272, H);
     if (cols === 46) { if (roomView === "fit") { VW = W; VH = H; } else { VW = 480; VH = 261; } }   // 部屋全体を1画面 ／ 同じ比率の窓をカメラが追う
     cv.width = VW; cv.height = VH;
@@ -1749,6 +1753,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if ((!P.sk.held && lv >= (P.sk.tgt || 1)) || (autoFire && lv >= skMax())) {
       var sk0 = P.sk; P.sk0hc = sk0.hc; var useDark = DARK_MODE === "table" ? d.dk === "show" : (DARK_MODE === "all" || lv >= 3 || !!sk0.tgt);   // 12-04 表のとおり：技ごとの印（見せ場だけ暗転）   // Lv をえらんだ技は、仲間に命じた技と同じく いつも暗転   // 「大技だけ」のときは Lv3 だけ暗転
       if (useDark) dark = { t: 0, max: DARK_T, name: d.name, lv: lv, i: sk0.i, set: sk0.set, show: DARK_MODE === "table" && d.dk === "show" };
+      if (useDark && d.dk === "show") WIDE_T = DARK_T + 2.2;   // 12-11 全体技：暗転から技が終わるまで部屋全体を映す
       note(CHARS[ctrl].name + "の " + d.name + " Lv" + lv, "skill");
       if (GAUGE) gUse(ctrl, d, lv); else cdA(sk0.ck)[sk0.i] = d.cd[lv - 1];
       CHARS[ctrl].mp = Math.max(0, CHARS[ctrl].mp - (sk0.tgt ? selfMp(d, lv) : d.mp)); refreshCards();
@@ -4152,7 +4157,13 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var tx = P.x + 8 - VW / 2, ty = P.y + 4 - VH / 2;
     camX = Math.round(Math.max(0, Math.min(W - VW, tx))); camY = Math.round(Math.max(0, Math.min(H - VH, ty)));
   }
+  function setWide(on) {                           // 12-11 全体技のあいだだけ部屋全体を映す（同じ比率なので画面の大きさは変わらない）
+    if (!on && roomView !== "scroll") { wideNow = false; return; }
+    wideNow = on; VW = on ? W : 480; VH = on ? H : 261; cv.width = VW; cv.height = VH; fit();
+  }
   function draw() {
+    var wantWide = WIDE && WIDE_T > 0 && roomView === "scroll" && roomCols === 46;
+    if (wantWide !== wideNow && (wantWide || wideNow)) setWide(wantWide);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, VW, VH);
     updateCam();
@@ -4416,6 +4427,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-aim") === "1") === AIM ? "on" : "";
     bs = document.querySelectorAll("button[data-gs]");
     for (i = 0; i < bs.length; i++) bs[i].className = Number(bs[i].getAttribute("data-gs")) === GSPD ? "on" : "";
+    bs = document.querySelectorAll("button[data-wide]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-wide") === "1") === WIDE ? "on" : "";
     bs = document.querySelectorAll("button[data-ctl]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-ctl") === "auto") === AUTO ? "on" : "";
     bs = document.querySelectorAll("button[data-wpn]");
@@ -4562,6 +4575,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     elDemo(el);
   });
   bindAll("button[data-aim]", function () { AIM = this.getAttribute("data-aim") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-wide]", function () { WIDE = this.getAttribute("data-wide") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-gs]", function () { GSPD = Number(this.getAttribute("data-gs")); refreshButtons(); this.blur(); });
   bindAll("button[data-ctl]", function () { AUTO = this.getAttribute("data-ctl") === "auto"; P.sk = null; P.charge = 0; P.charging = false; P.lockFace = false; atkQ = 0; atkShown = "x"; refreshButtons(); this.blur(); });
   bindAll("button[data-af]", function () { autoFire = this.getAttribute("data-af") === "1"; refreshButtons(); this.blur(); });
@@ -4577,8 +4591,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
 
   bindAll("button[data-big]", function () { big = this.getAttribute("data-big") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("grid").addEventListener("click", function () { showGrid = !showGrid; refreshButtons(); this.blur(); });
-  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test2") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; } } catch (e) {}
-  setInterval(function () { try { localStorage.setItem("battle-menu-test2", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, af: autoFire, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM })); } catch (e) {} }, 2000);
+  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test3") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
+  setInterval(function () { try { localStorage.setItem("battle-menu-test3", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, af: autoFire, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
   buildRoom(roomCols);
   refreshButtons();
   refreshCards();
@@ -4590,8 +4604,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (!last) last = t;
     lag += Math.min(100, t - last); last = t;
     var stepped = false;
-    var st = STEP / GSPD;
-    while (lag >= st) { update(); if (roomFade > 0) roomFade -= 1 / 60; checkExit(); lag -= st; stepped = true; }
+    var st = STEP / (inBattle || dark ? GSPD : 1);   // 12-11 ゆっくりは戦闘中だけ
+    while (lag >= st) { update(); if (WIDE_T > 0) WIDE_T -= 1 / 60; if (roomFade > 0) roomFade -= 1 / 60; checkExit(); lag -= st; stepped = true; }
     if (stepped || menuOpen) draw();          // 120コマの画面でも描くのは60コマまで（iPad で軽くするため）
     requestAnimationFrame(frame);
   }
