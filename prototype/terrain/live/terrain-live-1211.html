@@ -4039,7 +4039,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       var sv = roomAt(MAPSEL[0], MAPSEL[1]);
       var rname = MAPSEL[0] === curCell()[0] && MAPSEL[1] === curCell()[1] ? "いまの部屋" : (sv === 1 || sv === 5 ? "まだ入っていない部屋" : (sv === 4 ? "入口の部屋" : "行った部屋"));
       h += win("地図（12-11 試作）", ["<div class='mapbox'><div class='mapside'><canvas id='bgrid'></canvas><div class='rn'>" + rname + "</div><div class='rs'>部屋をタップすると、その部屋の形を出す。</div></div><div id='bmapw'><canvas id='bmap'></canvas></div></div>",
-        "<div class='desc'>金の●＝いまの場所。茶＝岩、黄緑＝歩ける所、こい灰＝谷（落ちる）、水色＝となりの部屋への道。歩いた所のまわりだけ地図がうまる。宝箱・道しるべの石は、置いたら印が出る（試作にはまだない）。ミニマップをタップしても開く。</div>"], { map: true });
+        "<div class='desc'>金の●＝いまの場所。茶＝岩、黄緑＝歩ける所、こい灰＝谷（落ちる）、水色＝となりの部屋への道。入った部屋は、まるごと形が出る（まだ入っていない部屋は出ない）。宝箱・道しるべの石は、置いたら印が出る（試作にはまだない）。ミニマップをタップしても開く。</div>"], { map: true });
     } else if (top === "run") {
       h += win("", ["<div class='q'>ダンジョンから出る？</div><div class='desc'>拾ったものは持ち帰れる（仮）。<br>残りの時間はなくなる。</div>", btn("runok", "出る", "", false, false)], { ask: true });
     } else if (top === "tac") {
@@ -4224,12 +4224,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function gridLayout(W, H) { var pad = W < 120 ? 4 : 10, cw = (W - pad * 2) / 5, chh = (H - pad * 2) / 4; return { pad: pad, cw: cw, chh: chh, gap: Math.max(4, Math.min(cw, chh) * 0.28) }; }
   function roomKey() { return onMount ? "m" + ROOM : "x" + roomCols + TERRAIN; }
   function seenOf(k, w, h) { if (!SEEN[k]) SEEN[k] = new Uint8Array(w * h); return SEEN[k]; }
-  function markSeen() {
+  function markSeen() {                           // 12-11 入った部屋はまるごと見た扱い（セーブも部屋単位）
     if (!MAP || !MAP.length) return;
-    var w = MAP[0].length, h = MAP.length, S = seenOf(roomKey(), w, h), pc = Math.floor((P.x + 8) / T), pr = Math.floor((P.y + 12) / T), R = 8;
-    for (var r = Math.max(0, pr - R); r <= Math.min(h - 1, pr + R); r++) for (var c = Math.max(0, pc - R); c <= Math.min(w - 1, pc + R); c++) {
-      var dx = c - pc, dy = r - pr; if (dx * dx + dy * dy <= R * R) S[r * w + c] = 1;
-    }
+    var w = MAP[0].length, h = MAP.length, S = seenOf(roomKey(), w, h);
+    if (!S[0]) for (var i = 0; i < S.length; i++) S[i] = 1;
   }
   function drawBigMap() {
     var cvm = document.getElementById("bmap"), wrap = document.getElementById("bmapw"); if (!cvm) return;
