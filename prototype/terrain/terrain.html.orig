@@ -71,7 +71,7 @@ body.agv .card .ag { position: absolute; right: 5px; top: 5px; bottom: 5px; widt
 body.agv .card .ag i { position: absolute; left: 0; bottom: 0; width: 100% !important; height: 100%; }
 body.agv.nog .card { padding-right: 8px; }
 body.nog .card .ag { display: none; }
-#mini { position: absolute; display: none; background: #12141a; border: 2px solid var(--line); border-radius: 8px; box-sizing: border-box; pointer-events: none; }
+#mini { position: absolute; display: none; background: #12141a; border: 2px solid var(--line); border-radius: 8px; box-sizing: border-box; pointer-events: auto; cursor: pointer; }
 #menuBtn { position: absolute; font-size: 13px; padding: 6px 10px; white-space: nowrap; }
 #menu { position: fixed; inset: 0; background: rgba(8,9,12,0.72); display: flex; align-items: center; justify-content: center; z-index: 10; }
 #menu[hidden] { display: none; }
@@ -90,6 +90,12 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
 .card { z-index: 7; }
 #menuBtn { z-index: 7; }
 .win.wide { max-width: none; width: 270px; }
+.win.map { max-width: none; }
+.win.map canvas { display: block; border-radius: 6px; background: #14110c; }
+.win.map .seg { display: flex; gap: 4px; flex-wrap: wrap; }
+.win.map .seg button { min-height: 32px; font-size: 13px; flex: 1 1 auto; justify-content: center; }
+.win.map .seg button.cur { border-color: #e8b84a; color: #ffe08a; }
+.win.map .desc { white-space: normal; max-width: 460px; }
 .win .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .win .g2 button { min-width: 0; padding: 2px 8px; font-size: 13px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; line-height: 1.2; }
 .win .g2 button small { align-self: flex-end; font-size: 10px; margin-top: -2px; }
@@ -1956,6 +1962,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var pc = PEACE_BTN && !inBattle && !document.documentElement.className;
     if (pc !== peaceShown) { peaceShown = pc; document.body.classList.toggle("peace", pc); }
     if (menuOpen) return;                         // メニュー中：時間が止まる
+    markSeen();
     if (dark && dark.show) { updateShow(); refreshSkillButtons(); return; }   // 見せ場：技を出す人だけ動く
     if (dark) {                                   // 技の暗転：時間が止まる
       dark.t += 1 / 60 / GSPD;   // 暗転（技名の止まり）は、戦いの速さを変えても長くならない
@@ -3794,7 +3801,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function back() { if (!path.length || path[0] === "pop" || path[0] === "self") closeMenu(); else { path.pop(); renderMenu(); } }
   function win(title, rows, opt) {
     opt = opt || {};
-    var h = "<div class='win" + (opt.grid ? " wide" : "") + (opt.past ? " past" : "") + (opt.ask ? " ask" : "") + "'>" + (title ? "<div class='wt'>" + title + "</div>" : "");
+    var h = "<div class='win" + (opt.map ? " map" : "") + (opt.grid ? " wide" : "") + (opt.past ? " past" : "") + (opt.ask ? " ask" : "") + "'>" + (title ? "<div class='wt'>" + title + "</div>" : "");
     if (opt.grid) h += "<div class='g2'>" + rows.join("") + "</div>"; else rows.forEach(function (r) { h += r; });
     h += "<button class='back' data-act='back'" + (opt.past ? " style='visibility:hidden'" : "") + ">" + (opt.root ? "とじる" : "◀ もどる") + "</button>";
     return h + "</div>";
@@ -3814,6 +3821,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     // 1. コマンド
     h += win("⏸ 時間停止中", [
       btn("c:item", "道具", "", top === "item", false),
+      btn("c:map", "地図", "", top === "map"),
       btn("c:wpn", "持ちかえ", "", top === "wpn"),
       btn("c:tac", "作戦", "", top === "tac"),
       btn("c:run", "撤退", "", top === "run"),
@@ -3862,6 +3870,11 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         wr.push("<div class='desc'>" + WNAME[w0] + "の技<br>A：" + nm(SKILLS[w0 + "A"]) + "<br>B：" + nm(SKILLS[w0 + "B"]) + "</div>");
         h += win(C.name + "の武器", wr);
       }
+    } else if (top === "map") {
+      var segB = function (k, label, on) { return "<button data-act='mv:" + k + "' class='" + (on ? "cur" : "") + "'>" + label + "</button>"; };
+      h += win("地図（12-11 試作）", ["<canvas id='bmap'></canvas>",
+        "<div class='seg'>" + segB("room", "いまの部屋", MAPV === "room") + segB("all", "階ぜんぶ", MAPV === "all") + segB("rev", MAPREV ? "見た所だけにする" : "ぜんぶ見せる（試作）", false) + "</div>",
+        "<div class='desc'>金の●＝いまの場所。茶＝岩、黄緑＝歩ける所、こい灰＝谷（落ちる）、水色＝となりの部屋への道。まだ見ていない所は暗いまま（歩くと地図がうまる）。宝箱・道しるべの石は、置いたら印が出る（試作にはまだない）。ミニマップをタップしても開く。</div>"], { map: true });
     } else if (top === "run") {
       h += win("", ["<div class='q'>ダンジョンから出る？</div><div class='desc'>拾ったものは持ち帰れる（仮）。<br>残りの時間はなくなる。</div>", btn("runok", "出る", "", false, false)], { ask: true });
     } else if (top === "tac") {
@@ -3874,6 +3887,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       }
     }
     bm.innerHTML = h;
+    if (top === "map") drawBigMap();
     refreshCards();
   }
   // 名前（または下のステータス）を選ぶ → その人だけ光る → 「使う」で決まる
@@ -3897,6 +3911,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (a === "back") { back(); return; }
     if (a === "use") { useItem(); return; }
     if (a === "runok") { closeMenu(); pops.push({ x: P.x + 8, y: P.y - 24, t: -0.2, val: "撤退した（試作なので続けて遊べる）", lv: 1 }); return; }
+    if (a.indexOf("mv:") === 0) { if (v === "rev") MAPREV = !MAPREV; else MAPV = v; renderMenu(); return; }
     if (a.indexOf("c:") === 0) {
       if (v === "set") { menu.hidden = false; return; }
       path = [v]; renderMenu(); return;
@@ -4031,6 +4046,46 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function place(el, x, y, w, h) { el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; if (w) el.style.width = Math.round(w) + "px"; if (h) el.style.height = Math.round(h) + "px"; }
   // 仮のミニマップ：5x4 の部屋。今いる部屋=金・行った部屋=緑・まだ行っていない=暗、入口=青・出口=赤（前作の地図の決まりと同じ色）
   var mini = document.getElementById("mini");
+  mini.addEventListener("click", function () { if (!menuOpen) openMenu(["map"]); });   // 12-11 ミニマップをタップで地図
+  // ---- 12-11 地図の詳しい表示（メニューの「地図」）：部屋の地図（岩・歩ける所・谷）を色分けで。見た所だけうまる ----
+  var MAPV = "room", MAPREV = false, SEEN = {};
+  function roomKey() { return onMount ? "m" + ROOM : "x" + roomCols + TERRAIN; }
+  function seenOf(k, w, h) { if (!SEEN[k]) SEEN[k] = new Uint8Array(w * h); return SEEN[k]; }
+  function markSeen() {
+    if (!MAP || !MAP.length) return;
+    var w = MAP[0].length, h = MAP.length, S = seenOf(roomKey(), w, h), pc = Math.floor((P.x + 8) / T), pr = Math.floor((P.y + 12) / T), R = 8;
+    for (var r = Math.max(0, pr - R); r <= Math.min(h - 1, pr + R); r++) for (var c = Math.max(0, pc - R); c <= Math.min(w - 1, pc + R); c++) {
+      var dx = c - pc, dy = r - pr; if (dx * dx + dy * dy <= R * R) S[r * w + c] = 1;
+    }
+  }
+  function drawBigMap() {
+    var cvm = document.getElementById("bmap"); if (!cvm) return;
+    var list = [];
+    if (MAPV === "all" && onMount) { list.push({ k: "m0", M: ROOM === 0 ? MAP : MOUNT, cur: ROOM === 0, n: 0 }); list.push({ k: "m1", M: ROOM === 1 ? MAP : MOUNT2, cur: ROOM === 1, n: 1 }); }
+    else list.push({ k: roomKey(), M: MAP, cur: true, n: ROOM });
+    var w = list[0].M[0].length, h = list[0].M.length, gap = 6;
+    var maxW = Math.min(460, window.innerWidth - 60), maxH = Math.max(120, (typeof bmH === "number" ? bmH : window.innerHeight) - 150);
+    var t = Math.max(3, Math.floor(Math.min(maxW / w, (maxH - gap * (list.length - 1)) / (h * list.length))));
+    var CW = w * t, CH = h * t * list.length + gap * (list.length - 1), dpr = window.devicePixelRatio || 1;
+    cvm.style.width = CW + "px"; cvm.style.height = CH + "px"; cvm.width = Math.round(CW * dpr); cvm.height = Math.round(CH * dpr);
+    var g = cvm.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var COLM = { "#": "#8a6a3a", ".": "#b4c48a", "~": "#363a4c", "o": "#6e6a64" };
+    list.forEach(function (L, i) {
+      var oy = i * (h * t + gap), S = seenOf(L.k, w, h), r, c, ch;
+      for (r = 0; r < h; r++) for (c = 0; c < w; c++) {
+        var seen = MAPREV || S[r * w + c];
+        ch = L.M[r].charAt(c);
+        g.fillStyle = seen ? (COLM[ch] || "#000") : "#221d16"; g.fillRect(c * t, oy + r * t, t, t);
+        if (seen && ch === "." && ((L.n === 0 && r === h - 1) || (L.n === 1 && r === 0)) && onMount) { g.fillStyle = "#5ab8ff"; g.fillRect(c * t, oy + r * t, t, t); }   // となりの部屋への道
+      }
+      g.strokeStyle = L.cur ? "#e8b84a" : "#555b6a"; g.lineWidth = L.cur ? 2 : 1; g.strokeRect(0.5 + (L.cur ? 0.5 : 0), oy + 0.5 + (L.cur ? 0.5 : 0), CW - 1 - (L.cur ? 1 : 0), h * t - 1 - (L.cur ? 1 : 0));
+      if (L.cur) {                                   // いまの場所
+        var px0 = (P.x + 8) / T * t, py0 = oy + (P.y + 12) / T * t, rr = Math.max(3, t * 0.9);
+        g.fillStyle = "#1a1420"; g.beginPath(); g.arc(px0, py0, rr + 1.5, 0, 6.3); g.fill();
+        g.fillStyle = "#ffd84a"; g.beginPath(); g.arc(px0, py0, rr, 0, 6.3); g.fill();
+      }
+    });
+  }
   function drawMini() {
     var dpr = window.devicePixelRatio || 1, W = mini.clientWidth - 4, H = mini.clientHeight - 4;
     mini.width = Math.round(W * dpr); mini.height = Math.round(H * dpr);

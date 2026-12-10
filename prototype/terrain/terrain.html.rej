@@ -1,0 +1,87 @@
+--- m_v1.html	2026-12-10 22:10:44.487828869 +0000
++++ m.html	2026-12-10 22:11:21.003199439 +0000
+@@ -4232,41 +4246,51 @@
+     }
+   }
+   function drawBigMap() {
+-    var cvm = document.getElementById("bmap"); if (!cvm) return;
+-    var list = [];
+-    if (MAPV === "all" && onMount) { list.push({ k: "m0", M: ROOM === 0 ? MAP : MOUNT, cur: ROOM === 0, n: 0 }); list.push({ k: "m1", M: ROOM === 1 ? MAP : MOUNT2, cur: ROOM === 1, n: 1 }); }
+-    else list.push({ k: roomKey(), M: MAP, cur: true, n: ROOM });
+-    var w = list[0].M[0].length, h = list[0].M.length, gap = 6;
+-    var maxW = Math.min(460, window.innerWidth - 60), maxH = Math.max(120, (typeof bmH === "number" ? bmH : window.innerHeight) - 150);
+-    var t = Math.max(3, Math.floor(Math.min(maxW / w, (maxH - gap * (list.length - 1)) / (h * list.length))));
+-    var CW = w * t, CH = h * t * list.length + gap * (list.length - 1), dpr = window.devicePixelRatio || 1;
++    var cvm = document.getElementById("bmap"), wrap = document.getElementById("bmapw"); if (!cvm) return;
++    var sel = MAPSEL || curCell(), cr = cellRoom(sel[0], sel[1]), M, k, cur;
++    var maxW = Math.min(460, window.innerWidth - 260), maxH = Math.max(120, (typeof bmH === "number" ? bmH : window.innerHeight) - 150);
++    var sv0 = roomAt(sel[0], sel[1]);
++    if (cr === null || sv0 === 1 || sv0 === 5) {      // 形がない（まだ入っていない／試作にない）部屋
++      var v = roomAt(sel[0], sel[1]);
++      wrap.innerHTML = "<div class='nodata' style='width:" + Math.round(maxW * 0.8) + "px;height:" + Math.round(Math.min(maxH, maxW * 0.45)) + "px'>" + (v === 1 || v === 5 ? "まだ入っていない部屋" : "この部屋の形は試作にない（行った部屋なら、ここに形が出る）") + "</div>";
++      return;
++    }
++    if (cr === "x") { M = MAP; k = roomKey(); cur = true; }
++    else { cur = cr === ROOM; M = cur ? MAP : (cr === 0 ? MOUNT : MOUNT2); k = "m" + cr; }
++    var w = M[0].length, h = M.length;
++    var t = Math.max(3, Math.floor(Math.min(maxW / w, maxH / h)));
++    var CW = w * t, CH = h * t, dpr = window.devicePixelRatio || 1;
+     cvm.style.width = CW + "px"; cvm.style.height = CH + "px"; cvm.width = Math.round(CW * dpr); cvm.height = Math.round(CH * dpr);
+     var g = cvm.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+-    var COLM = { "#": "#8a6a3a", ".": "#b4c48a", "~": "#363a4c", "o": "#6e6a64" };
+-    list.forEach(function (L, i) {
+-      var oy = i * (h * t + gap), S = seenOf(L.k, w, h), r, c, ch;
+-      for (r = 0; r < h; r++) for (c = 0; c < w; c++) {
+-        var seen = MAPREV || S[r * w + c];
+-        ch = L.M[r].charAt(c);
+-        g.fillStyle = seen ? (COLM[ch] || "#000") : "#221d16"; g.fillRect(c * t, oy + r * t, t, t);
+-        if (seen && ch === "." && ((L.n === 0 && r === h - 1) || (L.n === 1 && r === 0)) && onMount) { g.fillStyle = "#5ab8ff"; g.fillRect(c * t, oy + r * t, t, t); }   // となりの部屋への道
+-      }
+-      g.strokeStyle = L.cur ? "#e8b84a" : "#555b6a"; g.lineWidth = L.cur ? 2 : 1; g.strokeRect(0.5 + (L.cur ? 0.5 : 0), oy + 0.5 + (L.cur ? 0.5 : 0), CW - 1 - (L.cur ? 1 : 0), h * t - 1 - (L.cur ? 1 : 0));
+-      if (L.cur) {                                   // いまの場所
+-        var px0 = (P.x + 8) / T * t, py0 = oy + (P.y + 12) / T * t, rr = Math.max(3, t * 0.9);
+-        g.fillStyle = "#1a1420"; g.beginPath(); g.arc(px0, py0, rr + 1.5, 0, 6.3); g.fill();
+-        g.fillStyle = "#ffd84a"; g.beginPath(); g.arc(px0, py0, rr, 0, 6.3); g.fill();
+-      }
+-    });
+-  }
+-  function drawMini() {
+-    var dpr = window.devicePixelRatio || 1, W = mini.clientWidth - 4, H = mini.clientHeight - 4;
+-    mini.width = Math.round(W * dpr); mini.height = Math.round(H * dpr);
+-    var g = mini.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+-    var COLS = 5, ROWS = 4, pad = W < 120 ? 4 : 10, cw = (W - pad * 2) / COLS, chh = (H - pad * 2) / ROWS, gap = Math.max(4, Math.min(cw, chh) * 0.28);
+-    // 0=なし 1=まだ 2=行った 3=今 4=入口(行った) 5=出口(まだ)
+-    var R = [[0, 1, 1, 5, 0], [1, 2, 2, 1, 0], [0, 2, ROOM === 1 ? 2 : 3, 2, 1], [0, 4, ROOM === 1 ? 3 : 2, 0, 0]];   // 12-10：今の部屋（山の部屋＝まん中、となりの部屋＝その下）
+-    var DOORS = [[1, 1, 1, 2], [1, 2, 2, 2], [2, 2, 2, 3], [1, 2, 2, 2], [2, 1, 3, 1], [2, 2, 3, 2], [2, 3, 1, 3], [0, 2, 1, 2], [0, 1, 1, 1], [0, 2, 0, 3], [1, 3, 1, 4], [2, 3, 2, 4], [1, 0, 1, 1], [2, 3, 2, 2]];
++    var COLM = { "#": "#8a6a3a", ".": "#b4c48a", "~": "#363a4c", "o": "#6e6a64" }, S = seenOf(k, w, h), r, c, ch;
++    for (r = 0; r < h; r++) for (c = 0; c < w; c++) {
++      var seen = S[r * w + c];
++      ch = M[r].charAt(c);
++      g.fillStyle = seen ? (COLM[ch] || "#000") : "#221d16"; g.fillRect(c * t, r * t, t, t);
++      if (seen && onMount && ch === "." && ((cr === 0 && r === h - 1) || (cr === 1 && r === 0))) { g.fillStyle = "#5ab8ff"; g.fillRect(c * t, r * t, t, t); }   // となりの部屋への道
++    }
++    g.strokeStyle = cur ? "#e8b84a" : "#555b6a"; g.lineWidth = 2; g.strokeRect(1, 1, CW - 2, CH - 2);
++    if (cur) {                                       // いまの場所
++      var px0 = (P.x + 8) / T * t, py0 = (P.y + 12) / T * t, rr = Math.max(3, t * 0.9);
++      g.fillStyle = "#1a1420"; g.beginPath(); g.arc(px0, py0, rr + 1.5, 0, 6.3); g.fill();
++      g.fillStyle = "#ffd84a"; g.beginPath(); g.arc(px0, py0, rr, 0, 6.3); g.fill();
++    }
++  }
++  function gridClick(e) {
++    var cv = e.currentTarget, b = cv.getBoundingClientRect(), L = gridLayout(b.width - 4, b.height - 4);
++    var c = Math.floor((e.clientX - b.left - 2 - L.pad) / L.cw), r = Math.floor((e.clientY - b.top - 2 - L.pad) / L.chh);
++    if (roomAt(r, c)) { MAPSEL = [r, c]; renderMenu(); }
++  }
++  function drawMini() { drawGrid(mini, mini.clientWidth, mini.clientHeight, null); }
++  function drawGrid(cv, W0, H0, sel) {
++    if (!cv) return;
++    if (sel) { cv.style.width = W0 + "px"; cv.style.height = H0 + "px"; if (!cv.__gc) { cv.__gc = 1; cv.addEventListener("click", gridClick); } }
++    var dpr = window.devicePixelRatio || 1, W = W0 - 4, H = H0 - 4;
++    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
++    var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
++    if (sel) { g.fillStyle = "#14110c"; g.fillRect(0, 0, W, H); }
++    var Lg = gridLayout(W, H), COLS = 5, ROWS = 4, pad = Lg.pad, cw = Lg.cw, chh = Lg.chh, gap = Lg.gap;
++    var R = gridR(), DOORS = GRID_DOORS;
+     function cx_(c) { return pad + c * cw + cw / 2; } function cy_(r) { return pad + r * chh + chh / 2; }
+     g.strokeStyle = "#5a6275"; g.lineWidth = Math.max(2, gap * 0.45);
+     DOORS.forEach(function (d) { if (!R[d[0]][d[1]] || !R[d[2]][d[3]]) return; g.beginPath(); g.moveTo(cx_(d[1]), cy_(d[0])); g.lineTo(cx_(d[3]), cy_(d[2])); g.stroke(); });
