@@ -327,7 +327,12 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-pre="0">ごほうびなし（前の形）</button>
       </div>
       <div class="grp">
-        <div class="lbl">先制攻撃になる攻撃</div>
+        <div class="lbl">戦闘の外の「先制」ボタン（12-10）</div>
+        <button data-ptc="1">みんな同じ動き・ダメージなし（当たると敵がひるむ）</button>
+        <button data-ptc="0">武器ごとの攻撃（前の形）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">先制攻撃になる攻撃（武器ごとの攻撃のとき）</div>
         <button data-prea="0">近くの攻撃だけ（剣・槍など。弓・魔法は気づかれるだけ）</button>
         <button data-prea="1">弓・魔法も</button>
       </div>
@@ -844,7 +849,22 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function release(lv) {
     aimAt();
     var c = pcenter(), ang = Math.atan2(P.ay, P.ax);
-    var melee0 = !!peaceShown && wpn !== "sword";   // 12-10：戦闘の外の「先制」は近くの攻撃だけ。弓・杖は近くをたたく（遠くへは うたない）
+    if (peaceShown && PRE_TOUCH) {               // 12-10：戦闘の外の「先制」は、どの武器でも同じ動き。ダメージなし、当たれば敵がひるんで先制攻撃
+      P.busy = 0.2; startSwing(P, ang, 100, 0.16, 2.5);
+      effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 22, arc: 100, t: 0, max: 0.16, lv: 0 });
+      var got = false;
+      TARGETS.forEach(function (t) {
+        if (inactive(t) || SQ[t.sq].engaged || SQ[t.sq].cleared) return;
+        var tc = tcenter(t), dx = tc.x - c.x, dy = tc.y - c.y, dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > 28) return;
+        var da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
+        if (da * 180 / Math.PI > 60) return;
+        t.flash = 0.15; t.stun = 0.9; t.kbx = dx / (dist || 1) * 0.3; t.kby = dy / (dist || 1) * 0.3; t.wind = 0; t.hop = 0;
+        if (!got) { got = true; freeze = 4; pops.push({ x: tc.x, y: tc.y - 14, t: 0, val: "先制！" }); engage(t.sq, true); }
+      });
+      return;
+    }
+    var melee0 = !!peaceShown && wpn !== "sword";   // （前の形）戦闘の外の「先制」は近くの攻撃だけ。弓・杖は近くをたたく（遠くへは うたない）
     if (melee0) lv = 0;
     if (wpn === "staff" && !melee0) {
       P.busy = 0.24;
@@ -1026,7 +1046,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     ctx.restore();
   }
   // 12-10 サーチ範囲：前に向いた扇（半分の角度55度）。すぐそば（12ドット＝ぶつかるくらい）は向きに関係なく気づく。SEARCH="circle" は前のまるい範囲
-  var SEARCH = "fan", PRE_GAUGE = true, PRE_ALL = false, TER_BATTLE = false, FAN_HALF = 55 * Math.PI / 180, NEAR_R = 12;
+  var SEARCH = "fan", PRE_GAUGE = true, PRE_TOUCH = true, PRE_ALL = false, TER_BATTLE = false, FAN_HALF = 55 * Math.PI / 180, NEAR_R = 12;
   function seesAt(s, L, mx, my) {
     var c = tcenter(L), dx = mx - c.x, dy = my - c.y, d2 = dx * dx + dy * dy;
     if (SEARCH === "circle") return d2 < s.ter * s.ter;
@@ -4342,6 +4362,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < srs.length; i++) srs[i].className = srs[i].getAttribute("data-srch") === SEARCH ? "on" : "";
     var prs = document.querySelectorAll("button[data-pre]");
     for (i = 0; i < prs.length; i++) prs[i].className = (prs[i].getAttribute("data-pre") === "1") === PRE_GAUGE ? "on" : "";
+    var ptc = document.querySelectorAll("button[data-ptc]");
+    for (i = 0; i < ptc.length; i++) ptc[i].className = (ptc[i].getAttribute("data-ptc") === "1") === PRE_TOUCH ? "on" : "";
     var pas = document.querySelectorAll("button[data-prea]");
     for (i = 0; i < pas.length; i++) pas[i].className = (pas[i].getAttribute("data-prea") === "1") === PRE_ALL ? "on" : "";
     var tbs = document.querySelectorAll("button[data-terb]");
@@ -4418,6 +4440,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-pb]", function () { PEACE_BTN = this.getAttribute("data-pb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-srch]", function () { SEARCH = this.getAttribute("data-srch"); refreshButtons(); this.blur(); });
   bindAll("button[data-pre]", function () { PRE_GAUGE = this.getAttribute("data-pre") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-ptc]", function () { PRE_TOUCH = this.getAttribute("data-ptc") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-prea]", function () { PRE_ALL = this.getAttribute("data-prea") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-terb]", function () { TER_BATTLE = this.getAttribute("data-terb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-cpug]", function () { CPU_GUARD = this.getAttribute("data-cpug") === "1"; refreshButtons(); this.blur(); });
