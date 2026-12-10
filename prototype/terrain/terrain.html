@@ -3785,8 +3785,16 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (selfOn()) return;
     var ready = skd && skLevel() >= skMax();
     var sfr = skd ? Math.min(1, P.sk.t / (skd.lap * skMax())) : 0;
-    var key = AUTO ? (skd ? "sk|" + skd.name + "|" + ready + "|" + (P.sk.held ? 1 : 0) + "|" + Math.round(sfr * 40) + "|" + skLevel() : Math.round(P.gauge * 20) + "|" + autoLv()) : "";
+    var pz = !!peaceShown && !skd;   // 12-10：戦闘の外は「先制」。ための段階（点・色）は出さない
+    var key = pz ? "pz|" + (autoLv() === 0 ? Math.round(P.gauge * 20) : "r") : AUTO ? (skd ? "sk|" + skd.name + "|" + ready + "|" + (P.sk.held ? 1 : 0) + "|" + Math.round(sfr * 40) + "|" + skLevel() : Math.round(P.gauge * 20) + "|" + autoLv()) : "";
     if (key === atkShown) return; atkShown = key;
+    if (pz) {
+      atkBtn.innerHTML = "先制";
+      var w0 = AUTO && autoLv() === 0, pr0 = Math.min(1, P.gauge / AG1);
+      atkBtn.className = (atkBtn.className.indexOf("down") >= 0 ? "down " : "") + (w0 ? "wait" : "");
+      atkBtn.style.background = w0 ? "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(pr0 * 100) + "%, #1c1a18 " + Math.round(pr0 * 100) + "%)" : "";
+      return;
+    }
     atkBtn.innerHTML = skd ? "<span style='font-size:12px;line-height:1.1'>" + skd.name + "<br>" + (ready ? "出す" : P.sk.held ? "ため中…" : "たまったら出る") + "</span>" + lvDots(skLevel(), P.sk.tgt || skMax(), true) : "攻撃" + (AUTO ? lvDots(autoLv(), 3, false) : "");
     if (skd) { atkBtn.className = atkBtn.className.indexOf("down") >= 0 ? "down" : ""; atkWasWait = false; var skc = ["rgba(255,216,74,0.5)", "rgba(255,138,58,0.55)", "rgba(255,90,122,0.6)"][(P.sk.tgt || skMax()) - 1]; atkBtn.style.background = ready ? ["#6a5414", "#7a4a14", "#7a2436"][(P.sk.tgt || skMax()) - 1] : "conic-gradient(" + skc + " " + Math.round(sfr * 360) + "deg, #3a2f24 0deg)"; return; }
     if (!AUTO) { atkBtn.style.background = ""; atkBtn.className = ""; return; }
