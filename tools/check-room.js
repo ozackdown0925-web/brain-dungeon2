@@ -30,7 +30,8 @@ function fixPits(M) {
 // valley: 谷の決まりを調べるか（山）
 var ROOMS = [
   { name: "CLIFF", label: "まわりが壁の部屋（雪山・前の部屋）", rockV: 3, rockH: 2, valley: false, fix: false },
-  { name: "MOUNT", label: "山の崖道（山・雪山・平原・海辺の部屋）", rockV: 4, rockH: 2, valley: true, fix: true }
+  { name: "MOUNT", label: "山の崖道（山・雪山・平原・海辺の部屋）", rockV: 4, rockH: 2, valley: true, fix: true },
+  { name: "MOUNT2", label: "山のとなりの部屋", rockV: 4, rockH: 2, valley: true, fix: true, optional: true }
 ];
 
 function check(M, R) {
@@ -73,7 +74,7 @@ function check(M, R) {
   return bad;
 }
 
-var results = ROOMS.map(function (R) {
+var results = ROOMS.filter(function (R) { return !R.optional || html.indexOf("var " + R.name + " = [") >= 0; }).map(function (R) {
   var M = readMap(R.name); if (R.fix) M = fixPits(M);
   var bad = check(M, R);
   var byRule = {};
