@@ -676,6 +676,21 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       SQ.push(sq);
     });
   }
+  // 12-10 部屋の行き来（試作）：山の部屋の下のはしの道 ⇔ となりの部屋の上のはしの道。別の部屋へ行くと戦闘からにげられる（敵は部屋ごとに出なおす）
+  var ROOM = 0, roomFrom = -1, onMount = false, roomFade = 0;
+  function checkExit() {
+    if (roomCols !== 46 || !onMount || roomFade > 0.25 || menuOpen || dark || enc) return;
+    if (ROOM === 0 && P.y >= (ROWS - 1) * T - 18) goRoom(1);
+    else if (ROOM === 1 && P.y <= 2) goRoom(0);
+  }
+  function goRoom(n) {
+    var fled = inBattle;
+    roomFrom = ROOM; ROOM = n; roomCv = null; dark = null;
+    buildRoom(46);
+    roomFade = 0.5;
+    if (fled) note("戦闘から にげた", "info");
+    drawMini();
+  }
   function inactive(t) { return t.down > 0 || t.hid || t.gone; }
   function buildRoom(cols) {
     var rows = cols === 48 ? 27 : cols === 46 ? 25 : cols === 30 ? 17 : cols === 26 ? 15 : 12;
@@ -684,7 +699,14 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (cols === 46) { if (roomView === "fit") { VW = W; VH = H; } else { VW = 480; VH = 261; } }   // 部屋全体を1画面 ／ 同じ比率の窓をカメラが追う
     cv.width = VW; cv.height = VH;
     if (cols === 48) { MAP = makeBig(); mkSquads([[8, 7, 1], [12, 9, 1], [8, 20, 1], [13, 21, 1], [24, 9, 3, true], [27, 18, 1], [31, 16, 1], [40, 13, 1], [42, 7, 1], [38, 21, 1]]);   /* 聖剣風：ほとんど単独。大スライムだけ手下つきの群れ */ startC = 3; startR = 13; }
-    else if (cols === 46) { MAP = TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : TERRAIN === "mount" || TERRAIN === "mount2" || TERRAIN === "mount3" ? MOUNT.slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide(); mkSquads([[12, 16, 5, false], [26, 6, 3, true, 2], [39, 12, 2, false, 1], [8, 4, 1], [33, 20, 1]]); startC = 21; startR = 12; }
+    else if (cols === 46) {
+      onMount = !(TERRAIN === "mount3" && STAGE === "snowwall") && (TERRAIN === "mount" || TERRAIN === "mount2" || TERRAIN === "mount3");
+      if (!onMount) ROOM = 0;
+      MAP = TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : onMount ? (ROOM === 1 ? MOUNT2 : MOUNT).slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide();
+      if (ROOM === 1) { mkSquads([[8, 7, 1], [19, 11, 3, false], [39, 11, 1], [34, 14, 3, true], [9, 15, 1]]); startC = 34; startR = roomFrom >= 0 ? 2 : 8; }
+      else { mkSquads([[12, 16, 5, false], [26, 6, 3, true, 2], [39, 12, 2, false, 1], [8, 4, 1], [33, 20, 1]]); startC = roomFrom >= 0 ? 34 : 21; startR = roomFrom >= 0 ? 21 : 12; }
+      roomFrom = -1;
+    }
     else if (cols === 30) { MAP = MAP0; mkSquads([[8, 11, 5, false], [17, 4, 3, true, 2], [26, 8, 2, false, 1]]); /* 大スライムの部隊と右の部隊は、どちらかに入ると両方来る */ startC = 14; startR = 8; }
     else {
       MAP = makeMap(cols, rows);
@@ -2233,11 +2255,39 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     "~~~~~~~~~~~~~~~~~~~~~~~...............~~~~####",
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........~~~~####",
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.....~~~~~####",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~####",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~##~"
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....~~~~~####",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....~~~~~~##~"
+  ];   // 12-10：下のはしの道（33〜36列）から となりの部屋へ
+  // 12-10 となりの部屋（2つめ）：上のはしの道（33〜36列）から入る。左は岩の山、右と下は谷
+  var MOUNT2 = [
+    "#################################....#########",
+    "#################################....#########",
+    "#################################....#########",
+    "##############################...........#####",
+    "####......##########.....................#####",
+    "####..................##.................###~~",
+    "####..................##..................~~~~",
+    "####..................##..................~~~~",
+    "####.........####.....##..................~~~~",
+    "####.........####.........................~~~~",
+    "####.........####..........###............~~~~",
+    "####.........####..........###............~~~~",
+    "####.........####..........###............~~~~",
+    "####.......................###............~~~~",
+    "####.......................###............~~~~",
+    "####......................................~~~~",
+    "####......................................~~~~",
+    "####..........................~~~~~~~~~~~~~~~~",
+    "####........~~~~~~~~~~........~~~~~~~~~~~~~~~~",
+    "####........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
   ];
   // 決まり（12-08）：谷の下に歩ける地面を置かない（谷はかならず部屋のはし・下の谷へつながる。地面の中に穴を作らない）
-  (function fixPits(M) {
+  function fixPits(M) {
     // 上も下も地面・岩にはさまれた谷（＝地面の中の穴）は、上と同じ物でうめる。上が画面のはしの谷（遠くの景色）はそのまま
     var r, c, r2, top;
     for (c = 0; c < M[0].length; c++) for (r = 1; r < M.length; r++) {
@@ -2245,7 +2295,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       top = M[r - 1].charAt(c); r2 = r; while (r2 < M.length && M[r2].charAt(c) === "~") r2++;
       if (r2 < M.length && M[r2].charAt(c) === ".") for (var q = r; q < r2; q++) M[q] = M[q].substr(0, c) + top + M[q].substr(c + 1);
     }
-  })(MOUNT);
+  }
+  fixPits(MOUNT); fixPits(MOUNT2);
   function paintMount() {
     var Wp = COLS * T, Hp = ROWS * T, x, y, i;
     var img = ctx.createImageData(Wp, Hp), D = img.data;
@@ -3221,7 +3272,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     { name: "ミラ",   lv: 11, pal: ["#e8e4f0", "#a8a0c8", "#2f8a52", "#5cc07a"], hpMax: 80,  mpMax: 60, wpns: ["staff", "sword"], tac: "inochi" },
     { name: "ソラ",   lv: 12, pal: ["#6a3a1c", "#40220e", "#7a4a9a", "#a070c8"], hpMax: 95,  mpMax: 40, wpns: ["bow", "sword"],   tac: "gan" }
   ];
-  CHARS.forEach(function (C, i) { C.hp = Math.round(C.hpMax * [0.7, 0.55, 0.9][i]); C.mp = Math.round(C.mpMax * [0.6, 0.4, 0.5][i]); C.w = 0; C.ab = {}; C.down = false; C.poison = 0; C.ag = 50; });
+  CHARS.forEach(function (C, i) { C.hp = C.hpMax; C.mp = C.mpMax;   /* 12-10：HP・MP 満タンで始める（前は 7割・5割5分などから） */ C.w = 0; C.ab = {}; C.down = false; C.poison = 0; C.ag = 50; });
   var RMAP = { sword: "sword", staff: "mage", bow: "archer" };
   function roleOf(ci) { var C = CHARS[ci]; return RMAP[C.wpns[C.w]]; }
   // 作戦：ねらう距離・攻撃の間かく
@@ -4040,6 +4091,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     else { drawNamedBar(); drawNotes(); }
     drawBossFlash();
     drawCBanner();
+    if (roomFade > 0) { ctx.globalAlpha = Math.min(1, roomFade / 0.4); px(0, 0, VW, VH, "#000000"); ctx.globalAlpha = 1; }   // 部屋を移ったとき：黒からだんだん明るく
   }
 
   // ---- 画面の大きさ ----
@@ -4056,7 +4108,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var g = mini.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     var COLS = 5, ROWS = 4, pad = W < 120 ? 4 : 10, cw = (W - pad * 2) / COLS, chh = (H - pad * 2) / ROWS, gap = Math.max(4, Math.min(cw, chh) * 0.28);
     // 0=なし 1=まだ 2=行った 3=今 4=入口(行った) 5=出口(まだ)
-    var R = [[0, 1, 1, 5, 0], [1, 2, 2, 1, 0], [0, 2, 3, 2, 1], [0, 4, 2, 0, 0]];
+    var R = [[0, 1, 1, 5, 0], [1, 2, 2, 1, 0], [0, 2, ROOM === 1 ? 2 : 3, 2, 1], [0, 4, ROOM === 1 ? 3 : 2, 0, 0]];   // 12-10：今の部屋（山の部屋＝まん中、となりの部屋＝その下）
     var DOORS = [[1, 1, 1, 2], [1, 2, 2, 2], [2, 2, 2, 3], [1, 2, 2, 2], [2, 1, 3, 1], [2, 2, 3, 2], [2, 3, 1, 3], [0, 2, 1, 2], [0, 1, 1, 1], [0, 2, 0, 3], [1, 3, 1, 4], [2, 3, 2, 4], [1, 0, 1, 1], [2, 3, 2, 2]];
     function cx_(c) { return pad + c * cw + cw / 2; } function cy_(r) { return pad + r * chh + chh / 2; }
     g.strokeStyle = "#5a6275"; g.lineWidth = Math.max(2, gap * 0.45);
@@ -4355,7 +4407,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     lag += Math.min(100, t - last); last = t;
     var stepped = false;
     var st = STEP / GSPD;
-    while (lag >= st) { update(); lag -= st; stepped = true; }
+    while (lag >= st) { update(); if (roomFade > 0) roomFade -= 1 / 60; checkExit(); lag -= st; stepped = true; }
     if (stepped || menuOpen) draw();          // 120コマの画面でも描くのは60コマまで（iPad で軽くするため）
     requestAnimationFrame(frame);
   }
