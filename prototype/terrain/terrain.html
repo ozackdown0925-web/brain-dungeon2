@@ -844,11 +844,14 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function release(lv) {
     aimAt();
     var c = pcenter(), ang = Math.atan2(P.ay, P.ax);
-    if (wpn === "staff") {
+    var melee0 = !!peaceShown && wpn !== "sword";   // 12-10：戦闘の外の「先制」は近くの攻撃だけ。弓・杖は近くをたたく（遠くへは うたない）
+    if (melee0) lv = 0;
+    if (wpn === "staff" && !melee0) {
       P.busy = 0.24;
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * [150, 180, 210][lv], vy: P.ay * [150, 180, 210][lv], dist: 0, max: [110, 160, 220][lv], dmg: [9, 16, 26][lv], lv: lv, pierce: false, hit: [], fire: true });
-    } else if (wpn === "sword") {
+    } else if (wpn === "sword" || melee0) {
       var s = SWORD[lv];
+      if (melee0) s = { r: s.r - 2, arc: s.arc, dmg: Math.round(s.dmg * 0.7), busy: s.busy, stop: s.stop };
       P.busy = s.busy; startSwing(P, ang, s.arc, Math.max(0.2, lv === 2 ? 0.28 : 0.16), s.arc >= 360 ? 1.6 : 2.5);
       effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: s.r, arc: s.arc, t: 0, max: lv === 2 ? 0.28 : 0.16, lv: lv });
       var hit = false;
