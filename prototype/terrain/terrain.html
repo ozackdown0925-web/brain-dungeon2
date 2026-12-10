@@ -305,6 +305,11 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button id="l-phone" data-lay="phone">スマホ（重ねない）</button>
         <button id="l-tablet" data-lay="tablet">iPad</button>
       </div>
+      <div class="grp">
+        <div class="lbl">3人のステータスの場所</div>
+        <button data-stp="right">右（コマンドの上・12-10）</button>
+        <button data-stp="left">左（前の形）</button>
+      </div>
     </div>
     <p id="info"></p>
   </div>
@@ -3983,6 +3988,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   // ---- 画面の大きさ ----
   // ---- 配置：スマホ＝プレイ画面の左右に操作 / iPad＝プレイ画面の下の帯に操作 ----
   var layout = "auto";
+  var STP = "right";   // 3人のステータスの場所（right＝右のコマンドの近く・12-10 / left＝前の形）
   function place(el, x, y, w, h) { el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; if (w) el.style.width = Math.round(w) + "px"; if (h) el.style.height = Math.round(h) + "px"; }
   function fit() {
     var vw = window.innerWidth, vh = window.innerHeight;
@@ -4015,8 +4021,15 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       var lw2 = cx - x0, rw2 = x1 - (cx + cw);
       band.style.display = "none";
       var cdw = Math.max(60, lw2 - 8);
-      for (i = 0; i < 3; i++) place(cards[i], x0 + 4, y0 + 6 + i * 40, cdw, 36);
-      place(tm, x0 + 4, y0 + 6 + 3 * 40 + 4, cdw, 0); tm.style.height = "";
+      if (STP === "right") {
+        // 右：メニューのすぐ下に3人をたてに並べる（右下のコマンドに目線を集める）。残り時間は左上
+        var rdw = Math.max(60, rw2 - 8), mbH = mb.offsetHeight || 32;
+        for (i = 0; i < 3; i++) place(cards[i], x1 - rdw - 4, y0 + 6 + mbH + 6 + i * 40, rdw, 36);
+        place(tm, x0 + 4, y0 + 6, cdw, 0); tm.style.height = "";
+      } else {
+        for (i = 0; i < 3; i++) place(cards[i], x0 + 4, y0 + 6 + i * 40, cdw, 36);
+        place(tm, x0 + 4, y0 + 6 + 3 * 40 + 4, cdw, 0); tm.style.height = "";
+      }
       padS = Math.min(150, ah * 0.4);
       place(dp, x0 + 6, y1 - padS - 8, padS, padS);
       atkS = Math.min(84, ah * 0.22); skS = Math.round(atkS * 0.66);
@@ -4048,10 +4061,18 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       // 3人のステータスは十字キーのすぐ右に縦に並べる（左手の親指でとどくように）
       var cx0 = x0 + 16 + padS + 14, gap = 6, cardH = Math.min(64, (bh - 16 - gap * 2) / 3), cardW = 200;
       var cy0 = by + (bh - (cardH * 3 + gap * 2)) / 2;
-      for (i = 0; i < 3; i++) place(cards[i], cx0, cy0 + i * (cardH + gap), cardW, cardH);
-      var tx = cx0 + cardW + 16;
-      place(tm, tx, by + 10, 96, 0); tm.style.height = "";
       atkS = Math.min(bh * 0.5, 104); skS = Math.round(atkS * 0.68);
+      var tx = cx0;
+      if (STP === "right") {
+        // 右：技と攻撃のすぐ左に3人をたてに並べる（目線を右下に集める）。残り時間とメニューは十字キーの右
+        var ddT = atkS / 2 + skS / 2 + 6, swT = Math.round(skS * 0.8), leftT = Math.max(ddT + skS / 2, (ddT + skS * 0.95) * 0.7071 + swT / 2) + atkS / 2 + 20;
+        cardW = 180;
+        for (i = 0; i < 3; i++) place(cards[i], x1 - leftT - 14 - cardW, cy0 + i * (cardH + gap), cardW, cardH);
+      } else {
+        for (i = 0; i < 3; i++) place(cards[i], cx0, cy0 + i * (cardH + gap), cardW, cardH);
+        tx = cx0 + cardW + 16;
+      }
+      place(tm, tx, by + 10, 96, 0); tm.style.height = "";
       cluster(x1 - atkS / 2 - 20, by + bh - atkS / 2 - 14);
       place(mb, tx, by + 10 + tm.offsetHeight + 10); mb.style.width = "96px";
     }
@@ -4092,6 +4113,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-wpn") === wpn ? "on" : "";
     bs = document.querySelectorAll("button[data-lay]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-lay") === layout ? "on" : "";
+    bs = document.querySelectorAll("button[data-stp]");
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-stp") === STP ? "on" : "";
     bs = document.querySelectorAll("button[data-icd]");
     for (i = 0; i < bs.length; i++) bs[i].className = Number(bs[i].getAttribute("data-icd")) === itemCDmax ? "on" : "";
 
@@ -4170,6 +4193,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   document.getElementById("hudBtn").addEventListener("click", function () { showHud = !showHud; refreshButtons(); this.blur(); });
   bindAll("button[data-g]", function () { GAUGE = this.getAttribute("data-g") === "1"; skShown = ["", "", ""]; refreshButtons(); this.blur(); });
   bindAll("button[data-gr]", function () { GR = Number(this.getAttribute("data-gr")); refreshButtons(); this.blur(); });
+  bindAll("button[data-stp]", function () { STP = this.getAttribute("data-stp"); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-elv]", function () { ELV = this.getAttribute("data-elv") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-dm]", function () { DARK_MODE = this.getAttribute("data-dm"); refreshButtons(); this.blur(); });
   bindAll("button[data-dk]", function () { DARK_T = +this.getAttribute("data-dk"); refreshButtons(); this.blur(); });
@@ -4213,8 +4237,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
 
   bindAll("button[data-big]", function () { big = this.getAttribute("data-big") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("grid").addEventListener("click", function () { showGrid = !showGrid; refreshButtons(); this.blur(); });
-  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test2") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; } } catch (e) {}
-  setInterval(function () { try { localStorage.setItem("battle-menu-test2", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, af: autoFire, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM })); } catch (e) {} }, 2000);
+  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test2") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; } } catch (e) {}
+  setInterval(function () { try { localStorage.setItem("battle-menu-test2", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, af: autoFire, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM })); } catch (e) {} }, 2000);
   buildRoom(roomCols);
   refreshButtons();
   refreshCards();
