@@ -45,6 +45,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @keyframes gready { 0% { transform: scale(1); background: #2a5a9a; } 15% { transform: scale(1.14); background: #8fd0ff; border-color: #eaf8ff; box-shadow: 0 0 0 0 rgba(140,210,255,0.95), 0 0 14px 4px rgba(140,210,255,0.8); } 45% { transform: scale(1); background: #3d78c0; } 100% { box-shadow: 0 0 0 14px rgba(140,210,255,0), 0 0 0 0 rgba(140,210,255,0); } }
 @keyframes readyflash { 0% { box-shadow: 0 0 0 0 rgba(120,190,255,0.9); border-color: #9ad0ff; } 100% { box-shadow: 0 0 0 10px rgba(120,190,255,0); } }
 .sk.wait .nm, .sk.wait .st { opacity: 0.35; }
+.sk, #swap { transition: opacity 0.25s, transform 0.25s; }
+body.peace .sk, body.peace #swap { opacity: 0 !important; transform: scale(0.6); pointer-events: none; }
 #timer, .card { position: absolute; background: var(--panel); border: 2px solid var(--line); border-radius: 8px; box-sizing: border-box; }
 #timer { text-align: center; font-size: 11px; color: var(--dim); padding: 4px 0; line-height: 1.2; }
 #timer b { display: block; font-size: 20px; color: var(--fg); font-variant-numeric: tabular-nums; }
@@ -233,6 +235,16 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-dm="table">表のとおり</button>
         <button data-dm="sel">前の形（Lvをえらんだ技はいつも）</button>
         <button data-dm="all">技ぜんぶ</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">敵の大技で止まるとき</div>
+        <button data-edk="1">出る瞬間（12-10）</button>
+        <button data-edk="0">構えの始め（前の形）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">戦闘の外のボタン</div>
+        <button data-pb="1">攻撃だけ（12-10）</button>
+        <button data-pb="0">ぜんぶ（前の形）</button>
       </div>
       <div class="grp">
         <div class="lbl">暗転の長さ（時間が止まる）</div>
@@ -1310,7 +1322,12 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (t.wind > 0) {
         t.wind -= dt;
         if (t.wind <= 0) {
+          if (t.big && EDARK_HIT && !t.slamPend) {
+            // 12-10：構えのあいだは止めずに赤い輪だけ。発生の瞬間に暗転＋技名で止め、明けてから当たる
+            if (!dark) { t.slamPend = true; t.wind = 0.0001; dark = { t: 0, max: DARK_T, enemy: t }; note("大スライムの のしかかり", "enemy"); return; }
+          }
           if (t.big) {
+            t.slamPend = false;
             var c = tcenter(t);
             effects.push({ type: "slam", x: c.x, y: c.y + 4, r: 34, t: 0, max: 0.35 });
             shake = 0.25;
@@ -1339,7 +1356,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         var dx = best.x + 8 - cc.x, dy = best.y + 8 - cc.y;
         t.ax = dx / (bd || 1); t.ay = dy / (bd || 1);
         var reach = t.big ? 30 : 22;
-        if (bd < reach && t.cd <= 0) { t.wind = t.windMax = t.big ? 1.1 : 0.45; t.cd = t.big ? 4.5 : 1.8; if (t.big && !dark) { dark = { t: 0, max: DARK_T, enemy: t }; note("大スライムの のしかかり", "enemy"); } return; }
+        if (bd < reach && t.cd <= 0) { t.wind = t.windMax = t.big ? 1.1 : 0.45; t.cd = t.big ? 4.5 : 1.8; if (t.big && !dark && !EDARK_HIT) { dark = { t: 0, max: DARK_T, enemy: t }; note("大スライムの のしかかり", "enemy"); } return; }
         if (bd > reach - 4) { emove(t, t.ax * (t.big ? 14 : 22) * dt, t.ay * (t.big ? 14 : 22) * dt); t.moving = true; }   // とどく所まで来たら、そこからあまり動かない
       } else {
         // 聖剣風：部屋の中をうろうろ歩きまわる（手下つきの群れのリーダーは近くだけ）。ぶつかった相手のテリトリーで戦闘になる
@@ -1528,6 +1545,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   var WNAME = { sword: "剣", bow: "弓", staff: "杖" };
   var skCD = {};
   function cdA(key) { if (!skCD[key]) skCD[key] = [0, 0, 0]; return skCD[key]; }
+  var PEACE_BTN = true, peaceShown = null;   // 戦闘の外は攻撃ボタンだけ出す（12-10）
+  var EDARK_HIT = true;   // 敵の大技：true＝発生の瞬間に暗転＋技名（12-10）／false＝構えの始めに暗転（前の形）
   var autoFire = false, dark = null, DARK_T = 1, DARK_MODE = "table", MOTION = true;
   // 12-04 行動ゲージ：100で技が使える。技を出した瞬間に重さ（g）だけへり、時間でもどる。構えているあいだは止まる
   var GAUGE = true, GR = 12.5;
@@ -1933,11 +1952,14 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   var timerLeft = 300, timerEl = document.querySelector("#timer b");
 
   function update() {
+    // 12-10：戦闘の外では攻撃ボタンだけ（先制攻撃用）。戦闘が始まると技・A/B も出る（仲間の技えらびなどで使うときは出す）
+    var pc = PEACE_BTN && !inBattle && !document.documentElement.className;
+    if (pc !== peaceShown) { peaceShown = pc; document.body.classList.toggle("peace", pc); }
     if (menuOpen) return;                         // メニュー中：時間が止まる
     if (dark && dark.show) { updateShow(); refreshSkillButtons(); return; }   // 見せ場：技を出す人だけ動く
     if (dark) {                                   // 技の暗転：時間が止まる
       dark.t += 1 / 60 / GSPD;   // 暗転（技名の止まり）は、戦いの速さを変えても長くならない
-      if (dark.t >= dark.max) { var dk = dark; dark = null; if (dk.order) orderSkill(dk.ally, dk.order, dk.lv); else if (dk.ally) allySkill(dk.ally); else if (!dk.enemy) doSkill(dk.set, dk.i, dk.lv); }
+      if (dark.t >= dark.max) { var dk = dark; dark = null; if (dk.order) orderSkill(dk.ally, dk.order, dk.lv); else if (dk.ally) allySkill(dk.ally); else if (!dk.enemy) doSkill(dk.set, dk.i, dk.lv); else if (dk.enemy.slamPend) dk.enemy.wind = 0.0001; }
       refreshSkillButtons();
       return;
     }
@@ -4181,6 +4203,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     document.body.classList.toggle("nog", !GAUGE);
     var elvs = document.querySelectorAll("button[data-elv]");
     for (i = 0; i < elvs.length; i++) elvs[i].className = (elvs[i].getAttribute("data-elv") === "1") === ELV ? "on" : "";
+    var pbs = document.querySelectorAll("button[data-pb]");
+    for (i = 0; i < pbs.length; i++) pbs[i].className = (pbs[i].getAttribute("data-pb") === "1") === PEACE_BTN ? "on" : "";
+    var edks = document.querySelectorAll("button[data-edk]");
+    for (i = 0; i < edks.length; i++) edks[i].className = (edks[i].getAttribute("data-edk") === "1") === EDARK_HIT ? "on" : "";
     var dms = document.querySelectorAll("button[data-dm]");
     for (i = 0; i < dms.length; i++) dms[i].className = dms[i].getAttribute("data-dm") === DARK_MODE ? "on" : "";
     var dks = document.querySelectorAll("button[data-dk]");
@@ -4246,6 +4272,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-g]", function () { GAUGE = this.getAttribute("data-g") === "1"; skShown = ["", "", ""]; refreshButtons(); this.blur(); });
   bindAll("button[data-gr]", function () { GR = Number(this.getAttribute("data-gr")); refreshButtons(); this.blur(); });
   bindAll("button[data-agv]", function () { AGV = this.getAttribute("data-agv") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-pb]", function () { PEACE_BTN = this.getAttribute("data-pb") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-edk]", function () { EDARK_HIT = this.getAttribute("data-edk") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-stp]", function () { STP = this.getAttribute("data-stp"); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-elv]", function () { ELV = this.getAttribute("data-elv") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-dm]", function () { DARK_MODE = this.getAttribute("data-dm"); refreshButtons(); this.blur(); });
