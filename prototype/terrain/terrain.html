@@ -327,6 +327,16 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-pre="0">ごほうびなし（前の形）</button>
       </div>
       <div class="grp">
+        <div class="lbl">先制攻撃になる攻撃</div>
+        <button data-prea="0">近くの攻撃だけ（剣・槍など。弓・魔法は気づかれるだけ）</button>
+        <button data-prea="1">弓・魔法も</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">戦闘中のサーチ範囲</div>
+        <button data-terb="0">消す（サーチはつづく）</button>
+        <button data-terb="1">出したまま</button>
+      </div>
+      <div class="grp">
         <div class="lbl">気づいていない敵への攻撃</div>
         <button data-snk="cap">最大HPの3割まで</button>
         <button data-snk="tenth">1/10</button>
@@ -755,7 +765,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       roomEx += ex; roomG += g;
       pops.push({ x: c.x, y: c.y - 24, t: -0.25, val: "+" + ex + "EXP +" + g + "G", lv: 0, small: true });
     }
-    if (sneak && !S0.engaged) engage(t.sq, true);   // 12-10：気づかれる前に当てた＝先制攻撃   // 攻撃が当たったら気づく
+    if (sneak && !S0.engaged) engage(t.sq, PRE_ALL || kind === "slash");   // 12-10：気づかれる前に当てた＝先制攻撃（近くの攻撃だけ。弓・魔法は気づかれるだけ）   // 攻撃が当たったら気づく
     return true;
   }
 
@@ -1013,7 +1023,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     ctx.restore();
   }
   // 12-10 サーチ範囲：前に向いた扇（半分の角度55度）。すぐそば（12ドット＝ぶつかるくらい）は向きに関係なく気づく。SEARCH="circle" は前のまるい範囲
-  var SEARCH = "fan", PRE_GAUGE = true, FAN_HALF = 55 * Math.PI / 180, NEAR_R = 12;
+  var SEARCH = "fan", PRE_GAUGE = true, PRE_ALL = false, TER_BATTLE = false, FAN_HALF = 55 * Math.PI / 180, NEAR_R = 12;
   function seesAt(s, L, mx, my) {
     var c = tcenter(L), dx = mx - c.x, dy = my - c.y, d2 = dx * dx + dy * dy;
     if (SEARCH === "circle") return d2 < s.ter * s.ter;
@@ -1025,6 +1035,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   }
   function drawSearch() {                         // 地面に うすい赤でサーチ範囲（キャラより下に描く）
     if (!showTer) return;
+    if ((inBattle || enc) && !TER_BATTLE) return;   // 12-10：戦闘中は表示を消す（サーチはつづく。加わる敵は ‼ で分かる）
     SQ.forEach(function (s) {
       if (s.engaged || s.cleared) return;
       var L = TARGETS[s.members[0]]; if (inactive(L)) return;
@@ -4320,6 +4331,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < srs.length; i++) srs[i].className = srs[i].getAttribute("data-srch") === SEARCH ? "on" : "";
     var prs = document.querySelectorAll("button[data-pre]");
     for (i = 0; i < prs.length; i++) prs[i].className = (prs[i].getAttribute("data-pre") === "1") === PRE_GAUGE ? "on" : "";
+    var pas = document.querySelectorAll("button[data-prea]");
+    for (i = 0; i < pas.length; i++) pas[i].className = (pas[i].getAttribute("data-prea") === "1") === PRE_ALL ? "on" : "";
+    var tbs = document.querySelectorAll("button[data-terb]");
+    for (i = 0; i < tbs.length; i++) tbs[i].className = (tbs[i].getAttribute("data-terb") === "1") === TER_BATTLE ? "on" : "";
     var cpgs = document.querySelectorAll("button[data-cpug]");
     for (i = 0; i < cpgs.length; i++) cpgs[i].className = (cpgs[i].getAttribute("data-cpug") === "1") === CPU_GUARD ? "on" : "";
     var edks = document.querySelectorAll("button[data-edk]");
@@ -4392,6 +4407,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-pb]", function () { PEACE_BTN = this.getAttribute("data-pb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-srch]", function () { SEARCH = this.getAttribute("data-srch"); refreshButtons(); this.blur(); });
   bindAll("button[data-pre]", function () { PRE_GAUGE = this.getAttribute("data-pre") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-prea]", function () { PRE_ALL = this.getAttribute("data-prea") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-terb]", function () { TER_BATTLE = this.getAttribute("data-terb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-cpug]", function () { CPU_GUARD = this.getAttribute("data-cpug") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-edk]", function () { EDARK_HIT = this.getAttribute("data-edk") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-stp]", function () { STP = this.getAttribute("data-stp"); refreshButtons(); fit(); this.blur(); });
