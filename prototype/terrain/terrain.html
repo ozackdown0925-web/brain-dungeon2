@@ -62,10 +62,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 body:not(.nog) .card { padding-top: 2px; padding-bottom: 2px; }
 body:not(.nog) .card .bars { gap: 1px; }
 .card .ag.full i { background: #eaf8ff; box-shadow: 0 0 5px #8fd6ff; }
-.card .ag i { height: 100% !important; }
+body:not(.agv) .card .ag i { height: 100% !important; }
 /* 行動ゲージを縦にする（12-10）：カードの右はしに細い縦の棒。下からたまる */
 body.agv .card { padding-right: 15px; }
-body.agv .card .ag { position: absolute; right: 5px; top: 5px; bottom: 5px; width: 6px; height: auto; margin: 0; border-radius: 3px; }
+body.agv .card .ag { position: absolute; right: 5px; top: 5px; bottom: 5px; width: 6px; height: auto; margin: 0; border-radius: 3px; background: #343a48; }
 body.agv .card .ag i { position: absolute; left: 0; bottom: 0; width: 100% !important; height: 100%; }
 body.agv.nog .card { padding-right: 8px; }
 body.nog .card .ag { display: none; }
@@ -1540,7 +1540,9 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       var hold = false;
       if (k === ctrl && P.sk) hold = true;
       allies.forEach(function (a) { if (a.ci === k && a.order) hold = true; });
-      if (!hold && C.ag < 100) C.ag = Math.min(100, C.ag + GR * dt);
+      var capG = inBattle ? 100 : 50;   // 戦闘の外（はじまる前）は半分の50で止まる（12-10）
+      if (C.ag > capG) C.ag = capG;
+      if (!hold && C.ag < capG) C.ag = Math.min(capG, C.ag + GR * dt);
     });
     for (var i = 0; i < 3; i++) {
       var C2 = CHARS[i], key = Math.floor(C2.ag) + (C2.ag >= 100 ? "f" : "");
@@ -3187,7 +3189,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     { name: "ミラ",   lv: 11, pal: ["#e8e4f0", "#a8a0c8", "#2f8a52", "#5cc07a"], hpMax: 80,  mpMax: 60, wpns: ["staff", "sword"], tac: "inochi" },
     { name: "ソラ",   lv: 12, pal: ["#6a3a1c", "#40220e", "#7a4a9a", "#a070c8"], hpMax: 95,  mpMax: 40, wpns: ["bow", "sword"],   tac: "gan" }
   ];
-  CHARS.forEach(function (C, i) { C.hp = Math.round(C.hpMax * [0.7, 0.55, 0.9][i]); C.mp = Math.round(C.mpMax * [0.6, 0.4, 0.5][i]); C.w = 0; C.ab = {}; C.down = false; C.poison = 0; C.ag = 100; });
+  CHARS.forEach(function (C, i) { C.hp = Math.round(C.hpMax * [0.7, 0.55, 0.9][i]); C.mp = Math.round(C.mpMax * [0.6, 0.4, 0.5][i]); C.w = 0; C.ab = {}; C.down = false; C.poison = 0; C.ag = 50; });
   var RMAP = { sword: "sword", staff: "mage", bow: "archer" };
   function roleOf(ci) { var C = CHARS[ci]; return RMAP[C.wpns[C.w]]; }
   // 作戦：ねらう距離・攻撃の間かく
