@@ -71,7 +71,7 @@ body.agv .card .ag { position: absolute; right: 5px; top: 5px; bottom: 5px; widt
 body.agv .card .ag i { position: absolute; left: 0; bottom: 0; width: 100% !important; height: 100%; }
 body.agv.nog .card { padding-right: 8px; }
 body.nog .card .ag { display: none; }
-#mini { position: absolute; display: none; background: #12141a; border: 2px solid var(--line); border-radius: 8px; box-sizing: border-box; pointer-events: none; }
+#mini { position: absolute; display: none; background: #12141a; border: 2px solid var(--line); border-radius: 8px; box-sizing: border-box; pointer-events: auto; cursor: pointer; }
 #menuBtn { position: absolute; font-size: 13px; padding: 6px 10px; white-space: nowrap; }
 #menu { position: fixed; inset: 0; background: rgba(8,9,12,0.72); display: flex; align-items: center; justify-content: center; z-index: 10; }
 #menu[hidden] { display: none; }
@@ -90,6 +90,18 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
 .card { z-index: 7; }
 #menuBtn { z-index: 7; }
 .win.wide { max-width: none; width: 270px; }
+.win.map { max-width: none; }
+.win.map canvas { display: block; border-radius: 6px; background: #14110c; }
+.win.map .seg { display: flex; gap: 4px; flex-wrap: wrap; }
+.win.map .seg button { min-height: 32px; font-size: 13px; flex: 1 1 auto; justify-content: center; }
+.win.map .seg button.cur { border-color: #e8b84a; color: #ffe08a; }
+.win.map .desc { white-space: normal; max-width: 640px; }
+.win.map .mapbox { display: flex; gap: 8px; align-items: flex-start; }
+.win.map .mapside { display: flex; flex-direction: column; gap: 4px; }
+.win.map .mapside .rn { font-size: 13px; color: #ffe08a; }
+.win.map .mapside .rs { font-size: 11px; color: #9aa3b5; white-space: normal; max-width: 170px; }
+.win.map #bgrid { cursor: pointer; }
+.win.map .nodata { display: flex; align-items: center; justify-content: center; color: #8a93a5; font-size: 13px; background: #14110c; border-radius: 6px; padding: 0 16px; text-align: center; box-sizing: border-box; }
 .win .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .win .g2 button { min-width: 0; padding: 2px 8px; font-size: 13px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; line-height: 1.2; }
 .win .g2 button small { align-self: flex-end; font-size: 10px; margin-top: -2px; }
@@ -182,7 +194,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-aim="0">なし</button>
       </div>
       <div class="grp">
-        <div class="lbl">戦いの速さ（ぜんぶがゆっくりになる）</div>
+        <div class="lbl">戦いの速さ（12-11：戦闘中だけゆっくりになる。探索はふつう）</div>
         <button data-gs="1">ふつう</button>
         <button data-gs="0.85">少しゆっくり（0.85倍）</button>
         <button data-gs="0.7">ゆっくり（0.7倍）</button>
@@ -242,6 +254,11 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-edk="0">構えの始め（前の形）</button>
       </div>
       <div class="grp">
+        <div class="lbl">仲間の受け方（12-10：小さい攻撃はみんな同じ。大技は仲間もよける）</div>
+        <button data-cpug="1">仲間もよける（よける7割・当たると7割・敵は操作キャラを少し多めにねらう）</button>
+        <button data-cpug="0">前の形（仲間はよけない）</button>
+      </div>
+      <div class="grp">
         <div class="lbl">戦闘の外のボタン</div>
         <button data-pb="1">攻撃だけ（12-10）</button>
         <button data-pb="0">ぜんぶ（前の形）</button>
@@ -294,6 +311,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-rv="fit">部屋全体を1画面</button><button data-rv="scroll">同じ比率でカメラが追う</button><button data-rv="orig">元の広さ（下でえらぶ）</button>
       </div>
       <div class="grp">
+        <div class="lbl">全体技のとき部屋全体を映す（12-11 カメラが追うときだけ）</div>
+        <button data-wide="1">映す</button><button data-wide="0">映さない</button>
+      </div>
+      <div class="grp">
         <div class="lbl">元の広さ（マス）</div>
         <button id="rm-48" data-rm="48">48×27（スクロール）</button>
         <button id="rm-30" data-rm="30">30×17（1画面）</button>
@@ -309,7 +330,37 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <div class="lbl">表示</div>
         <button id="grid">マス目を表示</button>
         <button id="hudBtn">座標を表示</button>
-        <button id="terBtn">テリトリーを表示</button>
+        <button id="terBtn">サーチ範囲を表示</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">敵のサーチ範囲（12-10：前に向いた扇。後ろや横からなら近づける。すぐそばは気配で気づく）</div>
+        <button data-srch="fan">前の扇（見える）</button>
+        <button data-srch="circle">まるい範囲（前の形）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">先制攻撃（気づかれる前に攻撃を当てる）</div>
+        <button data-pre="1">技ゲージ満タンで始まる</button>
+        <button data-pre="0">ごほうびなし（前の形）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">戦闘開始・戦闘終了で止まる（12-10）</div>
+        <button data-bps="1">止まる（開始1秒・終了0.8秒）</button>
+        <button data-bps="0">前の形（開始0.55秒・終了は止まらない）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">戦闘の外の「先制」ボタン（12-10）</div>
+        <button data-ptc="1">みんな同じ動き・ダメージなし（当たると敵がひるむ）</button>
+        <button data-ptc="0">武器ごとの攻撃（前の形）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">先制攻撃になる攻撃（武器ごとの攻撃のとき）</div>
+        <button data-prea="0">近くの攻撃だけ（剣・槍など。弓・魔法は気づかれるだけ）</button>
+        <button data-prea="1">弓・魔法も</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">戦闘中のサーチ範囲</div>
+        <button data-terb="0">消す（サーチはつづく）</button>
+        <button data-terb="1">出したまま</button>
       </div>
       <div class="grp">
         <div class="lbl">気づいていない敵への攻撃</div>
@@ -377,7 +428,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     "#............................#",
     "##############################"
   ];
-  var MAP = MAP0, roomCols = 46, startC = 14, startR = 8, roomView = "fit", origCols = 48;
+  var MAP = MAP0, roomCols = 46, startC = 14, startR = 8, roomView = "scroll", origCols = 48;   // 12-11 既定をカメラが追う形に
   // 11-24 前作と同じ比率の部屋（キャラを 24×32 にした分 広げる：前作 30×17 → 46×25 マス）。30×17 の部屋をそのまま引きのばして作る
   // （引きのばして2マスの厚さになった壁は1マスにもどす）
   function makeWide() {
@@ -442,7 +493,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   var showHud = false, atkLock = true;
   // 自動ため（11-12）：通常攻撃は、攻撃したあと足もとの輪が自動でたまる。1周で次の攻撃ができ、待てば2周目・3周目でため攻撃。
   // 技は1回押すと構え→輪が自動でたまる→もう1回押すとそのLvで出る（押しっぱなしにしなくてよい）
-  var GSPD = 1, AIM = true, aimT = null;   // オートエイム：ねらう敵（印をつける）   // 戦いの速さ（試作で比べる）
+  var GSPD = 0.85, WIDE = false, WIDE_T = 0, wideNow = false, AIM = true, aimT = null;   // オートエイム：ねらう敵（印をつける）   // 戦いの速さ（試作で比べる）
   var AUTO = true, AG1 = 0.5, AG2 = 1.3, AG3 = 2.2, atkQ = 0;
   var mode = "b", spd = 60, showGrid = false, big = true, wpn = "sword", curSet = "swordA", menuOpen = false, usedItem = false, itemFx = null, itemCDmax = 3;
   var INFO = {
@@ -655,7 +706,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   // 練習用のかかし
   // ---- 敵の部隊：ふだんはリーダー1体だけが歩く。テリトリーに入ると手下が出てくる ----
   var SQ = [], TARGETS = [], TER = 96, TER_ONE = 84;   // 単独の敵のテリトリーは小さめ（3マスちょっと）            // テリトリーの半径（4.5マス）
-  var runOut = true, inBattle = false, retractT = 0, enc = null, banner = null, showTer = false, roomEx = 0, roomG = 0, roomRespawn = 0;
+  var runOut = true, inBattle = false, retractT = 0, enc = null, banner = null, showTer = true, roomEx = 0, roomG = 0, roomRespawn = 0;
   function mkSquads(defs) {
     SQ = []; TARGETS = [];
     defs.forEach(function (d, si) {
@@ -671,15 +722,37 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       SQ.push(sq);
     });
   }
+  // 12-10 部屋の行き来（試作）：山の部屋の下のはしの道 ⇔ となりの部屋の上のはしの道。別の部屋へ行くと戦闘からにげられる（敵は部屋ごとに出なおす）
+  var ROOM = 0, roomFrom = -1, onMount = false, roomFade = 0;
+  function checkExit() {
+    if (roomCols !== 46 || !onMount || roomFade > 0.25 || menuOpen || dark || enc) return;
+    if (ROOM === 0 && P.y >= (ROWS - 1) * T - 18) goRoom(1);
+    else if (ROOM === 1 && P.y <= 2) goRoom(0);
+  }
+  function goRoom(n) {
+    var fled = inBattle;
+    roomFrom = ROOM; ROOM = n; roomCv = null; dark = null;
+    buildRoom(46);
+    roomFade = 0.5;
+    if (fled) note("戦闘から にげた", "info");
+    drawMini();
+  }
   function inactive(t) { return t.down > 0 || t.hid || t.gone; }
   function buildRoom(cols) {
     var rows = cols === 48 ? 27 : cols === 46 ? 25 : cols === 30 ? 17 : cols === 26 ? 15 : 12;
-    roomCols = cols; COLS = cols; ROWS = rows; W = cols * T; H = rows * T; roomCv = null;
+    roomCols = cols; COLS = cols; ROWS = rows; W = cols * T; H = rows * T; roomCv = null; wideNow = false; WIDE_T = 0;
     VW = Math.min(480, W); VH = Math.min(272, H);
     if (cols === 46) { if (roomView === "fit") { VW = W; VH = H; } else { VW = 480; VH = 261; } }   // 部屋全体を1画面 ／ 同じ比率の窓をカメラが追う
     cv.width = VW; cv.height = VH;
     if (cols === 48) { MAP = makeBig(); mkSquads([[8, 7, 1], [12, 9, 1], [8, 20, 1], [13, 21, 1], [24, 9, 3, true], [27, 18, 1], [31, 16, 1], [40, 13, 1], [42, 7, 1], [38, 21, 1]]);   /* 聖剣風：ほとんど単独。大スライムだけ手下つきの群れ */ startC = 3; startR = 13; }
-    else if (cols === 46) { MAP = TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : TERRAIN === "mount" || TERRAIN === "mount2" || TERRAIN === "mount3" ? MOUNT.slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide(); mkSquads([[12, 16, 5, false], [26, 6, 3, true, 2], [39, 12, 2, false, 1], [8, 4, 1], [33, 20, 1]]); startC = 21; startR = 12; }
+    else if (cols === 46) {
+      onMount = !(TERRAIN === "mount3" && STAGE === "snowwall") && (TERRAIN === "mount" || TERRAIN === "mount2" || TERRAIN === "mount3");
+      if (!onMount) ROOM = 0;
+      MAP = TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : onMount ? (ROOM === 1 ? MOUNT2 : MOUNT).slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide();
+      if (ROOM === 1) { mkSquads([[8, 7, 1], [19, 11, 3, false], [39, 11, 1], [34, 14, 3, true], [9, 15, 1]]); startC = 34; startR = roomFrom >= 0 ? 2 : 8; }
+      else { mkSquads([[12, 16, 5, false], [26, 6, 3, true, 2], [39, 12, 2, false, 1], [8, 4, 1], [33, 20, 1]]); startC = roomFrom >= 0 ? 34 : 21; startR = roomFrom >= 0 ? 21 : 12; }
+      roomFrom = -1;
+    }
     else if (cols === 30) { MAP = MAP0; mkSquads([[8, 11, 5, false], [17, 4, 3, true, 2], [26, 8, 2, false, 1]]); /* 大スライムの部隊と右の部隊は、どちらかに入ると両方来る */ startC = 14; startR = 8; }
     else {
       MAP = makeMap(cols, rows);
@@ -718,7 +791,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       roomEx += ex; roomG += g;
       pops.push({ x: c.x, y: c.y - 24, t: -0.25, val: "+" + ex + "EXP +" + g + "G", lv: 0, small: true });
     }
-    if (sneak && !S0.engaged) engage(t.sq);   // 攻撃が当たったら気づく
+    if (sneak && !S0.engaged) engage(t.sq, PRE_ALL || kind === "slash");   // 12-10：気づかれる前に当てた＝先制攻撃（近くの攻撃だけ。弓・魔法は気づかれるだけ）   // 攻撃が当たったら気づく
     return true;
   }
 
@@ -797,11 +870,29 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function release(lv) {
     aimAt();
     var c = pcenter(), ang = Math.atan2(P.ay, P.ax);
-    if (wpn === "staff") {
+    if (peaceShown && PRE_TOUCH) {               // 12-10：戦闘の外の「先制」は、どの武器でも同じ動き。ダメージなし、当たれば敵がひるんで先制攻撃
+      P.busy = 0.2; startSwing(P, ang, 100, 0.16, 2.5);
+      effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 22, arc: 100, t: 0, max: 0.16, lv: 0 });
+      var got = false;
+      TARGETS.forEach(function (t) {
+        if (inactive(t) || SQ[t.sq].engaged || SQ[t.sq].cleared) return;
+        var tc = tcenter(t), dx = tc.x - c.x, dy = tc.y - c.y, dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > 28) return;
+        var da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
+        if (da * 180 / Math.PI > 60) return;
+        t.flash = 0.15; t.stun = 0.9; t.kbx = dx / (dist || 1) * 0.3; t.kby = dy / (dist || 1) * 0.3; t.wind = 0; t.hop = 0;
+        if (!got) { got = true; freeze = 4; pops.push({ x: tc.x, y: tc.y - 14, t: 0, val: "先制！" }); engage(t.sq, true); }
+      });
+      return;
+    }
+    var melee0 = !!peaceShown && wpn !== "sword";   // （前の形）戦闘の外の「先制」は近くの攻撃だけ。弓・杖は近くをたたく（遠くへは うたない）
+    if (melee0) lv = 0;
+    if (wpn === "staff" && !melee0) {
       P.busy = 0.24;
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * [150, 180, 210][lv], vy: P.ay * [150, 180, 210][lv], dist: 0, max: [110, 160, 220][lv], dmg: [9, 16, 26][lv], lv: lv, pierce: false, hit: [], fire: true });
-    } else if (wpn === "sword") {
+    } else if (wpn === "sword" || melee0) {
       var s = SWORD[lv];
+      if (melee0) s = { r: s.r - 2, arc: s.arc, dmg: Math.round(s.dmg * 0.7), busy: s.busy, stop: s.stop };
       P.busy = s.busy; startSwing(P, ang, s.arc, Math.max(0.2, lv === 2 ? 0.28 : 0.16), s.arc >= 360 ? 1.6 : 2.5);
       effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: s.r, arc: s.arc, t: 0, max: lv === 2 ? 0.28 : 0.16, lv: lv });
       var hit = false;
@@ -975,15 +1066,55 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     }
     ctx.restore();
   }
+  // 12-10 サーチ範囲：前に向いた扇（半分の角度55度）。すぐそば（12ドット＝ぶつかるくらい）は向きに関係なく気づく。SEARCH="circle" は前のまるい範囲
+  var BPAUSE = true, endPause = 0, SEARCH = "fan", PRE_GAUGE = true, PRE_TOUCH = true, PRE_ALL = false, TER_BATTLE = false, FAN_HALF = 55 * Math.PI / 180, NEAR_R = 12;
+  function seesAt(s, L, mx, my) {
+    var c = tcenter(L), dx = mx - c.x, dy = my - c.y, d2 = dx * dx + dy * dy;
+    if (SEARCH === "circle") return d2 < s.ter * s.ter;
+    if (d2 < NEAR_R * NEAR_R) return true;
+    if (d2 >= s.ter * s.ter) return false;
+    var da = Math.atan2(dy, dx) - (L.look || 0);
+    while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+    return Math.abs(da) < FAN_HALF;
+  }
+  // 12-11 大技の危険エリア：構えのあいだ、当たる範囲を地面に赤くぬる（外の線＝当たる所。中の濃い円が広がって、ふちに届くと出る）
+  var SLAM_R = 36;
+  function drawHazards() {
+    TARGETS.forEach(function (t) {
+      if (!t.big || inactive(t) || !(t.wind > 0 || t.slamPend)) return;
+      var cx = t.x + 8, cy = t.y + 8, prog = t.slamPend ? 1 : Math.max(0, Math.min(1, 1 - t.wind / t.windMax));
+      var blink = 0.5 + 0.5 * Math.sin(performance.now() / 90);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, SLAM_R, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,40,30," + (0.16 + 0.1 * blink).toFixed(3) + ")"; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, SLAM_R * prog, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,60,40,0.28)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, SLAM_R - 0.5, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,90,70,0.95)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+    });
+  }
+  function drawSearch() {                         // 地面に うすい赤でサーチ範囲（キャラより下に描く）
+    if (!showTer) return;
+    if ((inBattle || enc) && !TER_BATTLE) return;   // 12-10：戦闘中は表示を消す（サーチはつづく。加わる敵は ‼ で分かる）
+    SQ.forEach(function (s) {
+      if (s.engaged || s.cleared) return;
+      var L = TARGETS[s.members[0]]; if (inactive(L)) return;
+      var c = tcenter(L), a = L.look || 0;
+      ctx.save();
+      ctx.beginPath();
+      if (SEARCH === "circle") ctx.arc(c.x, c.y + 4, s.ter, 0, Math.PI * 2);
+      else { ctx.moveTo(c.x, c.y + 4); ctx.arc(c.x, c.y + 4, s.ter, a - FAN_HALF, a + FAN_HALF); ctx.closePath(); ctx.moveTo(c.x + NEAR_R, c.y + 4); ctx.arc(c.x, c.y + 4, NEAR_R, 0, Math.PI * 2); }
+      ctx.fillStyle = "rgba(255,60,40,0.24)"; ctx.fill();
+      ctx.strokeStyle = "rgba(255,150,120,0.85)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke();
+      ctx.restore();
+    });
+  }
   function drawEnemy(t) {
     if (t.hid || t.gone) return;
     var S0 = SQ[t.sq];
     if (t.leader && !S0.engaged && t.down <= 0) {
       var alive = S0.members.filter(function (j) { return !TARGETS[j].gone && TARGETS[j].down <= 0; }).length;
-      if (showTer) {                                  // テリトリー（試作の目安）
-        var tc = tcenter(t);
-        for (var k = 0; k < 240; k++) { if (k % 6 > 2) continue; var an = k / 240 * Math.PI * 2; dot(tc.x + Math.cos(an) * S0.ter, tc.y + Math.sin(an) * S0.ter, "rgba(255,140,120,0.6)"); }
-      }
       if (showTer && S0.link >= 0 && !SQ[S0.link].engaged) {     // いっしょに来る部隊を点線でつなぐ
         var L2 = TARGETS[SQ[S0.link].members[0]];
         if (!inactive(L2)) { var a0 = tcenter(t), a1 = tcenter(L2); for (var q2 = 0; q2 < 1; q2 += 0.02) if (Math.floor(q2 * 50) % 3 === 0) dot(a0.x + (a1.x - a0.x) * q2, a0.y + (a1.y - a0.y) * q2, "rgba(255,200,120,0.7)"); }
@@ -1045,8 +1176,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (!noBar) px(x + 8 - hw / 2 - 1, by - 6, hw + 2, 3, "#1a1420"); if (!noBar) px(x + 8 - hw / 2, by - 5, Math.round(hw * t.hp / t.max), 1, t.hp > t.max * 0.4 ? "#e05a4a" : "#ff9a3a");
       // 大技の構え：赤いリング
       if (t.big && t.wind > 0) {
-        var prog = 1 - t.wind / t.windMax, R = 20, cy = y + 12;
-        fxRing(x + 8, cy, R, prog, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
+        var prog = 1 - t.wind / t.windMax;   // 12-11：輪は当たる範囲（半径36）と同じ大きさ。中のぬりつぶしは drawHazards
+        fxRing(t.x + 8, t.y + 8, SLAM_R, prog, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4, ry: 1 });
 
       }
     })();
@@ -1159,7 +1290,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (!s.engaged) {
         if (inactive(L)) return;
         var c = tcenter(L), hit = false;
-        partyList().forEach(function (m) { var mx = m.x + 8, my = m.y + 8, dx = c.x - mx, dy = c.y - my; if (!hit && dx * dx + dy * dy < s.ter * s.ter && los(mx, my, c.x, c.y)) hit = true; });   // 仲間がテリトリーに入っても参戦してくる
+        partyList().forEach(function (m) { var mx = m.x + 8, my = m.y + 8, dx = c.x - mx, dy = c.y - my; if (!hit && seesAt(s, L, mx, my) && los(mx, my, c.x, c.y)) hit = true; });   // 仲間がテリトリーに入っても参戦してくる
         if (hit) engage(si);
         return;
       }
@@ -1174,7 +1305,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (inBattle && !any) {
       if (endWait <= 0) endWait = 2;
       endWait -= dt;
-      if (endWait <= 0) { endWait = 0; inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); }
+      if (endWait <= 0) { endWait = 0; inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); if (BPAUSE) endPause = 0.8; }   // 12-10：戦闘終了でも少し止まる
     } else endWait = 0;
     if (retractT > 0) {
       retractT -= dt;
@@ -1183,15 +1314,15 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (banner) { banner.t += dt; if (banner.t >= banner.max) banner = null; }
     if (roomRespawn > 0) { roomRespawn -= dt; if (roomRespawn <= 0) { SQ.forEach(resetSquad); roomEx = 0; roomG = 0; } }   // 試作用：部屋の敵がもどる
   }
-  function engage(si) {
+  function engage(si, pre) {
     var list = [si], l = SQ[si].link;
     if (l >= 0 && !SQ[l].engaged && !SQ[l].cleared && !inactive(TARGETS[SQ[l].members[0]])) list.push(l);   // つながっている部隊もいっしょに来る
     list.forEach(function (k) { SQ[k].engaged = true; });
     if (inBattle) { marks2.push({ t: 0, list: list }); spawnBattle({ list: list }); return; }   // 戦闘中に加わる敵は止めずに ‼ だけ
     if (enc) { enc.list = enc.list.concat(list); return; }   // 同時に入ったテリトリーはまとめて
-    enc = { t: 0, max: 0.55, list: list };
-    cBanner("戦闘開始！", "#ff6a4a");
-    if (GAUGE) CHARS.forEach(function (C) { C.ag = Math.min(C.ag, 50); });   // 戦闘の始めはゲージ半分から
+    enc = { t: 0, max: BPAUSE ? 1.0 : 0.55, list: list };   // 12-10：戦闘開始は少し長く止まる（前は0.55秒）
+    if (pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a");
+    if (GAUGE) CHARS.forEach(function (C) { C.ag = pre && PRE_GAUGE ? 100 : Math.min(C.ag, 50); });   // 戦闘の始めはゲージ半分から（先制攻撃なら満タン）
     P.sk = null; P.charge = 0; P.charging = false;
   }
   function spawnBattle(e0) {
@@ -1331,7 +1462,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
             var c = tcenter(t);
             effects.push({ type: "slam", x: c.x, y: c.y + 4, r: 34, t: 0, max: 0.35 });
             shake = 0.25;
-            party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < 36 * 36) hurt(m, 24, true); });
+            party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < SLAM_R * SLAM_R) hurt(m, m.me || !CPU_GUARD ? 24 : Math.round(24 * CPU_BIGDMG), true); });
           } else { t.hop = 0.22; t.hopHit = false; }
         }
         return;
@@ -1348,7 +1479,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (SQ[t.sq].engaged && !t.mark) {
         var cnt = party.map(function (m) { var n = 0; TARGETS.forEach(function (o) { if (o !== t && !inactive(o) && o.markCi === m.ci) n++; }); return n; });
         var bm2 = null, bs = 1e9;
-        party.forEach(function (m, k) { var dx = m.x + 8 - cc.x, dy = m.y + 8 - cc.y, sc = cnt[k] * 400 + Math.sqrt(dx * dx + dy * dy); if (sc < bs) { bs = sc; bm2 = m; } });
+        party.forEach(function (m, k) { var dx = m.x + 8 - cc.x, dy = m.y + 8 - cc.y, sc = cnt[k] * 400 + Math.sqrt(dx * dx + dy * dy) - (CPU_GUARD && m.me ? 60 : 0); if (sc < bs) { bs = sc; bm2 = m; } });
         t.mark = bm2; t.markCi = bm2 ? bm2.ci : null;
       }
       if (t.mark) { best = t.mark; bd = Math.sqrt(Math.pow(best.x + 8 - cc.x, 2) + Math.pow(best.y + 8 - cc.y, 2)); }
@@ -1356,7 +1487,9 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         var dx = best.x + 8 - cc.x, dy = best.y + 8 - cc.y;
         t.ax = dx / (bd || 1); t.ay = dy / (bd || 1);
         var reach = t.big ? 30 : 22;
-        if (bd < reach && t.cd <= 0) { t.wind = t.windMax = t.big ? 1.1 : 0.45; t.cd = t.big ? 4.5 : 1.8; if (t.big && !dark && !EDARK_HIT) { dark = { t: 0, max: DARK_T, enemy: t }; note("大スライムの のしかかり", "enemy"); } return; }
+        if (bd < reach && t.cd <= 0) { t.wind = t.windMax = t.big ? 1.1 : 0.45; t.cd = t.big ? 4.5 : 1.8;
+          if (t.big && CPU_GUARD) { var sc0 = tcenter(t); party.forEach(function (m) { if (m.me || !m.al) return; var ddx = m.x + 8 - sc0.x, ddy = m.y + 8 - sc0.y; if (ddx * ddx + ddy * ddy < 52 * 52 && Math.random() < CPU_DODGE) m.al.flee = { x: sc0.x, y: sc0.y, d: 0.25 + Math.random() * 0.25, t: 1.6 }; }); }   /* 仲間も赤い輪を見て にげる（少しおくれて・ときどき失敗） */
+          if (t.big && !dark && !EDARK_HIT) { dark = { t: 0, max: DARK_T, enemy: t }; note("大スライムの のしかかり", "enemy"); } return; }
         if (bd > reach - 4) { emove(t, t.ax * (t.big ? 14 : 22) * dt, t.ay * (t.big ? 14 : 22) * dt); t.moving = true; }   // とどく所まで来たら、そこからあまり動かない
       } else {
         // 聖剣風：部屋の中をうろうろ歩きまわる（手下つきの群れのリーダーは近くだけ）。ぶつかった相手のテリトリーで戦闘になる
@@ -1370,6 +1503,12 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
           else { var ang = Math.random() * Math.PI * 2; t.dx = Math.cos(ang); t.dy = Math.sin(ang); }
         }
         if (t.dx || t.dy) { t.ax = t.dx; t.ay = t.dy; if (!emove(t, t.dx * 24 * dt, t.dy * 24 * dt)) t.timer = 0; t.moving = true; }
+        // 12-10 見ている向き：歩く方へ ゆっくり向く。止まっているときは ときどき見まわす
+        if (t.lookTo == null) { t.look = t.lookTo = Math.random() * Math.PI * 2; }
+        if (t.dx || t.dy) t.lookTo = Math.atan2(t.dy, t.dx);
+        else if (t.timer > 0 && Math.random() < 0.008) t.lookTo = t.look + (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 1.2);
+        var dl = t.lookTo - t.look; while (dl > Math.PI) dl -= Math.PI * 2; while (dl < -Math.PI) dl += Math.PI * 2;
+        t.look += Math.max(-2.5 * dt, Math.min(2.5 * dt, dl));
       }
       // 敵どうしも はなれる（1か所に固まらないように）
       TARGETS.forEach(function (o) { if (o === t || inactive(o)) return; var ex = t.x - o.x, ey = t.y - o.y, mn = (t.big || o.big) ? 26 : 18; if (ex * ex + ey * ey < mn * mn) { var sx = Math.sign(ex) || (TARGETS.indexOf(t) % 2 ? 1 : -1), sy = Math.sign(ey); if (!blocked(t.x + sx, t.y + sy)) { t.x += sx; t.y += sy; } } });
@@ -1546,6 +1685,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   var skCD = {};
   function cdA(key) { if (!skCD[key]) skCD[key] = [0, 0, 0]; return skCD[key]; }
   var PEACE_BTN = true, peaceShown = null;   // 戦闘の外は攻撃ボタンだけ出す（12-10）
+  var CPU_GUARD = true, CPU_DODGE = 0.7, CPU_BIGDMG = 0.7;   // 12-10：仲間も大技をよける（7割）・当たったら7割のダメージ・敵は操作キャラを少し多めにねらう
   var EDARK_HIT = true;   // 敵の大技：true＝発生の瞬間に暗転＋技名（12-10）／false＝構えの始めに暗転（前の形）
   var autoFire = false, dark = null, DARK_T = 1, DARK_MODE = "table", MOTION = true;
   // 12-04 行動ゲージ：100で技が使える。技を出した瞬間に重さ（g）だけへり、時間でもどる。構えているあいだは止まる
@@ -1561,7 +1701,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       var hold = false;
       if (k === ctrl && P.sk) hold = true;
       allies.forEach(function (a) { if (a.ci === k && a.order) hold = true; });
-      var capG = inBattle ? 100 : 50;   // 戦闘の外（はじまる前）は半分の50で止まる（12-10）
+      var capG = inBattle || enc ? 100 : 50;   // 戦闘の外（はじまる前）は半分の50で止まる（12-10）
       if (C.ag > capG) C.ag = capG;
       if (!hold && C.ag < capG) C.ag = Math.min(capG, C.ag + GR * dt);
     });
@@ -1630,6 +1770,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if ((!P.sk.held && lv >= (P.sk.tgt || 1)) || (autoFire && lv >= skMax())) {
       var sk0 = P.sk; P.sk0hc = sk0.hc; var useDark = DARK_MODE === "table" ? d.dk === "show" : (DARK_MODE === "all" || lv >= 3 || !!sk0.tgt);   // 12-04 表のとおり：技ごとの印（見せ場だけ暗転）   // Lv をえらんだ技は、仲間に命じた技と同じく いつも暗転   // 「大技だけ」のときは Lv3 だけ暗転
       if (useDark) dark = { t: 0, max: DARK_T, name: d.name, lv: lv, i: sk0.i, set: sk0.set, show: DARK_MODE === "table" && d.dk === "show" };
+      if (useDark && d.dk === "show") WIDE_T = DARK_T + 2.2;   // 12-11 全体技：暗転から技が終わるまで部屋全体を映す
       note(CHARS[ctrl].name + "の " + d.name + " Lv" + lv, "skill");
       if (GAUGE) gUse(ctrl, d, lv); else cdA(sk0.ck)[sk0.i] = d.cd[lv - 1];
       CHARS[ctrl].mp = Math.max(0, CHARS[ctrl].mp - (sk0.tgt ? selfMp(d, lv) : d.mp)); refreshCards();
@@ -1956,6 +2097,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var pc = PEACE_BTN && !inBattle && !document.documentElement.className;
     if (pc !== peaceShown) { peaceShown = pc; document.body.classList.toggle("peace", pc); }
     if (menuOpen) return;                         // メニュー中：時間が止まる
+    markSeen();
     if (dark && dark.show) { updateShow(); refreshSkillButtons(); return; }   // 見せ場：技を出す人だけ動く
     if (dark) {                                   // 技の暗転：時間が止まる
       dark.t += 1 / 60 / GSPD;   // 暗転（技名の止まり）は、戦いの速さを変えても長くならない
@@ -1968,6 +2110,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (enc.t >= enc.max) { var e0 = enc; enc = null; spawnBattle(e0); }
       return;
     }
+    if (endPause > 0) { endPause -= 1 / 60; return; }   // 戦闘終了の止まり
     if (bossKO && bossKO.t < BOSS_STOP) { bossKO.t += 1 / 60; return; }   // ボスをたおした：少しのあいだ時間が止まる
     if (freeze > 0) { freeze--; return; }      // ヒットストップ（当たった瞬間に少し止まる）
     var d = inputDir();
@@ -2226,11 +2369,39 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     "~~~~~~~~~~~~~~~~~~~~~~~...............~~~~####",
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.........~~~~####",
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.....~~~~~####",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~####",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~##~"
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....~~~~~####",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....~~~~~~##~"
+  ];   // 12-10：下のはしの道（33〜36列）から となりの部屋へ
+  // 12-10 となりの部屋（2つめ）：上のはしの道（33〜36列）から入る。左は岩の山、右と下は谷
+  var MOUNT2 = [
+    "#################################....#########",
+    "#################################....#########",
+    "#################################....#########",
+    "##############################...........#####",
+    "####......##########.....................#####",
+    "####..................##.................###~~",
+    "####..................##..................~~~~",
+    "####..................##..................~~~~",
+    "####.........####.....##..................~~~~",
+    "####.........####.........................~~~~",
+    "####.........####..........###............~~~~",
+    "####.........####..........###............~~~~",
+    "####.........####..........###............~~~~",
+    "####.......................###............~~~~",
+    "####.......................###............~~~~",
+    "####......................................~~~~",
+    "####......................................~~~~",
+    "####..........................~~~~~~~~~~~~~~~~",
+    "####........~~~~~~~~~~........~~~~~~~~~~~~~~~~",
+    "####........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
   ];
   // 決まり（12-08）：谷の下に歩ける地面を置かない（谷はかならず部屋のはし・下の谷へつながる。地面の中に穴を作らない）
-  (function fixPits(M) {
+  function fixPits(M) {
     // 上も下も地面・岩にはさまれた谷（＝地面の中の穴）は、上と同じ物でうめる。上が画面のはしの谷（遠くの景色）はそのまま
     var r, c, r2, top;
     for (c = 0; c < M[0].length; c++) for (r = 1; r < M.length; r++) {
@@ -2238,7 +2409,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       top = M[r - 1].charAt(c); r2 = r; while (r2 < M.length && M[r2].charAt(c) === "~") r2++;
       if (r2 < M.length && M[r2].charAt(c) === ".") for (var q = r; q < r2; q++) M[q] = M[q].substr(0, c) + top + M[q].substr(c + 1);
     }
-  })(MOUNT);
+  }
+  fixPits(MOUNT); fixPits(MOUNT2);
   function paintMount() {
     var Wp = COLS * T, Hp = ROWS * T, x, y, i;
     var img = ctx.createImageData(Wp, Hp), D = img.data;
@@ -3214,7 +3386,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     { name: "ミラ",   lv: 11, pal: ["#e8e4f0", "#a8a0c8", "#2f8a52", "#5cc07a"], hpMax: 80,  mpMax: 60, wpns: ["staff", "sword"], tac: "inochi" },
     { name: "ソラ",   lv: 12, pal: ["#6a3a1c", "#40220e", "#7a4a9a", "#a070c8"], hpMax: 95,  mpMax: 40, wpns: ["bow", "sword"],   tac: "gan" }
   ];
-  CHARS.forEach(function (C, i) { C.hp = Math.round(C.hpMax * [0.7, 0.55, 0.9][i]); C.mp = Math.round(C.mpMax * [0.6, 0.4, 0.5][i]); C.w = 0; C.ab = {}; C.down = false; C.poison = 0; C.ag = 50; });
+  CHARS.forEach(function (C, i) { C.hp = C.hpMax; C.mp = C.mpMax;   /* 12-10：HP・MP 満タンで始める（前は 7割・5割5分などから） */ C.w = 0; C.ab = {}; C.down = false; C.poison = 0; C.ag = 50; });
   var RMAP = { sword: "sword", staff: "mage", bow: "archer" };
   function roleOf(ci) { var C = CHARS[ci]; return RMAP[C.wpns[C.w]]; }
   // 作戦：ねらう距離・攻撃の間かく
@@ -3418,6 +3590,18 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         a.fadeT -= dt;
         if (a.fadeT <= 0) { a.fadeT = null; a.out = false; effects.push({ type: "poof", x: a.x + 8, y: a.y + 4, t: 0, max: 0.35 }); }
         return;
+      }
+      if (a.flee) {                              // 大技の赤い輪から にげる（気づくまで少し待ってから、輪の外へ走る）
+        var fl = a.flee; fl.t -= dt;
+        if (fl.d > 0) fl.d -= dt;
+        else {
+          var fdx = a.x + 8 - fl.x, fdy = a.y + 8 - fl.y, fd = Math.sqrt(fdx * fdx + fdy * fdy);
+          a.wind = 0; a.skill = false;
+          if (fd < 46) { moveAlly(a, fdx || 1, fdy, 80); a.moving = true; if (Math.abs(fdx) > Math.abs(fdy)) a.face = fdx > 0 ? "right" : "left"; else a.face = fdy > 0 ? "down" : "up"; }
+          else a.moving = false;
+        }
+        if (fl.t <= 0) a.flee = null;
+        if (a.flee && fl.d <= 0) return;
       }
       if (a.order) { if (a.cd > 0) a.cd -= dt; updateOrder(a, dt); return; }   // 命じた技があるあいだは、それを優先
       var R = ROLE[roleOf(a.ci)], c = { x: a.x + 8, y: a.y + 8 }, tc0 = TAC[C.tac];
@@ -3666,8 +3850,16 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (selfOn()) return;
     var ready = skd && skLevel() >= skMax();
     var sfr = skd ? Math.min(1, P.sk.t / (skd.lap * skMax())) : 0;
-    var key = AUTO ? (skd ? "sk|" + skd.name + "|" + ready + "|" + (P.sk.held ? 1 : 0) + "|" + Math.round(sfr * 40) + "|" + skLevel() : Math.round(P.gauge * 20) + "|" + autoLv()) : "";
+    var pz = !!peaceShown && !skd;   // 12-10：戦闘の外は「先制」。ための段階（点・色）は出さない
+    var key = pz ? "pz|" + (autoLv() === 0 ? Math.round(P.gauge * 20) : "r") : AUTO ? (skd ? "sk|" + skd.name + "|" + ready + "|" + (P.sk.held ? 1 : 0) + "|" + Math.round(sfr * 40) + "|" + skLevel() : Math.round(P.gauge * 20) + "|" + autoLv()) : "";
     if (key === atkShown) return; atkShown = key;
+    if (pz) {
+      atkBtn.innerHTML = "先制";
+      var w0 = AUTO && autoLv() === 0, pr0 = Math.min(1, P.gauge / AG1);
+      atkBtn.className = (atkBtn.className.indexOf("down") >= 0 ? "down " : "") + (w0 ? "wait" : "");
+      atkBtn.style.background = w0 ? "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(pr0 * 100) + "%, #1c1a18 " + Math.round(pr0 * 100) + "%)" : "";
+      return;
+    }
     atkBtn.innerHTML = skd ? "<span style='font-size:12px;line-height:1.1'>" + skd.name + "<br>" + (ready ? "出す" : P.sk.held ? "ため中…" : "たまったら出る") + "</span>" + lvDots(skLevel(), P.sk.tgt || skMax(), true) : "攻撃" + (AUTO ? lvDots(autoLv(), 3, false) : "");
     if (skd) { atkBtn.className = atkBtn.className.indexOf("down") >= 0 ? "down" : ""; atkWasWait = false; var skc = ["rgba(255,216,74,0.5)", "rgba(255,138,58,0.55)", "rgba(255,90,122,0.6)"][(P.sk.tgt || skMax()) - 1]; atkBtn.style.background = ready ? ["#6a5414", "#7a4a14", "#7a2436"][(P.sk.tgt || skMax()) - 1] : "conic-gradient(" + skc + " " + Math.round(sfr * 360) + "deg, #3a2f24 0deg)"; return; }
     if (!AUTO) { atkBtn.style.background = ""; atkBtn.className = ""; return; }
@@ -3777,6 +3969,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     closeMenu();
   }
   function openMenu(p0) {
+    MAPSEL = null;
     if (allyCh) { allyCh = null; popRestore(); }
     if (menuOpen && path[0] === "pop" && !p0) { closeMenu(); return; }
     if (dark || itemFx || menuOpen && !p0) { if (menuOpen) closeMenu(); return; }
@@ -3794,7 +3987,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function back() { if (!path.length || path[0] === "pop" || path[0] === "self") closeMenu(); else { path.pop(); renderMenu(); } }
   function win(title, rows, opt) {
     opt = opt || {};
-    var h = "<div class='win" + (opt.grid ? " wide" : "") + (opt.past ? " past" : "") + (opt.ask ? " ask" : "") + "'>" + (title ? "<div class='wt'>" + title + "</div>" : "");
+    var h = "<div class='win" + (opt.map ? " map" : "") + (opt.grid ? " wide" : "") + (opt.past ? " past" : "") + (opt.ask ? " ask" : "") + "'>" + (title ? "<div class='wt'>" + title + "</div>" : "");
     if (opt.grid) h += "<div class='g2'>" + rows.join("") + "</div>"; else rows.forEach(function (r) { h += r; });
     h += "<button class='back' data-act='back'" + (opt.past ? " style='visibility:hidden'" : "") + ">" + (opt.root ? "とじる" : "◀ もどる") + "</button>";
     return h + "</div>";
@@ -3814,6 +4007,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     // 1. コマンド
     h += win("⏸ 時間停止中", [
       btn("c:item", "道具", "", top === "item", false),
+      btn("c:map", "地図", "", top === "map"),
       btn("c:wpn", "持ちかえ", "", top === "wpn"),
       btn("c:tac", "作戦", "", top === "tac"),
       btn("c:run", "撤退", "", top === "run"),
@@ -3862,6 +4056,12 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         wr.push("<div class='desc'>" + WNAME[w0] + "の技<br>A：" + nm(SKILLS[w0 + "A"]) + "<br>B：" + nm(SKILLS[w0 + "B"]) + "</div>");
         h += win(C.name + "の武器", wr);
       }
+    } else if (top === "map") {
+      if (!MAPSEL) MAPSEL = curCell();
+      var sv = roomAt(MAPSEL[0], MAPSEL[1]);
+      var rname = MAPSEL[0] === curCell()[0] && MAPSEL[1] === curCell()[1] ? "いまの部屋" : (sv === 1 || sv === 5 ? "まだ入っていない部屋" : (sv === 4 ? "入口の部屋" : "行った部屋"));
+      h += win("地図（12-11 試作）", ["<div class='mapbox'><div class='mapside'><canvas id='bgrid'></canvas><div class='rn'>" + rname + "</div><div class='rs'>部屋をタップすると、その部屋の形を出す。</div></div><div id='bmapw'><canvas id='bmap'></canvas></div></div>",
+        "<div class='desc'>金の●＝いまの場所。茶＝岩、黄緑＝歩ける所、こい灰＝谷（落ちる）、水色＝となりの部屋への道。入った部屋は、まるごと形が出る（まだ入っていない部屋は出ない）。宝箱・道しるべの石は、置いたら印が出る（試作にはまだない）。ミニマップをタップしても開く。</div>"], { map: true });
     } else if (top === "run") {
       h += win("", ["<div class='q'>ダンジョンから出る？</div><div class='desc'>拾ったものは持ち帰れる（仮）。<br>残りの時間はなくなる。</div>", btn("runok", "出る", "", false, false)], { ask: true });
     } else if (top === "tac") {
@@ -3874,6 +4074,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       }
     }
     bm.innerHTML = h;
+    if (top === "map") { drawGrid(document.getElementById("bgrid"), 168, 136, MAPSEL); drawBigMap(); }
     refreshCards();
   }
   // 名前（または下のステータス）を選ぶ → その人だけ光る → 「使う」で決まる
@@ -3973,7 +4174,13 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var tx = P.x + 8 - VW / 2, ty = P.y + 4 - VH / 2;
     camX = Math.round(Math.max(0, Math.min(W - VW, tx))); camY = Math.round(Math.max(0, Math.min(H - VH, ty)));
   }
+  function setWide(on) {                           // 12-11 全体技のあいだだけ部屋全体を映す（同じ比率なので画面の大きさは変わらない）
+    if (!on && roomView !== "scroll") { wideNow = false; return; }
+    wideNow = on; VW = on ? W : 480; VH = on ? H : 261; cv.width = VW; cv.height = VH; fit();
+  }
   function draw() {
+    var wantWide = WIDE && WIDE_T > 0 && roomView === "scroll" && roomCols === 46;
+    if (wantWide !== wideNow && (wantWide || wideNow)) setWide(wantWide);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, VW, VH);
     updateCam();
@@ -3983,6 +4190,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     fxc.setTransform(1, 0, 0, 1, 0, 0); fxc.clearRect(0, 0, fxCv.width, fxCv.height);
     fxc.setTransform(FXK, 0, 0, FXK, (sx - camX) * FXK, (sy - camY) * FXK); fxOX = sx - camX; fxOY = sy - camY; ringQ = []; actorDone = false;
     drawRoom();
+    drawSearch();
+    drawHazards();
     if (showGrid) { ctx.strokeStyle = "rgba(232,184,74,0.7)"; ctx.lineWidth = 1; ctx.strokeRect(P.x + 0.5, P.y + 0.5, 15, 15); }
     var popA = null;
     if (menuOpen && path[0] === "pop") allies.forEach(function (a) { if (a.ci === path[1] && a.out) popA = a; });
@@ -4021,6 +4230,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     else { drawNamedBar(); drawNotes(); }
     drawBossFlash();
     drawCBanner();
+    if (roomFade > 0) { ctx.globalAlpha = Math.min(1, roomFade / 0.4); px(0, 0, VW, VH, "#000000"); ctx.globalAlpha = 1; }   // 部屋を移ったとき：黒からだんだん明るく
   }
 
   // ---- 画面の大きさ ----
@@ -4031,14 +4241,69 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function place(el, x, y, w, h) { el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; if (w) el.style.width = Math.round(w) + "px"; if (h) el.style.height = Math.round(h) + "px"; }
   // 仮のミニマップ：5x4 の部屋。今いる部屋=金・行った部屋=緑・まだ行っていない=暗、入口=青・出口=赤（前作の地図の決まりと同じ色）
   var mini = document.getElementById("mini");
-  function drawMini() {
-    var dpr = window.devicePixelRatio || 1, W = mini.clientWidth - 4, H = mini.clientHeight - 4;
-    mini.width = Math.round(W * dpr); mini.height = Math.round(H * dpr);
-    var g = mini.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    var COLS = 5, ROWS = 4, pad = W < 120 ? 4 : 10, cw = (W - pad * 2) / COLS, chh = (H - pad * 2) / ROWS, gap = Math.max(4, Math.min(cw, chh) * 0.28);
-    // 0=なし 1=まだ 2=行った 3=今 4=入口(行った) 5=出口(まだ)
-    var R = [[0, 1, 1, 5, 0], [1, 2, 2, 1, 0], [0, 2, 3, 2, 1], [0, 4, 2, 0, 0]];
-    var DOORS = [[1, 1, 1, 2], [1, 2, 2, 2], [2, 2, 2, 3], [1, 2, 2, 2], [2, 1, 3, 1], [2, 2, 3, 2], [2, 3, 1, 3], [0, 2, 1, 2], [0, 1, 1, 1], [0, 2, 0, 3], [1, 3, 1, 4], [2, 3, 2, 4], [1, 0, 1, 1], [2, 3, 2, 2]];
+  mini.addEventListener("click", function () { if (!menuOpen) openMenu(["map"]); });   // 12-11 ミニマップをタップで地図
+  // ---- 12-11 地図の詳しい表示（メニューの「地図」）：部屋の地図（岩・歩ける所・谷）を色分けで。見た所だけうまる ----
+  var MAPSEL = null, SEEN = {};
+  // 12-11 部屋のつながりの図（ミニマップと同じ見本の5x4）。0=なし 1=まだ 2=行った 3=今 4=入口(行った) 5=出口(まだ)
+  var GRID_DOORS = [[1, 1, 1, 2], [1, 2, 2, 2], [2, 2, 2, 3], [1, 2, 2, 2], [2, 1, 3, 1], [2, 2, 3, 2], [2, 3, 1, 3], [0, 2, 1, 2], [0, 1, 1, 1], [0, 2, 0, 3], [1, 3, 1, 4], [2, 3, 2, 4], [1, 0, 1, 1], [2, 3, 2, 2]];
+  function gridR() { return [[0, 1, 1, 5, 0], [1, 2, 2, 1, 0], [0, 2, ROOM === 1 ? 2 : 3, 2, 1], [0, 4, ROOM === 1 ? 3 : (SEEN.m1 ? 2 : 1), 0, 0]]; }   // 12-11 となりの部屋は入るまで「まだ」。12-10：今の部屋（山の部屋＝まん中、となりの部屋＝その下）
+  function roomAt(r, c) { var R = gridR(); return (R[r] && R[r][c]) || 0; }
+  function curCell() { return ROOM === 1 ? [3, 2] : [2, 2]; }
+  function cellRoom(r, c) { if (!onMount) return (r === curCell()[0] && c === curCell()[1]) ? "x" : null; if (r === 2 && c === 2) return 0; if (r === 3 && c === 2) return 1; return null; }   // 試作で形のある部屋
+  function gridLayout(W, H) { var pad = W < 120 ? 4 : 10, cw = (W - pad * 2) / 5, chh = (H - pad * 2) / 4; return { pad: pad, cw: cw, chh: chh, gap: Math.max(4, Math.min(cw, chh) * 0.28) }; }
+  function roomKey() { return onMount ? "m" + ROOM : "x" + roomCols + TERRAIN; }
+  function seenOf(k, w, h) { if (!SEEN[k]) SEEN[k] = new Uint8Array(w * h); return SEEN[k]; }
+  function markSeen() {                           // 12-11 入った部屋はまるごと見た扱い（セーブも部屋単位）
+    if (!MAP || !MAP.length) return;
+    var w = MAP[0].length, h = MAP.length, S = seenOf(roomKey(), w, h);
+    if (!S[0]) for (var i = 0; i < S.length; i++) S[i] = 1;
+  }
+  function drawBigMap() {
+    var cvm = document.getElementById("bmap"), wrap = document.getElementById("bmapw"); if (!cvm) return;
+    var sel = MAPSEL || curCell(), cr = cellRoom(sel[0], sel[1]), M, k, cur;
+    var maxW = Math.min(460, window.innerWidth - 260), maxH = Math.max(120, (typeof bmH === "number" ? bmH : window.innerHeight) - 150);
+    var sv0 = roomAt(sel[0], sel[1]);
+    if (cr === null || sv0 === 1 || sv0 === 5) {      // 形がない（まだ入っていない／試作にない）部屋
+      var v = roomAt(sel[0], sel[1]);
+      wrap.innerHTML = "<div class='nodata' style='width:" + Math.round(maxW * 0.8) + "px;height:" + Math.round(Math.min(maxH, maxW * 0.45)) + "px'>" + (v === 1 || v === 5 ? "まだ入っていない部屋" : "この部屋の形は試作にない（行った部屋なら、ここに形が出る）") + "</div>";
+      return;
+    }
+    if (cr === "x") { M = MAP; k = roomKey(); cur = true; }
+    else { cur = cr === ROOM; M = cur ? MAP : (cr === 0 ? MOUNT : MOUNT2); k = "m" + cr; }
+    var w = M[0].length, h = M.length;
+    var t = Math.max(3, Math.floor(Math.min(maxW / w, maxH / h)));
+    var CW = w * t, CH = h * t, dpr = window.devicePixelRatio || 1;
+    cvm.style.width = CW + "px"; cvm.style.height = CH + "px"; cvm.width = Math.round(CW * dpr); cvm.height = Math.round(CH * dpr);
+    var g = cvm.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var COLM = { "#": "#8a6a3a", ".": "#b4c48a", "~": "#363a4c", "o": "#6e6a64" }, S = seenOf(k, w, h), r, c, ch;
+    for (r = 0; r < h; r++) for (c = 0; c < w; c++) {
+      var seen = S[r * w + c];
+      ch = M[r].charAt(c);
+      g.fillStyle = seen ? (COLM[ch] || "#000") : "#221d16"; g.fillRect(c * t, r * t, t, t);
+      if (seen && onMount && ch === "." && ((cr === 0 && r === h - 1) || (cr === 1 && r === 0))) { g.fillStyle = "#5ab8ff"; g.fillRect(c * t, r * t, t, t); }   // となりの部屋への道
+    }
+    g.strokeStyle = cur ? "#e8b84a" : "#555b6a"; g.lineWidth = 2; g.strokeRect(1, 1, CW - 2, CH - 2);
+    if (cur) {                                       // いまの場所
+      var px0 = (P.x + 8) / T * t, py0 = (P.y + 12) / T * t, rr = Math.max(3, t * 0.9);
+      g.fillStyle = "#1a1420"; g.beginPath(); g.arc(px0, py0, rr + 1.5, 0, 6.3); g.fill();
+      g.fillStyle = "#ffd84a"; g.beginPath(); g.arc(px0, py0, rr, 0, 6.3); g.fill();
+    }
+  }
+  function gridClick(e) {
+    var cv = e.currentTarget, b = cv.getBoundingClientRect(), L = gridLayout(b.width - 4, b.height - 4);
+    var c = Math.floor((e.clientX - b.left - 2 - L.pad) / L.cw), r = Math.floor((e.clientY - b.top - 2 - L.pad) / L.chh);
+    if (roomAt(r, c)) { MAPSEL = [r, c]; renderMenu(); }
+  }
+  function drawMini() { drawGrid(mini, mini.clientWidth, mini.clientHeight, null); }
+  function drawGrid(cv, W0, H0, sel) {
+    if (!cv) return;
+    if (sel) { cv.style.width = W0 + "px"; cv.style.height = H0 + "px"; if (!cv.__gc) { cv.__gc = 1; cv.addEventListener("click", gridClick); } }
+    var dpr = window.devicePixelRatio || 1, W = W0 - 4, H = H0 - 4;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    if (sel) { g.fillStyle = "#14110c"; g.fillRect(0, 0, W, H); }
+    var Lg = gridLayout(W, H), COLS = 5, ROWS = 4, pad = Lg.pad, cw = Lg.cw, chh = Lg.chh, gap = Lg.gap;
+    var R = gridR(), DOORS = GRID_DOORS;
     function cx_(c) { return pad + c * cw + cw / 2; } function cy_(r) { return pad + r * chh + chh / 2; }
     g.strokeStyle = "#5a6275"; g.lineWidth = Math.max(2, gap * 0.45);
     DOORS.forEach(function (d) { if (!R[d[0]][d[1]] || !R[d[2]][d[3]]) return; g.beginPath(); g.moveTo(cx_(d[1]), cy_(d[0])); g.lineTo(cx_(d[3]), cy_(d[2])); g.stroke(); });
@@ -4050,6 +4315,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (v === 1 || v === 5) { g.strokeStyle = "#3a4150"; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); }
       if (v === 4 || v === 5) { g.fillStyle = v === 4 ? "#4a90e8" : "#e0504a"; var d = Math.min(w, h) * 0.38; g.fillRect(x + w / 2 - d / 2, y + h / 2 - d / 2, d, d); }
       if (v === 2 && r === 1 && c === 1) { g.fillStyle = "#e8b84a"; g.beginPath(); g.arc(x + w * 0.75, y + h * 0.3, Math.max(2, Math.min(w, h) * 0.1), 0, 6.3); g.fill(); }   // まだ開けていない宝箱
+      if (sel && sel[0] === r && sel[1] === c) { g.strokeStyle = "#ffffff"; g.lineWidth = 2; g.strokeRect(x - 2, y - 2, w + 4, h + 4); }   // えらんだ部屋
     }
   }
   function fit() {
@@ -4179,6 +4445,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-aim") === "1") === AIM ? "on" : "";
     bs = document.querySelectorAll("button[data-gs]");
     for (i = 0; i < bs.length; i++) bs[i].className = Number(bs[i].getAttribute("data-gs")) === GSPD ? "on" : "";
+    bs = document.querySelectorAll("button[data-wide]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-wide") === "1") === WIDE ? "on" : "";
     bs = document.querySelectorAll("button[data-ctl]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-ctl") === "auto") === AUTO ? "on" : "";
     bs = document.querySelectorAll("button[data-wpn]");
@@ -4206,6 +4474,20 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < elvs.length; i++) elvs[i].className = (elvs[i].getAttribute("data-elv") === "1") === ELV ? "on" : "";
     var pbs = document.querySelectorAll("button[data-pb]");
     for (i = 0; i < pbs.length; i++) pbs[i].className = (pbs[i].getAttribute("data-pb") === "1") === PEACE_BTN ? "on" : "";
+    var srs = document.querySelectorAll("button[data-srch]");
+    for (i = 0; i < srs.length; i++) srs[i].className = srs[i].getAttribute("data-srch") === SEARCH ? "on" : "";
+    var prs = document.querySelectorAll("button[data-pre]");
+    for (i = 0; i < prs.length; i++) prs[i].className = (prs[i].getAttribute("data-pre") === "1") === PRE_GAUGE ? "on" : "";
+    var bps = document.querySelectorAll("button[data-bps]");
+    for (i = 0; i < bps.length; i++) bps[i].className = (bps[i].getAttribute("data-bps") === "1") === BPAUSE ? "on" : "";
+    var ptc = document.querySelectorAll("button[data-ptc]");
+    for (i = 0; i < ptc.length; i++) ptc[i].className = (ptc[i].getAttribute("data-ptc") === "1") === PRE_TOUCH ? "on" : "";
+    var pas = document.querySelectorAll("button[data-prea]");
+    for (i = 0; i < pas.length; i++) pas[i].className = (pas[i].getAttribute("data-prea") === "1") === PRE_ALL ? "on" : "";
+    var tbs = document.querySelectorAll("button[data-terb]");
+    for (i = 0; i < tbs.length; i++) tbs[i].className = (tbs[i].getAttribute("data-terb") === "1") === TER_BATTLE ? "on" : "";
+    var cpgs = document.querySelectorAll("button[data-cpug]");
+    for (i = 0; i < cpgs.length; i++) cpgs[i].className = (cpgs[i].getAttribute("data-cpug") === "1") === CPU_GUARD ? "on" : "";
     var edks = document.querySelectorAll("button[data-edk]");
     for (i = 0; i < edks.length; i++) edks[i].className = (edks[i].getAttribute("data-edk") === "1") === EDARK_HIT ? "on" : "";
     var dms = document.querySelectorAll("button[data-dm]");
@@ -4274,6 +4556,13 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-gr]", function () { GR = Number(this.getAttribute("data-gr")); refreshButtons(); this.blur(); });
   bindAll("button[data-agv]", function () { AGV = this.getAttribute("data-agv") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-pb]", function () { PEACE_BTN = this.getAttribute("data-pb") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-srch]", function () { SEARCH = this.getAttribute("data-srch"); refreshButtons(); this.blur(); });
+  bindAll("button[data-pre]", function () { PRE_GAUGE = this.getAttribute("data-pre") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-bps]", function () { BPAUSE = this.getAttribute("data-bps") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-ptc]", function () { PRE_TOUCH = this.getAttribute("data-ptc") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-prea]", function () { PRE_ALL = this.getAttribute("data-prea") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-terb]", function () { TER_BATTLE = this.getAttribute("data-terb") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-cpug]", function () { CPU_GUARD = this.getAttribute("data-cpug") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-edk]", function () { EDARK_HIT = this.getAttribute("data-edk") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-stp]", function () { STP = this.getAttribute("data-stp"); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-elv]", function () { ELV = this.getAttribute("data-elv") === "1"; refreshButtons(); this.blur(); });
@@ -4304,6 +4593,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     elDemo(el);
   });
   bindAll("button[data-aim]", function () { AIM = this.getAttribute("data-aim") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-wide]", function () { WIDE = this.getAttribute("data-wide") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-gs]", function () { GSPD = Number(this.getAttribute("data-gs")); refreshButtons(); this.blur(); });
   bindAll("button[data-ctl]", function () { AUTO = this.getAttribute("data-ctl") === "auto"; P.sk = null; P.charge = 0; P.charging = false; P.lockFace = false; atkQ = 0; atkShown = "x"; refreshButtons(); this.blur(); });
   bindAll("button[data-af]", function () { autoFire = this.getAttribute("data-af") === "1"; refreshButtons(); this.blur(); });
@@ -4319,8 +4609,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
 
   bindAll("button[data-big]", function () { big = this.getAttribute("data-big") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("grid").addEventListener("click", function () { showGrid = !showGrid; refreshButtons(); this.blur(); });
-  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test2") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; } } catch (e) {}
-  setInterval(function () { try { localStorage.setItem("battle-menu-test2", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, af: autoFire, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM })); } catch (e) {} }, 2000);
+  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
+  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, af: autoFire, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
   buildRoom(roomCols);
   refreshButtons();
   refreshCards();
@@ -4332,8 +4622,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (!last) last = t;
     lag += Math.min(100, t - last); last = t;
     var stepped = false;
-    var st = STEP / GSPD;
-    while (lag >= st) { update(); lag -= st; stepped = true; }
+    var st = STEP / (inBattle || dark ? GSPD : 1);   // 12-11 ゆっくりは戦闘中だけ
+    while (lag >= st) { update(); if (WIDE_T > 0) WIDE_T -= 1 / 60; if (roomFade > 0) roomFade -= 1 / 60; checkExit(); lag -= st; stepped = true; }
     if (stepped || menuOpen) draw();          // 120コマの画面でも描くのは60コマまで（iPad で軽くするため）
     requestAnimationFrame(frame);
   }
