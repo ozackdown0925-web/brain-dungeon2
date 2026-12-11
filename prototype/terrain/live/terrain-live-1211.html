@@ -1077,18 +1077,17 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
     return Math.abs(da) < FAN_HALF;
   }
-  // 12-11 大技の危険エリア：構えのあいだ、当たる範囲を地面に赤くぬる（外の線＝当たる所。中の濃い円が広がって、ふちに届くと出る）
+  // 12-11 大技の危険エリア：構えのあいだ、当たる範囲を地面に赤くぬる（外の線＝当たる所）。
+  // タメゲージ（足もとの輪＝出るまでの時間）とは別の表示。直前に出す技など、タメゲージのない技でもこの範囲だけは出す
   var SLAM_R = 36;
   function drawHazards() {
     TARGETS.forEach(function (t) {
       if (!t.big || inactive(t) || !(t.wind > 0 || t.slamPend)) return;
-      var cx = t.x + 8, cy = t.y + 8, prog = t.slamPend ? 1 : Math.max(0, Math.min(1, 1 - t.wind / t.windMax));
+      var cx = t.x + 8, cy = t.y + 8;
       var blink = 0.5 + 0.5 * Math.sin(performance.now() / 90);
       ctx.save();
       ctx.beginPath(); ctx.arc(cx, cy, SLAM_R, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(255,40,30," + (0.16 + 0.1 * blink).toFixed(3) + ")"; ctx.fill();
-      ctx.beginPath(); ctx.arc(cx, cy, SLAM_R * prog, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,60,40,0.28)"; ctx.fill();
       ctx.beginPath(); ctx.arc(cx, cy, SLAM_R - 0.5, 0, Math.PI * 2);
       ctx.strokeStyle = "rgba(255,90,70,0.95)"; ctx.lineWidth = 1; ctx.stroke();
       ctx.restore();
@@ -1176,8 +1175,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (!noBar) px(x + 8 - hw / 2 - 1, by - 6, hw + 2, 3, "#1a1420"); if (!noBar) px(x + 8 - hw / 2, by - 5, Math.round(hw * t.hp / t.max), 1, t.hp > t.max * 0.4 ? "#e05a4a" : "#ff9a3a");
       // 大技の構え：赤いリング
       if (t.big && t.wind > 0) {
-        var prog = 1 - t.wind / t.windMax;   // 12-11：輪は当たる範囲（半径36）と同じ大きさ。中のぬりつぶしは drawHazards
-        fxRing(t.x + 8, t.y + 8, SLAM_R, prog, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4, ry: 1 });
+        var prog = 1 - t.wind / t.windMax, R = 20, cy = y + 12;   // タメゲージ（出るまでの時間）。危険エリアとは別（drawHazards）
+        fxRing(x + 8, cy, R, prog, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
 
       }
     })();
