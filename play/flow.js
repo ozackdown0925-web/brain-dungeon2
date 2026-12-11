@@ -40,6 +40,10 @@
     save: save,
     hookFrame: hookFrame,
     go: function (page) { location.href = page; },
+    // ファストトラベル（霧の神殿・鍛冶屋）で、どこから来たか（'town' か 'map'）を覚える
+    setFrom: function (w) { try { sessionStorage.setItem("bd2-from", w); } catch (e) {} },
+    from: function () { var w = null; try { w = sessionStorage.getItem("bd2-from"); } catch (e) {} return w === "map" ? "map" : "town"; },
+    backPage: function () { return BD.from() === "map" ? "town.html?map=1" : "town.html?back=1"; },
     reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} }
   };
 })();

@@ -184,7 +184,8 @@ $('bossbtn').onclick=function(){
  if(cleared)return;talked=true;cleared=true;keep();drawTown();this.className='on';listHtml();openMap();
  revealT=0;var t0=Date.now();(function step(){revealT=Math.min(1,(Date.now()-t0)/1800);drawMap();if(revealT<1)requestAnimationFrame(step);else msg('霧が晴れた！<br>フォレストヴェールの地図が描かれた');})();
 };
-function toTemple(){BD.go('temple.html');}
+// 霧の神殿はファストトラベル。神殿から出ると、来た所（村か地図）にもどる
+function toTemple(){BD.setFrom($('ovMap').className.indexOf('on')>=0?'map':'town');BD.go('temple.html');}
 
 /* オーブをえらんで出発（色で探索時間 5分＋金2分・銀1分・銅0分） */
 function orbBtns(name){
