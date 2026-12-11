@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="BD2試作">
 <link rel="manifest" href="../manifest.json">
 <title>Brain Dungeon2 つなげた試作：ダンジョン</title>
-<link rel="stylesheet" href="frame.css?v=1">
+<link rel="stylesheet" href="frame.css?v=2">
 </head><body>
 <div id="bar">
   <span class="b" onclick="askBack()">🏠 街へもどる</span>
@@ -18,8 +18,9 @@
 </div>
 <iframe id="fr" src="../prototype/terrain/live/terrain-live-1211.html"></iframe>
 <div class="cover" id="cv"><div id="cvt"></div></div>
-<script src="flow.js?v=1"></script>
+<script src="flow.js?v=2"></script>
 <script>
+BD.fixFrame(document.getElementById('fr'));
 // ダンジョンは崖の部屋の試作をそのまま枠に入れる（試作のファイルは直さない）。
 // 上の帯に ダンジョンの名前・使ったオーブ。のこり時間（5分＋オーブの色）は試作の「のこり」の所に出す。
 var S = BD.load();

@@ -8,6 +8,8 @@
 <link rel="manifest" href="../manifest.json">
 <title>Brain Dungeon2 つなげた試作：街</title>
 <style>
+/* 12-11 iPad の Safari は横向きで文字を勝手に大きくするので止める */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{--bg:#1a1d27;--panel:#161924;--panel2:#1f2333;--line:#2c3142;--line2:#3a4160;--ink:#ece7da;--sub:#a3a8bd;--gold:#f2c14e;--new:#ff6b6b}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #area{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
@@ -49,7 +51,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 .dbg{position:absolute;left:12px;top:64px;display:flex;gap:4px;font-size:11px}
 .dbg span{padding:3px 7px;border-radius:6px;border:1px solid var(--line2);background:rgba(18,20,28,.8);color:var(--sub);cursor:pointer}
 .dbg span.on{color:var(--gold);border-color:var(--gold)}
-#map{position:absolute;left:0;top:0;width:820px;height:400px}
+#map{position:absolute;left:0;top:0;width:820px;height:400px;z-index:0}
+/* 12-11 iPad の Safari で地図の上のボタンとポップアップが絵の下にかくれたので、前に出す */
+#ovMap .mt,#ovMap .temple,#ovMap .back{z-index:2;-webkit-transform:translateZ(0);transform:translateZ(0)}
+#ovMap .side{z-index:3;-webkit-transform:translateZ(0);transform:translateZ(0)}
 </style></head><body>
 <div id="area"><div id="st">
   <img id="town" src="img/village-fog.png" alt="">
@@ -76,7 +81,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 
   <div class="note" id="note"></div>
 </div></div>
-<script src="flow.js?v=1"></script>
+<script src="flow.js?v=2"></script>
 <script>
 // つなげた試作：記録は flow.js（ページをまたいで持ち回る）
 var S=BD.load();
