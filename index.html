@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain Dungeon2 試作</title>
+<style>
+  body { font-family: -apple-system, "Hiragino Sans", sans-serif; background: #1d1f2b; color: #eee; margin: 0; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  a.card { display: block; background: #2c3044; color: #fff; text-decoration: none; border-radius: 10px; padding: 16px 18px; margin: 0 0 12px; max-width: 560px; }
+  a.card b { display: block; font-size: 18px; margin-bottom: 4px; }
+  a.card span { font-size: 14px; color: #bbc; }
+  p.note { font-size: 13px; color: #99a; max-width: 560px; }
+</style>
+</head>
+<body>
+<div id="gate">
+<h1>Brain Dungeon2</h1>
+<p>合言葉を入れてください</p>
+<input id="pw" type="password" inputmode="numeric" autocomplete="off" style="font-size:20px;padding:8px;width:160px">
+<button id="go" style="font-size:18px;padding:8px 16px">入る</button>
+<p id="ng" style="color:#f88;display:none">ちがいます</p>
+</div>
+<div id="list" style="display:none">
+<h1>Brain Dungeon2 試作</h1>
+<a class="card" href="prototype/terrain/live/terrain-live-1211.html"><b>崖の部屋の試作（いちばん新しい）</b><span>地形・戦闘・地図。12-11 の版</span></a>
+<a class="card" href="prototype/terrain/terrain.html"><b>崖の部屋の試作（リポジトリの版）</b><span>PR で入れた版。上より少し古いことがある</span></a>
+<a class="card" href="prototype/battle/waza.html"><b>技の動きの試作</b><span>1つ前の版</span></a>
+<p class="note">新しい試作を足したら、このページにも1行足す。</p>
+</div>
+<script>
+// 簡易な入口の守り（合言葉そのものは書かず、ハッシュだけを置く）。1回合えばこの端末が覚える
+var GATE_HASH = "e095ae863f2bbfae496292bd0d8a271f740a69edf5331db1340cd13672803607", GATE_KEY = "bd2-gate";
+function show() { document.getElementById("gate").style.display = "none"; document.getElementById("list").style.display = "block"; }
+function hex(buf) { var a = new Uint8Array(buf), s = ""; for (var i = 0; i < a.length; i++) { s += ("0" + a[i].toString(16)).slice(-2); } return s; }
+function check() {
+  var v = document.getElementById("pw").value;
+  crypto.subtle.digest("SHA-256", new TextEncoder().encode("bd2-gate:" + v)).then(function (b) {
+    if (hex(b) === GATE_HASH) { try { localStorage.setItem(GATE_KEY, GATE_HASH); } catch (e) {} show(); }
+    else { document.getElementById("ng").style.display = "block"; }
+  });
+}
+var saved = null; try { saved = localStorage.getItem(GATE_KEY); } catch (e) {}
+if (saved === GATE_HASH) { show(); }
+document.getElementById("go").onclick = check;
+document.getElementById("pw").onkeydown = function (e) { if (e.key === "Enter") { check(); } };
+</script>
+</body>
+</html>
