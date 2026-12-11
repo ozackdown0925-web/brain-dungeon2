@@ -10,11 +10,11 @@
 <link rel="stylesheet" href="frame.css?v=2">
 </head><body>
 <div id="bar">
-  <span class="b" onclick="askBack()">🏠 街へもどる</span>
+  <span class="b" onclick="askBack()">街へ戻る</span>
   <span class="t" id="dname">ダンジョン</span>
   <span class="sub" id="orb"></span>
   <span class="sp"></span>
-  <span class="sub">中身は崖の部屋の試作（メニューの「撤退」でも街へ）</span>
+  <span class="sub">中身は崖の部屋の試作（メニューの「撤退」でも街へ戻る）</span>
 </div>
 <iframe id="fr" src="../prototype/terrain/live/terrain-live-1211.html"></iframe>
 <div class="cover" id="cv"><div id="cvt"></div></div>
@@ -44,7 +44,7 @@ function tick() {
   if (prev !== null) { var dv = prev - v; if (dv < 0) dv += 300; if (dv < 10) used += dv; }
   prev = v;
   var left = total - used; tEl.textContent = fmt(left); tEl.style.color = left <= 30 ? '#ff7b7b' : '';
-  if (left <= 0 && $('cv').className.indexOf('on') < 0) { ended = true; cover('⏳ 時間切れ！<br>霧が濃くなってきた…', [['エルム村にもどる', backTown]]); }
+  if (left <= 0 && $('cv').className.indexOf('on') < 0) { ended = true; cover('時間切れ<br>霧が濃くなってきた', [['エルム村に戻る', backTown]]); }
 }
 setInterval(tick, 250);
 function cover(t, btns) {
@@ -56,12 +56,12 @@ function cover(t, btns) {
 function backTown() { BD.go('town.html?back=1'); }
 function askBack() {
   if (ended) { backTown(); return; }
-  cover('街にもどりますか？<br><span style="font-size:14px;color:#a3a8bd;border:0;background:none;padding:0;margin:0;cursor:default">（オーブはもどりません）</span>', [['もどる', backTown], ['つづける', function () { $('cv').className = 'cover'; }, true]]);
+  cover('街に戻りますか？<br><span style="font-size:14px;color:#a3a8bd;border:0;background:none;padding:0;margin:0;cursor:default">（オーブは戻らない）</span>', [['戻る', backTown], ['続ける', function () { $('cv').className = 'cover'; }, true]]);
 }
 // 試作のメニューで「撤退」を決めたら、街へ
 BD.hookFrame($('fr'), function (el) {
   var b = el && el.closest ? el.closest('[data-act]') : null;
-  if (b && b.getAttribute('data-act') === 'runok') { ended = true; setTimeout(function () { cover('撤退した', [['エルム村にもどる', backTown]]); }, 300); }
+  if (b && b.getAttribute('data-act') === 'runok') { ended = true; setTimeout(function () { cover('撤退した', [['エルム村に戻る', backTown]]); }, 300); }
 });
 </script>
 </body></html>
