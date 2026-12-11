@@ -493,7 +493,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   var showHud = false, atkLock = true;
   // 自動ため（11-12）：通常攻撃は、攻撃したあと足もとの輪が自動でたまる。1周で次の攻撃ができ、待てば2周目・3周目でため攻撃。
   // 技は1回押すと構え→輪が自動でたまる→もう1回押すとそのLvで出る（押しっぱなしにしなくてよい）
-  var GSPD = 0.85, WIDE = true, WIDE_T = 0, wideNow = false, AIM = true, aimT = null;   // オートエイム：ねらう敵（印をつける）   // 戦いの速さ（試作で比べる）
+  var GSPD = 0.85, WIDE = false, WIDE_T = 0, wideNow = false, AIM = true, aimT = null;   // オートエイム：ねらう敵（印をつける）   // 戦いの速さ（試作で比べる）
   var AUTO = true, AG1 = 0.5, AG2 = 1.3, AG3 = 2.2, atkQ = 0;
   var mode = "b", spd = 60, showGrid = false, big = true, wpn = "sword", curSet = "swordA", menuOpen = false, usedItem = false, itemFx = null, itemCDmax = 3;
   var INFO = {
@@ -4591,8 +4591,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
 
   bindAll("button[data-big]", function () { big = this.getAttribute("data-big") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("grid").addEventListener("click", function () { showGrid = !showGrid; refreshButtons(); this.blur(); });
-  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test3") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
-  setInterval(function () { try { localStorage.setItem("battle-menu-test3", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, af: autoFire, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
+  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
+  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, af: autoFire, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
   buildRoom(roomCols);
   refreshButtons();
   refreshCards();

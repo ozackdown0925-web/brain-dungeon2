@@ -6,13 +6,16 @@
 回答は日本語で、保護者（プログラミングは得意ではない）が読んで分かる言葉で書く。
 
 ## 決まり
-- このリポジトリは**非公開**。それでも鍵・GAS の URL・子どもの名前や記録・塾の問題データは置かない。
+- このリポジトリは**公開**（2026-12-11 に非公開から変更。GitHub Pages で試作を遊ぶため）。だれでも見られるので、鍵・GAS の URL・子どもの名前や記録・塾の問題データは置かない。秘密が要る処理は前作と同じく GAS 側で鍵を確かめる。
+- 試作の入口は `index.html`。新しい試作を足したら1行足す。
 - iPadOS 16.7 の Safari で動くこと。`?.`・`??`・`??=`・クラスの `#private`・トップレベル `await` などの新しい構文は使わない。ビルド（バンドラ）は使わず、そのまま読める JS を書く（前作と同じ）。
 - キャラ・敵の絵は保護者が描く。地形（ダンジョンのマップチップ）は Claude がコードで1ドットずつ描く。既存のゲームの絵をドット単位で写さない（描き方だけ取り入れる）。
 
 ## フォルダ
 - `prototype/terrain/terrain.html`：地形（崖の部屋）の試作。戦闘もふくめて、いちばん新しい試作（戦闘の直しもここに入れる）。claude.ai の試作のページ（崖の部屋の試作）と同じ中身。
 - `prototype/battle/waza.html`：技の動きの試作（崖の部屋の試作の1つ前の版）。claude.ai の「技の動きの試作」と同じ中身。
+- `play/`：つなげた試作（2026-12-11）。村（town.html）→ 霧の神殿（temple.html。光の祭壇でオーブ・闘技場）→ 地図 → ダンジョン（dungeon.html）→ 村。ページのあいだの記録は `play/flow.js`（localStorage `bd2-play`）。ダンジョン・メニュー・闘技場は下の試作のファイルを枠（iframe）に入れて、ボタンを外から拾ってつなぐので、試作のファイルは直さなくてよい。ダンジョンの枠が読むのは `prototype/terrain/live/terrain-live-1211.html`（新しい版の名前にしたら dungeon.html の1行を直す）。
+- `prototype/town/town.html`・`prototype/status/status.html`・`prototype/arena/arena.html`：街・メニュー（ステータス）・闘技場の試作（claude.ai の試作と同じ中身の写し）。
 - `docs/terrain-rules.md`：地形の描き方の決まり（決まったら足す）。
 - `docs/decisions.md`：判断待ちの一覧。
 - `docs/dungeon-roadmap.md`：ダンジョン作りの道筋の表。毎日の定期実行はこの表の次の作業を1つ進める。

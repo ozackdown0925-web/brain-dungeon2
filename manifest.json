@@ -1,0 +1,10 @@
+{
+  "name": "Brain Dungeon2 試作",
+  "short_name": "BD2試作",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#1a1d27",
+  "theme_color": "#1a1d27"
+}
