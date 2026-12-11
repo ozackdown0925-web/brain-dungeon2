@@ -42,12 +42,57 @@
     });
   }
 
+  // 戦闘の試作は、ゲームの絵を 480 ドットの canvas に描いて拡大している。文字も同じ canvas に描くので、
+  // 拡大されてぼやける。文字だけを、画面の細かさで描く重ねの canvas（#fxl。毎コマのはじめに消される）に描きなおす。
+  // 試作のファイルは直さず、枠の外から差しかえる（12-11 ユーザー「戦闘中だけ文字がぼやける」）
+  // 試作の文字の大きさ（480ドットの画面での px）を、読みやすい大きさにする
+  function bigFont(font) {
+    return font.replace(/(\d+(?:\.\d+)?)px/, function (a, n) {
+      n = parseFloat(n);
+      var r = /monospace/.test(font) && n <= 9 ? 1.65 : n <= 7 ? 1.4 : n <= 8 ? 1.3 : n <= 10 ? 1.25 : n <= 15 ? 1.15 : 1.1;
+      return (Math.round(n * r * 2) / 2) + "px";
+    });
+  }
+
+  function sharpText(frame) {
+    frame.addEventListener("load", function () {
+      var w = null, d = null; try { w = frame.contentWindow; d = frame.contentDocument; } catch (e) {}
+      if (!w || !d) return;
+      var tries = 0;
+      (function hook() {
+        var cv = d.getElementById("screen"), fl = d.getElementById("fxl");
+        if (!cv || !fl) { if (++tries < 40) setTimeout(hook, 100); return; }
+        var c = cv.getContext("2d"), f = fl.getContext("2d");
+        if (!c.getTransform || c.__sharp) return;
+        c.__sharp = true;
+        var mt = c.measureText;
+        // 文字を大きくする（ダメージの数字はとくに大きく）。枠の幅も合うように、はかるときも同じ大きさで
+        c.measureText = function (t) {
+          var o = c.font; c.font = bigFont(o);
+          var r = mt.call(c, t); c.font = o; return r;
+        };
+        c.fillText = function (t, x, y, mw) {
+          // 試作は「+EXP +G」の影を、まちがえてダメージ用の大きい字で1回描いている。大きくすると目立つので描かない
+          if (/EXP/.test(String(t)) && /monospace/.test(c.font)) return;
+          var k = fl.width / cv.width, m = c.getTransform();
+          f.save();
+          f.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k);
+          f.font = bigFont(c.font); f.fillStyle = c.fillStyle; f.textAlign = c.textAlign; f.textBaseline = c.textBaseline;
+          f.globalAlpha = c.globalAlpha; f.globalCompositeOperation = "source-over";
+          if (mw === undefined) f.fillText(t, x, y); else f.fillText(t, x, y, mw);
+          f.restore();
+        };
+      })();
+    });
+  }
+
   window.BD = {
     ORB: ORB,
     load: load,
     save: save,
     hookFrame: hookFrame,
     fixFrame: fixFrame,
+    sharpText: sharpText,
     go: function (page) { location.href = page; },
     // ファストトラベル（霧の神殿・鍛冶屋）で、どこから来たか（'town' か 'map'）を覚える
     setFrom: function (w) { try { sessionStorage.setItem("bd2-from", w); } catch (e) {} },
