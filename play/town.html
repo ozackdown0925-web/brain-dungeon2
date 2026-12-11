@@ -18,9 +18,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 .gold{position:absolute;left:12px;bottom:10px;background:rgba(18,20,28,.8);border:2px solid var(--line2);border-radius:10px;padding:6px 12px;font-size:14px}
 .gold i{font-style:normal;color:var(--gold)}
 /* 右の一覧 */
-.list{position:absolute;right:0;top:0;width:220px;height:400px;background:#181b26;border-left:2px solid var(--line);padding:10px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px}
+.list{position:absolute;right:0;top:0;width:220px;height:400px;background:#181b26;border-left:2px solid var(--line);padding:8px 10px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px}
 .lh{font-size:12px;color:var(--sub);padding:0 4px}
-.it{position:relative;display:flex;align-items:center;gap:10px;padding:9px 12px;border:2px solid var(--line2);border-radius:10px;background:var(--panel2);font-size:17px;cursor:pointer}
+.it{position:relative;display:flex;align-items:center;gap:10px;padding:7px 12px;border:2px solid var(--line2);border-radius:10px;background:var(--panel2);font-size:17px;cursor:pointer}
 .it:active{border-color:var(--gold);background:#2b2a22}
 .it i{font-style:normal;width:22px;text-align:center}
 .badge{margin-left:auto;font-size:11px;font-weight:bold;color:#fff;background:var(--new);border-radius:6px;padding:1px 6px}
@@ -90,14 +90,16 @@ window.addEventListener('resize',fit);fit();
 function drawTown(){$('town').src=cleared?'img/village.png':'img/village-fog.png';}
 
 function listHtml(){
+  // 12-11 ユーザー: 上は村にあるもの、下はどこからでも行ける所（ファストトラベル。鍛冶屋・霧の神殿は場所を決めない）
   var h='<div class="lh">エルム村</div>';
   h+='<div class="it" onclick="msg(\'道具屋\')"><i>🧪</i>道具屋</div>';
-  h+='<div class="it" onclick="msg(\'武器屋\')"><i>⚔️</i>武器屋</div>';
-  if(region>=2)h+='<div class="it" onclick="msg(\'鍛冶屋\')"><i>🔨</i>鍛冶屋<span class="badge">NEW</span></div>';
+  h+='<div class="it" onclick="msg(\'武器・防具屋\')"><i>⚔️</i>武器・防具屋</div>';
   h+='<div class="it" onclick="openTalk()"><i>💬</i>話を聞く'+(talked?'':'<span class="bang">!</span>')+'</div>';
   h+='<div class="sp"></div>';
-  h+='<div class="it" onclick="BD.go(\'menu.html\')"><i>📖</i>メニュー</div>';
+  h+='<div class="lh">どこからでも</div>';
+  h+='<div class="it" onclick="msg(\'鍛冶屋\')"><i>🔨</i>鍛冶屋'+(region>=2?'<span class="badge">NEW</span>':'')+'</div>';
   h+='<div class="it" onclick="toTemple()"><i>⛩</i>霧の神殿</div>';
+  h+='<div class="it" onclick="BD.go(\'menu.html\')"><i>📖</i>メニュー</div>';
   h+='<div class="it go" onclick="openMap()">出発 ▶</div>';
   $('list').innerHTML=h;
 }
@@ -182,7 +184,8 @@ $('bossbtn').onclick=function(){
  if(cleared)return;talked=true;cleared=true;keep();drawTown();this.className='on';listHtml();openMap();
  revealT=0;var t0=Date.now();(function step(){revealT=Math.min(1,(Date.now()-t0)/1800);drawMap();if(revealT<1)requestAnimationFrame(step);else msg('霧が晴れた！<br>フォレストヴェールの地図が描かれた');})();
 };
-function toTemple(){BD.go('temple.html');}
+// 霧の神殿はファストトラベル。神殿から出ると、来た所（村か地図）にもどる
+function toTemple(){BD.setFrom($('ovMap').className.indexOf('on')>=0?'map':'town');BD.go('temple.html');}
 
 /* オーブをえらんで出発（色で探索時間 5分＋金2分・銀1分・銅0分） */
 function orbBtns(name){

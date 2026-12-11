@@ -51,8 +51,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
     <div class="it" onclick="msg('生まれ変わりの泉','種族・見た目を変える所')"><i>⛲</i>生まれ変わりの泉</div>
     <div class="it off" onclick="msg('錬成の間','輝石・魔宝石・ルーンを作る所（ストーリーで開く）')"><i>⚗️</i>錬成の間</div>
     <div class="sp"></div>
-    <div class="it" onclick="BD.go('town.html?back=1')"><i>🏠</i>エルム村へ</div>
-    <div class="it go" onclick="BD.go('town.html?map=1')">地図へ（出発）▶</div>
+    <div class="it" id="backBtn" onclick="BD.go(BD.backPage())"></div>
+    <div class="it go" id="mapBtn" onclick="BD.go('town.html?map=1')">地図へ（出発）▶</div>
   </div>
 
   <div class="ov" id="ovAltar"><div class="box" id="altar"></div></div>
@@ -62,6 +62,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 <script>
 var S = BD.load();
 function $(id) { return document.getElementById(id); }
+// ファストトラベル：出ると来た所へ。地図から来たら「もどる」が地図なので、出発のボタンはいらない
+$('backBtn').innerHTML = BD.from() === 'map' ? '<i>🗺</i>◀ 地図にもどる' : '<i>🏠</i>◀ エルム村にもどる';
+if (BD.from() === 'map') $('mapBtn').style.display = 'none';
 function fit() { var k = Math.min(window.innerWidth / 820, window.innerHeight / 400); $('st').style.transform = 'scale(' + k + ')'; }
 window.addEventListener('resize', fit); fit();
 
