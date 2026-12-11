@@ -42,12 +42,40 @@
     });
   }
 
+  // 戦闘の試作は、ゲームの絵を 480 ドットの canvas に描いて拡大している。文字も同じ canvas に描くので、
+  // 拡大されてぼやける。文字だけを、画面の細かさで描く重ねの canvas（#fxl。毎コマのはじめに消される）に描きなおす。
+  // 試作のファイルは直さず、枠の外から差しかえる（12-11 ユーザー「戦闘中だけ文字がぼやける」）
+  function sharpText(frame) {
+    frame.addEventListener("load", function () {
+      var w = null, d = null; try { w = frame.contentWindow; d = frame.contentDocument; } catch (e) {}
+      if (!w || !d) return;
+      var tries = 0;
+      (function hook() {
+        var cv = d.getElementById("screen"), fl = d.getElementById("fxl");
+        if (!cv || !fl) { if (++tries < 40) setTimeout(hook, 100); return; }
+        var c = cv.getContext("2d"), f = fl.getContext("2d");
+        if (!c.getTransform || c.__sharp) return;
+        c.__sharp = true;
+        c.fillText = function (t, x, y, mw) {
+          var k = fl.width / cv.width, m = c.getTransform();
+          f.save();
+          f.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k);
+          f.font = c.font; f.fillStyle = c.fillStyle; f.textAlign = c.textAlign; f.textBaseline = c.textBaseline;
+          f.globalAlpha = c.globalAlpha; f.globalCompositeOperation = "source-over";
+          if (mw === undefined) f.fillText(t, x, y); else f.fillText(t, x, y, mw);
+          f.restore();
+        };
+      })();
+    });
+  }
+
   window.BD = {
     ORB: ORB,
     load: load,
     save: save,
     hookFrame: hookFrame,
     fixFrame: fixFrame,
+    sharpText: sharpText,
     go: function (page) { location.href = page; },
     // ファストトラベル（霧の神殿・鍛冶屋）で、どこから来たか（'town' か 'map'）を覚える
     setFrom: function (w) { try { sessionStorage.setItem("bd2-from", w); } catch (e) {} },
