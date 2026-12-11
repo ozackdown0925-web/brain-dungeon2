@@ -167,12 +167,21 @@ function drawMap(){
  $('mt').innerHTML=cleared?'🗺 フォレストヴェール':'🗺 ？？？（霧の中）';
 }
 function openMap(){selName=null;drawMap();$('side').style.display='none';$('ovMap').className='ov on';}
-$('map').onclick=function(ev){
- var r=this.getBoundingClientRect(),x=(ev.clientX-r.left)*820/r.width,y=(ev.clientY-r.top)*400/r.height,N=spots();
- for(var i=0;i<N.length;i++){var n=N[i];if(Math.abs(n.x-x)<36&&Math.abs(n.y-y)<44){
-   if(n.town){closeOv();return;}
-   selName=n.n;drawMap();side(n);return;}}
-};
+// 12-11 iPad の Safari でポップアップが出ないことがあったので、タッチ・ペン・マウスのどれでも拾う。
+// 駒の名前の札をタップしても選べるように、当たる所を札の下まで広げた。エラーが出たら画面に出す
+var lastTap=0;
+function mapTap(cx,cy){
+ var now=Date.now();if(now-lastTap<350)return;lastTap=now;
+ try{
+  var c=$('map'),r=c.getBoundingClientRect(),x=(cx-r.left)*820/r.width,y=(cy-r.top)*400/r.height,N=spots();
+  for(var i=0;i<N.length;i++){var n=N[i];if(Math.abs(n.x-x)<44&&y>n.y-50&&y<n.y+58){
+    if(n.town){closeOv();return;}
+    selName=n.n;drawMap();side(n);return;}}
+ }catch(e){var nb=$('note');nb.innerHTML='エラー：'+e.message;nb.style.display='block';setTimeout(function(){nb.style.display='none';},4000);}
+}
+$('map').addEventListener('touchend',function(ev){var t=ev.changedTouches&&ev.changedTouches[0];if(!t)return;ev.preventDefault();mapTap(t.clientX,t.clientY);},false);
+$('map').addEventListener('click',function(ev){mapTap(ev.clientX,ev.clientY);},false);
+window.addEventListener('error',function(e){var nb=$('note');if(!nb)return;nb.innerHTML='エラー：'+(e.message||'')+'<br><span style="font-size:12px">'+(e.lineno||'')+'行目</span>';nb.style.display='block';});
 function side(n){
   var s=$('side');s.style.display='block';
   if(n.lock){s.innerHTML='<b>？？？</b><p>霧がとても濃くて、まだ近づけない。</p>';return;}
