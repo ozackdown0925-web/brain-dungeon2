@@ -33,12 +33,21 @@
     }
     frame.addEventListener("load", tryHook);
   }
+  // 枠の中の試作でも、iPad の Safari が横向きで文字を大きくしないようにする
+  function fixFrame(frame) {
+    frame.addEventListener("load", function () {
+      var d = null; try { d = frame.contentDocument; } catch (e) {}
+      if (!d || !d.head) return;
+      var st = d.createElement("style"); st.textContent = "html{-webkit-text-size-adjust:100%;text-size-adjust:100%}"; d.head.appendChild(st);
+    });
+  }
 
   window.BD = {
     ORB: ORB,
     load: load,
     save: save,
     hookFrame: hookFrame,
+    fixFrame: fixFrame,
     go: function (page) { location.href = page; },
     // ファストトラベル（霧の神殿・鍛冶屋）で、どこから来たか（'town' か 'map'）を覚える
     setFrom: function (w) { try { sessionStorage.setItem("bd2-from", w); } catch (e) {} },

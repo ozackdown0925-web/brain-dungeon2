@@ -8,6 +8,8 @@
 <link rel="manifest" href="../manifest.json">
 <title>Brain Dungeon2 つなげた試作：霧の神殿</title>
 <style>
+/* 12-11 iPad の Safari は横向きで文字を勝手に大きくするので止める */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{--bg:#1a1d27;--panel2:#1f2333;--line:#2c3142;--line2:#3a4160;--ink:#ece7da;--sub:#a3a8bd;--gold:#f2c14e;--blue:#9fd3ff}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #area{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
@@ -58,7 +60,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
   <div class="ov" id="ovAltar"><div class="box" id="altar"></div></div>
   <div class="note" id="note"></div>
 </div></div>
-<script src="flow.js?v=1"></script>
+<script src="flow.js?v=2"></script>
 <script>
 var S = BD.load();
 function $(id) { return document.getElementById(id); }
