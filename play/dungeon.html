@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brain Dungeon2 つなげた試作：ダンジョン</title>
+<link rel="stylesheet" href="frame.css?v=1">
+</head><body>
+<div id="bar">
+  <span class="b" onclick="askBack()">🏠 街へもどる</span>
+  <span class="t" id="dname">ダンジョン</span>
+  <span class="sub" id="orb"></span>
+  <span class="sp"></span>
+  <span class="sub">中身は崖の部屋の試作（メニューの「撤退」でも街へ）</span>
+</div>
+<iframe id="fr" src="../prototype/terrain/live/terrain-live-1211.html"></iframe>
+<div class="cover" id="cv"><div id="cvt"></div></div>
+<script src="flow.js?v=1"></script>
+<script>
+// ダンジョンは崖の部屋の試作をそのまま枠に入れる（試作のファイルは直さない）。
+// 上の帯に ダンジョンの名前・使ったオーブ。のこり時間（5分＋オーブの色）は試作の「のこり」の所に出す。
+var S = BD.load();
+function $(id) { return document.getElementById(id); }
+function qs(k) { var m = new RegExp('[?&]' + k + '=([^&]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
+var orbKey = qs('o'), orb = BD.ORB[orbKey];
+$('dname').innerHTML = qs('d') || '新緑の樹海';
+$('orb').innerHTML = orb ? '<span style="color:' + orb.col + '">●</span> ' + orb.name + '（5分＋' + orb.add + '分）' : 'オーブなし（試し）';
+var total = (5 + (orb ? orb.add : 0)) * 60, used = 0, prev = null, ended = false, tEl = null;
+// のこり時間は試作の「のこり」の所に出す。試作の時計（メニュー中は止まる）が進んだ分だけへらす
+function fmt(v) { v = Math.max(0, Math.ceil(v)); var m = Math.floor(v / 60), x = v % 60; return m + ':' + (x < 10 ? '0' : '') + x; }
+function tick() {
+  if (ended) return;
+  var d = null; try { d = $('fr').contentDocument; } catch (e) {}
+  var b = d && d.querySelector('#timer b'); if (!b) return;
+  if (!tEl) {
+    var st = d.createElement('style'); st.textContent = '#timer b{display:none!important}#timer i{display:block;font-style:normal;font-size:20px;color:var(--fg);font-variant-numeric:tabular-nums}.ov #timer i{font-size:16px}';
+    d.head.appendChild(st); tEl = d.createElement('i'); b.parentNode.appendChild(tEl);
+  }
+  var p = b.textContent.split(':'), v = (+p[0]) * 60 + (+p[1]);
+  if (prev !== null) { var dv = prev - v; if (dv < 0) dv += 300; if (dv < 10) used += dv; }
+  prev = v;
+  var left = total - used; tEl.textContent = fmt(left); tEl.style.color = left <= 30 ? '#ff7b7b' : '';
+  if (left <= 0 && $('cv').className.indexOf('on') < 0) { ended = true; cover('⏳ 時間切れ！<br>霧が濃くなってきた…', [['エルム村にもどる', backTown]]); }
+}
+setInterval(tick, 250);
+function cover(t, btns) {
+  var h = t + '<br>';
+  btns.forEach(function (b, i) { h += '<span id="cb' + i + '"' + (b[2] ? ' class="g"' : '') + '>' + b[0] + '</span>'; });
+  $('cvt').innerHTML = h; $('cv').className = 'cover on';
+  btns.forEach(function (b, i) { $('cb' + i).onclick = b[1]; });
+}
+function backTown() { BD.go('town.html?back=1'); }
+function askBack() {
+  if (ended) { backTown(); return; }
+  cover('街にもどりますか？<br><span style="font-size:14px;color:#a3a8bd;border:0;background:none;padding:0;margin:0;cursor:default">（オーブはもどりません）</span>', [['もどる', backTown], ['つづける', function () { $('cv').className = 'cover'; }, true]]);
+}
+// 試作のメニューで「撤退」を決めたら、街へ
+BD.hookFrame($('fr'), function (el) {
+  var b = el && el.closest ? el.closest('[data-act]') : null;
+  if (b && b.getAttribute('data-act') === 'runok') { ended = true; setTimeout(function () { cover('撤退した', [['エルム村にもどる', backTown]]); }, 300); }
+});
+</script>
+</body></html>
