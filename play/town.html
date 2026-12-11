@@ -12,7 +12,7 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #area{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
 #st{position:relative;width:820px;height:400px;background:#12141c;flex:none;transform-origin:center center;overflow:hidden}
-#town{position:absolute;left:0;top:0;width:600px;height:400px;image-rendering:pixelated}
+#town{position:absolute;left:0;top:0;width:600px;height:400px;object-fit:cover}
 .tname{position:absolute;left:12px;top:10px;background:rgba(18,20,28,.8);border:2px solid var(--line2);border-radius:10px;padding:6px 14px}
 .tname b{font-size:18px;display:block}.tname span{font-size:12px;color:var(--sub)}
 .gold{position:absolute;left:12px;bottom:10px;background:rgba(18,20,28,.8);border:2px solid var(--line2);border-radius:10px;padding:6px 12px;font-size:14px}
@@ -52,7 +52,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 #map{position:absolute;left:0;top:0;width:820px;height:400px}
 </style></head><body>
 <div id="area"><div id="st">
-  <canvas id="town" width="300" height="200"></canvas>
+  <img id="town" src="img/village-fog.jpg" alt="">
   <div class="tname"><b>エルム村</b><span>フォレストヴェール</span></div>
   <div class="dbg" id="dbg"><span data-r="1" class="on">地方1のころ</span><span data-r="2">地方2が開いた</span><span id="bossbtn">ボスをたおした</span></div>
   <div class="gold">💰 <i id="goldn">1,250</i> G　　🔮 オーブ <i id="orbn">0</i></div>
@@ -86,22 +86,8 @@ function $(id){return document.getElementById(id);}
 function fit(){var s=$('st'),w=window.innerWidth,h=window.innerHeight;var k=Math.min(w/820,h/400);s.style.transform='scale('+k+')';}
 window.addEventListener('resize',fit);fit();
 
-/* 街の絵(仮。本番は1枚絵) */
-function drawTown(){
-  var c=$('town').getContext('2d');var g=c.createLinearGradient(0,0,0,120);g.addColorStop(0,'#8fc4e8');g.addColorStop(1,'#d8ecd0');
-  c.fillStyle=g;c.fillRect(0,0,300,200);
-  c.fillStyle='rgba(255,255,255,.55)';for(var i=0;i<5;i++){c.fillRect(20+i*60,28+(i%2)*10,34,6);c.fillRect(26+i*60,23+(i%2)*10,20,6);}
-  c.fillStyle='#7da77a';c.beginPath();c.moveTo(0,110);c.lineTo(60,70);c.lineTo(120,105);c.lineTo(190,62);c.lineTo(260,100);c.lineTo(300,80);c.lineTo(300,200);c.lineTo(0,200);c.fill();
-  c.fillStyle='#5e9a52';c.fillRect(0,112,300,88);
-  c.fillStyle='#c9b48a';c.beginPath();c.moveTo(130,200);c.lineTo(170,200);c.lineTo(160,130);c.lineTo(145,130);c.fill();
-  function tree(x,y,s){c.fillStyle='#5b3b22';c.fillRect(x-2,y,4,8*s);c.fillStyle='#2f6b34';c.fillRect(x-8*s,y-12*s,16*s,14*s);c.fillStyle='#3f8a44';c.fillRect(x-6*s,y-16*s,12*s,8*s);}
-  function house(x,y,w,h,roof){c.fillStyle='#e9dcc0';c.fillRect(x,y,w,h);c.fillStyle=roof;c.beginPath();c.moveTo(x-4,y);c.lineTo(x+w/2,y-h*0.7);c.lineTo(x+w+4,y);c.fill();c.fillStyle='#6b4a2c';c.fillRect(x+w/2-4,y+h-12,8,12);c.fillStyle='#8fc4e8';c.fillRect(x+5,y+6,7,6);c.fillRect(x+w-12,y+6,7,6);}
-  tree(20,118,1.2);tree(275,120,1.3);tree(250,140,1);tree(40,150,1.1);
-  house(60,118,44,30,'#b5523b');house(190,112,50,34,'#3b6db5');house(108,128,30,22,'#8a6b3b');house(225,150,34,24,'#b5523b');
-  c.fillStyle='#d8d2c0';c.fillRect(150,150,8,10);c.fillStyle='#4aa0d8';c.fillRect(151,150,6,3);
-  c.fillStyle='#e8c95a';for(i=0;i<14;i++){c.fillRect((i*37)%290+5,170+(i*13)%25,2,2);}
-}
-drawTown();
+/* 12-11 村の絵は保護者が作った1枚絵。ボスをたおす前は霧の村、たおしたら晴れた村 */
+function drawTown(){$('town').src=cleared?'img/village.jpg':'img/village-fog.jpg';}
 
 function listHtml(){
   var h='<div class="lh">エルム村</div>';
@@ -193,7 +179,7 @@ function side(n){
   else s.innerHTML=info+'<p>オーブがありません。霧の神殿の光の祭壇でもらえます。</p><span class="btn blue" onclick="toTemple()">⛩ 神殿へ行く</span>';
 }
 $('bossbtn').onclick=function(){
- if(cleared)return;talked=true;cleared=true;keep();this.className='on';listHtml();openMap();
+ if(cleared)return;talked=true;cleared=true;keep();drawTown();this.className='on';listHtml();openMap();
  revealT=0;var t0=Date.now();(function step(){revealT=Math.min(1,(Date.now()-t0)/1800);drawMap();if(revealT<1)requestAnimationFrame(step);else msg('霧が晴れた！<br>フォレストヴェールの地図が描かれた');})();
 };
 function toTemple(){BD.go('temple.html');}
@@ -211,6 +197,7 @@ function startDungeon(name,k){
 $('orbn').innerHTML=orbs;$('goldn').innerHTML=String(S.gold).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 for(var i=0;i<2;i++)dbg[i].className=(+dbg[i].getAttribute('data-r')===region?'on':'');
 listHtml();
+drawTown();
 if(cleared){$('bossbtn').className='on';revealT=1;}
 if(/[?&]map=1/.test(location.search)){MAPIMG.onload=function(){if($('ovMap').className.indexOf('on')>=0)drawMap();};openMap();}
 if(/[?&]back=1/.test(location.search)){var nb=$('note');nb.innerHTML='エルム村にもどった';nb.style.display='block';setTimeout(function(){nb.style.display='none';},1400);}

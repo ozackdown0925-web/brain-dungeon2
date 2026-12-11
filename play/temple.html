@@ -12,7 +12,7 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #area{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
 #st{position:relative;width:820px;height:400px;background:#12141c;flex:none;overflow:hidden}
-#pic{position:absolute;left:0;top:0;width:600px;height:400px;image-rendering:pixelated}
+#pic{position:absolute;left:0;top:0;width:600px;height:400px;object-fit:cover}
 .tname{position:absolute;left:12px;top:10px;background:rgba(18,20,28,.8);border:2px solid var(--line2);border-radius:10px;padding:6px 14px}
 .tname b{font-size:18px;display:block}.tname span{font-size:12px;color:var(--sub)}
 .orbs{position:absolute;left:12px;bottom:10px;background:rgba(18,20,28,.8);border:2px solid var(--line2);border-radius:10px;padding:6px 12px;font-size:14px}
@@ -40,7 +40,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 .note{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#161924;border:2px solid var(--gold);border-radius:12px;padding:16px 22px;font-size:17px;display:none;z-index:9;text-align:center}
 </style></head><body>
 <div id="area"><div id="st">
-  <canvas id="pic" width="300" height="200"></canvas>
+  <img id="pic" src="img/temple.jpg" alt="">
   <div class="tname"><b>霧の神殿</b><span>フォレストヴェール</span></div>
   <div class="orbs" id="orbs"></div>
   <div class="list" id="list">
@@ -78,20 +78,7 @@ function showOrbs() {
 }
 showOrbs();
 
-/* 神殿の絵（仮。本番は1枚絵） */
-(function () {
-  var c = $('pic').getContext('2d');
-  var g = c.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, '#b8c6d8'); g.addColorStop(1, '#e8eef2');
-  c.fillStyle = g; c.fillRect(0, 0, 300, 200);
-  c.fillStyle = '#8a96a8'; c.fillRect(0, 150, 300, 50);
-  c.fillStyle = '#c9ccd6'; c.fillRect(60, 140, 180, 12); c.fillRect(70, 132, 160, 8);
-  c.fillStyle = '#d8dbe4'; c.beginPath(); c.moveTo(55, 62); c.lineTo(150, 30); c.lineTo(245, 62); c.fill();
-  c.fillStyle = '#b8bcc8'; c.fillRect(55, 62, 190, 8);
-  for (var i = 0; i < 5; i++) { c.fillStyle = '#e4e6ee'; c.fillRect(70 + i * 38, 70, 12, 62); c.fillStyle = '#a8acb8'; c.fillRect(79 + i * 38, 70, 3, 62); }
-  c.fillStyle = '#ffe9a0'; c.fillRect(144, 108, 12, 24); c.fillStyle = '#fff8d8'; c.fillRect(147, 102, 6, 6);
-  c.fillStyle = 'rgba(255,255,255,.45)';
-  for (i = 0; i < 9; i++) { c.fillRect((i * 53) % 300, 120 + (i * 17) % 60, 70, 8); c.fillRect((i * 53 + 20) % 300, 116 + (i * 17) % 60, 40, 5); }
-})();
+/* 神殿の絵は保護者が作った1枚絵（12-11） */
 
 /* 光の祭壇：4教科1問ずつ（仮の問題）→ 正解の数でオーブの色 */
 var QS = [
