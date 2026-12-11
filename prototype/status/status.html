@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ステータス画面の試作</title>
+<style>
+:root{--bg:#1a1d27;--panel:#161924;--panel2:#1f2333;--line:#2c3142;--line2:#3a4160;--ink:#ece7da;--sub:#a3a8bd;--gold:#f2c14e;--hp:#6fd08c;--mp:#5aa9ff;--exp:#c79bff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1a1d27}}
+:root[data-theme="dark"]{--bg:#1a1d27}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#fit{position:absolute;left:0;top:0;right:0;bottom:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+#area{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#st{position:relative;width:820px;height:400px;background:#12141c;flex:none;transform-origin:center center;display:flex}
+/* 左の列 */
+.rail{width:150px;flex:none;background:#181b26;border-right:2px solid var(--line);display:flex;flex-direction:column;padding:8px 8px;box-sizing:border-box;gap:6px}
+.ch{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 6px;border:2px solid var(--line2);border-radius:10px;background:var(--panel2);cursor:pointer}
+.ch.on{border-color:var(--gold);background:#2b2a22;box-shadow:0 0 10px rgba(242,193,78,.35)}
+.ch canvas{width:38px;height:38px;border-radius:6px;background:#2a3044;image-rendering:pixelated;flex:none}
+.ch b{font-size:16px;display:block}.ch span{font-size:12px;color:var(--sub)}
+.sp{flex:1}
+.pg{padding:8px 10px;border-radius:8px;border:2px solid var(--line2);background:var(--panel2);font-size:15px;cursor:pointer;color:var(--sub)}
+.pg.on{border-color:var(--gold);color:var(--gold);background:#2b2a22}
+.pg small{font-size:12px;margin-right:4px}
+.arw{width:34px;flex:none;display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--gold);cursor:pointer;background:#151823}
+.arw:active{background:#2b2a22}
+.arw.off{color:transparent;cursor:default;pointer-events:none}
+.main{padding-left:0!important;padding-right:0!important}
+.close{padding:7px;border-radius:8px;border:2px solid var(--line2);background:#262a38;text-align:center;font-size:14px;color:var(--sub);cursor:pointer}
+/* メニュー画面 */
+#menu{position:absolute;inset:0;left:0;top:0;right:0;bottom:0;background:#12141c;display:flex;z-index:5}
+#menu.hide{display:none}
+.mlist{width:200px;flex:none;background:#181b26;border-right:2px solid var(--line);padding:10px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px}
+.mi{display:flex;align-items:center;gap:10px;padding:9px 12px;border:2px solid var(--line2);border-radius:10px;background:var(--panel2);font-size:17px;cursor:pointer}
+.mi:active{border-color:var(--gold);background:#2b2a22}
+.mi i{font-style:normal;width:22px;text-align:center;color:var(--gold)}
+.mi.soon{color:#7a7f94}.mi.soon i{color:#6b6f80}
+.mi small{margin-left:auto;font-size:10px;color:#6b6f80}
+.mright{flex:1;padding:10px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;min-width:0}
+.party{display:flex;gap:8px;flex:1;min-height:0}
+.pc{cursor:pointer;flex:1;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 12px;box-sizing:border-box;display:flex;flex-direction:column;min-width:0}
+.pc .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.pc canvas{width:52px;height:52px;border-radius:8px;background:#2a3044;image-rendering:pixelated}
+.pc .hd b{font-size:19px;display:block}.pc .hd span{font-size:13px;color:var(--sub)}
+.pc .wp{margin-top:auto;font-size:13px;color:var(--sub);border-top:1px solid #222738;padding-top:6px}
+.pc .wp b{color:var(--ink);font-weight:normal}
+.info{display:flex;gap:8px;flex:none}
+.ib{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:8px 14px;box-sizing:border-box;font-size:14px;color:var(--sub);display:flex;align-items:center;gap:10px}
+.ib b{font-size:19px;color:var(--gold)}
+.orbs{display:flex;gap:6px}.orb{width:22px;height:22px;border-radius:50%;border:2px solid #3a4160;box-sizing:border-box}
+.toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:#000c;border:1px solid var(--line2);padding:8px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+/* 中身 */
+.main{flex:1;position:relative;padding:8px;box-sizing:border-box;display:flex;gap:8px;min-width:0}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.box{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:10px;box-sizing:border-box;padding:8px 10px;min-height:0}
+.box h3{margin:0 0 4px;font-size:14px;color:var(--gold);font-weight:bold}
+.row{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;padding:3px 2px;border-bottom:1px solid #222738}
+.row:last-child{border-bottom:none}
+.row span{color:var(--sub)}.row b{font-size:18px}
+.bar{height:8px;background:#333a50;border-radius:4px;overflow:hidden;margin:2px 0 7px}.bar i{display:block;height:100%}
+.big{display:flex;align-items:baseline;gap:6px}.big b{font-size:34px;color:var(--gold);line-height:1.1}.big span{color:var(--sub);font-size:15px}
+.lab{display:flex;justify-content:space-between;font-size:15px}.lab span{color:var(--sub)}
+.eq{display:flex;align-items:center;gap:6px;padding:5px 2px;border-bottom:1px solid #222738;font-size:15px}
+.eq:last-child{border-bottom:none}
+.eq .k{width:50px;color:var(--sub);font-size:12px;flex:none;line-height:1.2}
+.eq .k em{font-style:normal;display:inline-block;font-size:10px;color:#12141c;background:var(--gold);border-radius:3px;padding:0 3px;margin-top:2px}
+.eq .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gems{display:flex;gap:2px;flex:none;width:80px;justify-content:flex-end}
+.gem{width:12px;height:12px;border-radius:2px;border:1.5px solid #4a5272;box-sizing:border-box;margin:1px}
+.gem{position:relative}
+.gem.jw{border-width:1px;box-shadow:inset -1.5px -1.5px 0 rgba(0,0,0,.35),inset 1px 1px 0 rgba(255,255,255,.35)}
+.gem.jw::after{content:"";position:absolute;left:18%;top:18%;width:26%;height:26%;background:#fff;border-radius:50%;opacity:.85}
+.gh .gem{width:16px;height:16px}
+.it .gem{width:15px;height:15px}
+.orb{position:relative;box-shadow:inset -2px -3px 4px rgba(0,0,0,.35),0 0 6px rgba(255,255,255,.08)}
+.orb.full::after{content:"";position:absolute;left:22%;top:16%;width:30%;height:24%;background:rgba(255,255,255,.85);border-radius:50%;transform:rotate(-30deg)}
+.gem.m,.gem.ms{transform:rotate(45deg) scale(.85);border-radius:1px}
+.gem.p{background:#e0794f;border-color:#ffb08f}.gem.e{background:#5ac0a0;border-color:#a0f0d0}.gem.m{background:#9a6cff;border-color:#d0b8ff}
+.pas{font-size:15px;padding:4px 2px;border-bottom:1px solid #222738;display:flex;gap:6px}
+.pas:last-child{border-bottom:none}
+.pas i{font-style:normal;color:#8fd4ff;flex:none}.pas small{color:var(--sub);display:block;font-size:12px}
+.pas .src{margin-left:auto;font-size:11px;color:var(--sub);flex:none;align-self:center;border:1px solid var(--line2);border-radius:4px;padding:0 4px}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0}
+.flexbox{display:flex;flex-direction:column}
+.radar{flex:1;min-height:0;display:flex}
+.radar svg{width:100%;height:100%;display:block}
+.ax{cursor:pointer}
+.hint{position:absolute;right:10px;top:9px;font-size:11px;color:var(--sub)}
+.skl{font-size:15px;padding:5px 6px;border-radius:6px;display:flex;align-items:center;gap:6px;border:1px solid transparent}
+.skl .w{font-size:11px;color:var(--sub);border:1px solid var(--line2);border-radius:4px;padding:0 4px;flex:none}
+.skl .s{margin-left:auto;color:var(--gold);letter-spacing:-1px;flex:none}
+.skl.dim{opacity:.35}
+.skl.hi{background:#2b2a22;border-color:#6b5a26}
+.skl.off{color:#7a7f94}.skl.off .s{color:#6b6f80}
+.tag{display:inline-block;font-size:11px;padding:0 5px;border-radius:4px}
+.tag.ok{background:#22412c;color:#8fe0a8}.tag.ng{background:#3a2a2e;color:#e8a0a0}
+.note{font-size:12px;color:var(--sub);line-height:1.4;margin-top:4px}
+.gem.ms{border-color:#8a6ad8}
+/* 装備画面 */
+.es{display:flex;align-items:center;gap:8px;padding:8px 10px;border:2px solid var(--line2);border-radius:10px;background:var(--panel2);cursor:pointer;margin-bottom:6px}
+.es:last-child{margin-bottom:0}
+.es.on{border-color:var(--gold);background:#2b2a22;box-shadow:0 0 8px rgba(242,193,78,.3)}
+.es .k{width:40px;flex:none;font-size:12px;color:var(--sub);line-height:1.25}
+.es .k em{font-style:normal;display:inline-block;font-size:9px;color:#12141c;background:var(--gold);border-radius:3px;padding:0 3px}
+.es .n{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.es .n small{display:block;font-size:12px;color:var(--sub)}
+.it{display:flex;align-items:center;gap:8px;padding:7px 8px;border:2px solid transparent;border-radius:8px;cursor:pointer;font-size:15px;border-bottom:1px solid #222738}
+.it.on{border-color:var(--gold);background:#2b2a22}
+.it.cur{opacity:.45;cursor:default}
+.it .ty{flex:none;font-size:11px;color:var(--sub);border:1px solid var(--line2);border-radius:4px;padding:0 4px;min-width:24px;text-align:center}
+.it .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .n small{display:block;font-size:12px;color:var(--sub)}
+.it{padding:5px 8px}
+.it .v{flex:none;font-size:13px;color:var(--sub);width:96px;text-align:right}
+.it .ow{flex:none;font-size:10px;border-radius:4px;padding:0 4px;background:#2a3044;color:#b6c0e0}
+.cmp{flex:none;border-top:1px solid var(--line);margin-top:6px;padding-top:6px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:flex-end}
+.cmp .tb{flex:1 1 230px;min-width:0}
+.cmp .cr{display:flex;font-size:14px;padding:1px 0;white-space:nowrap}.cmp .cr span{width:66px;color:var(--sub);flex:none}.cmp .cr b{font-weight:normal;width:36px;text-align:right;flex:none}
+.cmp .cr em.pb{font-style:normal;color:var(--sub);font-size:12px;margin-left:3px;flex:none}
+.cmp .cr i{font-style:normal;width:18px;flex:none;text-align:center;color:#6b7088}.cmp .up{color:#7fe09a}.cmp .dn{color:#ff8a8a}
+.okb{flex:none;padding:12px 12px;border-radius:10px;border:2px solid #8fb4ff;background:#3a4c7a;font-size:16px;font-weight:bold;cursor:pointer}
+.okb.dis{border-color:var(--line2);background:#262a38;color:#6b6f80;pointer-events:none}
+.empty-hint{flex:1;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:15px;text-align:center;line-height:1.7}
+.dlg{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:20}
+.dlg .w{background:#1b1f2c;border:2px solid var(--gold);border-radius:12px;padding:16px 20px;min-width:340px;max-width:460px}
+.dlg p{margin:0 0 6px;font-size:16px}.dlg .note{margin-bottom:12px}
+.dlg .bt{display:flex;gap:10px;justify-content:flex-end}
+.dlg .bt div{padding:10px 18px;border-radius:9px;border:2px solid var(--line2);background:var(--panel2);font-size:15px;cursor:pointer}
+.dlg .bt div.y{border-color:#8fb4ff;background:#3a4c7a;font-weight:bold}
+.mfoot{margin-top:auto;padding-top:6px;display:flex;align-items:center;gap:8px}
+.mbtn{margin-left:auto;padding:9px 14px;border-radius:9px;border:2px solid var(--gold);background:#2b2a22;color:var(--gold);font-size:15px;font-weight:bold;cursor:pointer;white-space:nowrap}
+.gr{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px}
+.gl{font-size:12px;color:var(--sub)}.gl span{color:var(--ink);margin-left:8px;font-size:13px}
+.ghs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;flex:1;min-height:40px}
+.gh{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px!important;line-height:1.1;border:2px solid var(--line2);border-radius:8px;background:var(--panel2);font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden}
+.gh.m{border-color:#5a4c94}
+.gh.emp{color:#6b7088}
+.gh.on{border-color:var(--gold);border-style:solid;background:#2b2a22;box-shadow:0 0 8px rgba(242,193,78,.3)}
+.gh .gem{flex:none}
+.gnone{grid-column:1/6;display:flex;align-items:center;padding-left:6px;font-size:13px;color:#5a5f74}
+.it .gem{flex:none}
+.sl{font-size:12px;color:var(--gold);margin:4px 0 0;opacity:.8}
+.tap{font-size:10px;color:#6b7088;font-weight:normal;margin-left:6px}
+.main{flex-direction:column}
+.cols{flex:1;min-height:0;display:flex;gap:8px}
+.wsel{display:flex;gap:6px;flex:none;align-items:center}
+.wsel .l{font-size:12px;color:var(--sub);margin-right:2px}
+.wt{flex:1;display:flex;align-items:center;gap:8px;padding:5px 10px;border:2px solid var(--line2);border-radius:9px;background:var(--panel2);font-size:15px;cursor:pointer;min-width:0}
+.wt span{font-size:12px;color:var(--sub);flex:none}
+.wt b{font-weight:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wt.on{border-color:var(--gold);background:#2b2a22}
+.wt em{font-style:normal;font-size:10px;color:#12141c;background:var(--gold);border-radius:3px;padding:0 4px;margin-left:auto;flex:none}
+.eq.sel{background:#2b2a22;border-radius:6px;box-shadow:inset 0 0 0 1px #6b5a26}
+.setrow{display:flex;gap:8px;flex:1;min-height:0;align-items:stretch}
+.setlab{width:34px;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:var(--gold);background:var(--panel);border:2px solid var(--line);border-radius:10px}
+.sk{flex:1;min-width:0;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:8px 10px;box-sizing:border-box;display:flex;flex-direction:column;gap:3px}
+.sk .w{align-self:flex-start;font-size:11px;color:var(--sub);border:1px solid var(--line2);border-radius:4px;padding:0 5px}
+.sk b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk .ft{margin-top:auto;display:flex;justify-content:space-between;font-size:13px;color:var(--sub)}
+.sk .ft i{font-style:normal;color:var(--gold);letter-spacing:-1px}
+.sk.empty{border-style:dashed;align-items:center;justify-content:center;color:#5a5f74;font-size:14px}
+/* 道具画面 */
+.btabs{display:flex;gap:5px;flex:none;align-items:stretch}
+.btab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 2px;border:2px solid var(--line2);border-radius:9px;background:var(--panel2);font-size:14px;cursor:pointer;white-space:nowrap;line-height:1.15}
+.btab small{font-size:10px;color:var(--sub)}
+.btab.on{border-color:var(--gold);background:#2b2a22;color:var(--gold)}
+.bh{font-size:12px;color:var(--gold);opacity:.85;margin:6px 4px 2px}
+.bh:first-child{margin-top:0}
+.bi{display:flex;align-items:center;gap:8px;padding:6px 8px;border:2px solid transparent;border-radius:8px;cursor:pointer;font-size:15px;border-bottom:1px solid #222738}
+.bi.on{border-color:var(--gold);background:#2b2a22}
+.bi .ic{width:18px;height:18px;flex:none;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.bi .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bi .c{flex:none;font-size:14px;color:var(--sub);min-width:34px;text-align:right}
+.bi .ow{flex:none;font-size:10px;border-radius:4px;padding:0 4px;background:#2a3044;color:#b6c0e0}
+.bi .gems{width:auto}
+.bd h2{margin:0 0 2px;font-size:20px}
+.bd .kd{font-size:12px;color:var(--sub);margin-bottom:8px}
+.bd .tx{font-size:15px;line-height:1.55}
+.bd .sci{font-size:13px;color:#cfd6ea;line-height:1.55;margin-top:8px;padding:6px 8px;border-left:3px solid var(--line2);background:#1a1e2b;border-radius:4px}
+.bd .use{font-size:13px;color:var(--sub);margin-top:8px;line-height:1.5}
+.bd .use b{color:var(--ink);font-weight:normal}
+.bacts{margin-top:auto;display:flex;gap:8px;justify-content:flex-end;padding-top:8px}
+.bb{padding:10px 16px;border-radius:10px;border:2px solid var(--line2);background:var(--panel2);font-size:15px;cursor:pointer}
+.bb.y{border-color:#8fb4ff;background:#3a4c7a;font-weight:bold}
+.bb.dis{color:#6b6f80;pointer-events:none}
+.kari{font-size:10px;color:#12141c;background:#8a8fa6;border-radius:3px;padding:0 4px;margin-left:6px;vertical-align:middle}
+.ch{position:relative}
+.ch.rel{border-color:#8fb4ff;background:#24304e;box-shadow:0 0 12px rgba(120,170,255,.55)}
+.ch.rel.on{border-color:var(--gold);box-shadow:0 0 12px rgba(120,170,255,.75),inset 0 0 0 2px #8fb4ff}
+.ch .rt{position:absolute;right:6px;bottom:4px;font-size:10px;color:#cfe0ff;background:#3a4c7a;border-radius:4px;padding:0 4px;white-space:nowrap}
+.ch.tapme{cursor:pointer;animation:tapme 1.2s ease-in-out infinite}
+@keyframes tapme{50%{box-shadow:0 0 18px rgba(120,170,255,.9)}}
+.dlg .who{display:flex;gap:8px;margin:6px 0 12px}
+.dlg .who div{flex:1;padding:8px;border:2px solid var(--line2);border-radius:9px;background:var(--panel2);cursor:pointer;font-size:14px;text-align:center}
+.dlg .who div small{display:block;color:var(--sub);font-size:12px}
+.dlg .who div.full{opacity:.45;pointer-events:none}
+</style></head>
+<body>
+<div id="fit"><div id="area"><div id="st">
+  <div class="rail" id="rail"></div>
+  <div class="arw" id="al">‹</div>
+  <div class="main" id="main"></div>
+  <div class="arw" id="ar">›</div>
+  <div id="menu"></div>
+  <div id="dlg"></div>
+  <div class="toast" id="toast"></div>
+</div></div></div>
+<script>
+var WEAP=["剣術","小剣術","大剣術","槍術","斧術","弓術","拳術","杖術"];
+var MAG=["火術","水術","風術","地術","光術","闇術"];
+var MAGCOL={"火術":"#ff7a52","水術":"#5aa9ff","風術":"#7ee08a","地術":"#d8a050","光術":"#ffe27a","闇術":"#b07aff"};
+function rank(v){ return v>=90?"A":v>=70?"B":v>=50?"C":v>=25?"D":"E"; }
+// eq: [名前, ジェムのあな]  hold: いま持っている武器(0=武器1,1=武器2)
+// wp: 武器1・武器2 それぞれを持ったときの たたかう力・その武器で効くパッシブ・技セットA/B
+// 技: [系統, 名前, ★, MP]  null=空き
+var CH=[
+ {name:"アレン",col:"#b04a3a",hair:"#d8a040",lv:18,exp:[3420,4100],hp:[290,412],mp:[58,96],
+  def:[168,84],base:[42,38,14,17],hold:0,
+  eq:[["ブロンズソード",["p","e",""]],["狩人の弓",["p",""]],["くさりかたびら",["p"]],["力のゆびわ",[]]],
+  pas:[["かたい皮ふ","物理防御+8","服"],["力じまん","物理攻撃+4","アクセ"]],
+  wp:[{atk:[209,62],pas:[["剣の心得","剣を持つと 物理攻撃+5%","剣術"],["炎のちから","剣に火の属性","ジェム"],["連撃","通常攻撃が 2回に1回 2段","剣術"]],
+       A:[["剣術","ななめ斬り",3,4],["剣術","旋風撃",2,8],["剣術","かぶと割り",1,10]],B:[["剣術","みだれ斬り",1,14],null,null]},
+      {atk:[171,62],pas:[["遠目","遠くの敵が 早く見える","弓術"]],
+       A:[["弓術","三本矢",2,6],["弓術","ねらい撃ち",1,5],null],B:[null,null,null]}],
+  w:[78,34,22,15,10,48,30,0], m:[20,5,8,3,0,0],
+  sk:[["剣術","ななめ斬り",3],["剣術","旋風撃",2],["剣術","かぶと割り",1],["剣術","みだれ斬り",1],["小剣術","すばやい突き",1],["大剣術","大ぶり",1],["弓術","三本矢",2],["弓術","ねらい撃ち",1],["拳術","足ばらい",1]],
+  sp:[["火術","ファイア",2,1],["火術","火の玉",1,1],["水術","アクア",1,0]]},
+ {name:"ミラ",col:"#3a5ab0",hair:"#704020",lv:17,exp:[2980,3800],hp:[268,268],mp:[204,240],
+  def:[96,188],base:[14,22,46,40],hold:0,
+  eq:[["かしの杖",["p","m","m"]],["ブロンズソード",["p"]],["魔道士のローブ",["p",""]],["知恵のペンダント",[]]],
+  pas:[["ローブの守り","魔法防御+12","服"]],
+  wp:[{atk:[78,221],pas:[["杖の心得","術の威力+10%","杖術"],["魔力のめぐり","術のMP-10%","杖術"],["早口","術の発生が すこし早い","ジェム"]],
+       A:[["火術","ファイア",3,6],["火術","火の玉",2,10],["光術","ヒール",2,8]],B:[["水術","アクア",3,6],["水術","いやしの水",2,12],["杖術","魔力のいのり",2,0]]},
+      {atk:[104,163],pas:[],
+       A:[["剣術","ななめ斬り",1,4],["光術","ヒール",2,8],null],B:[null,null,null]}],
+  w:[30,12,0,5,0,8,4,72], m:[64,52,40,28,36,10],
+  sk:[["杖術","魔力のいのり",2],["杖術","マジックバリア",1],["剣術","ななめ斬り",1],["槍術","突き",1]],
+  sp:[["火術","ファイア",3,1],["火術","火の玉",2,1],["火術","炎の壁",1,1],["水術","アクア",3,1],["水術","いやしの水",2,1],["風術","かまいたち",2,0],["地術","石つぶて",1,0],["光術","ヒール",2,1],["光術","ビーム",1,1]]},
+ {name:"ソラ",col:"#3aa060",hair:"#e0e0e0",lv:17,exp:[3100,3800],hp:[330,330],mp:[40,120],
+  def:[124,110],base:[34,28,20,26],hold:0,
+  eq:[["狩人の弓",["p","e",""]],["ショートソード",[""]],["かわのよろい",["p"]],["",[]]],
+  pas:[["身がる","移動が すこし速い","服"]],
+  wp:[{atk:[188,90],pas:[["弓の心得","弓を持つと 遠くの敵に+10%","弓術"],["風の矢","矢に風の属性","ジェム"]],
+       A:[["弓術","三本矢",3,6],["弓術","矢の雨",2,12],["弓術","ねらい撃ち",2,5]],B:[["弓術","かげぬい",1,8],null,null]},
+      {atk:[150,90],pas:[["小剣の心得","小剣を持つと 発生が早い","小剣術"]],
+       A:[["小剣術","すばやい突き",2,3],["小剣術","二段突き",1,6],null],B:[null,null,null]}],
+  w:[40,52,0,12,0,82,20,6], m:[6,0,30,0,4,0],
+  sk:[["弓術","三本矢",3],["弓術","矢の雨",2],["弓術","ねらい撃ち",2],["弓術","かげぬい",1],["小剣術","すばやい突き",2],["小剣術","二段突き",1],["剣術","ななめ斬り",1]],
+  sp:[["風術","かまいたち",1,1]]}
+];
+var EQN=["武器1","武器2","服","アクセ"];
+var cur=0,page=0,focus=-1,wsel=0,NP=4;
+
+function face(cv,c){var g=cv.getContext('2d');cv.width=18;cv.height=18;g.fillStyle=c.col;g.fillRect(4,11,10,7);g.fillStyle="#f1c9a0";g.fillRect(5,4,8,8);g.fillStyle=c.hair;g.fillRect(4,2,10,4);g.fillRect(4,2,2,7);g.fillStyle="#222";g.fillRect(7,8,1,1);g.fillRect(10,8,1,1);}
+function wname(c){return c.eq[c.hold][0];}
+
+// 左の列の決まり: 金のわく=今見ている人、青く光る+札=えらんでいる物に関係する人
+function railRel(){var R=[null,null,null];
+  if(mode=="bag"&&bsel){var t=bsel[0],a=bsel.slice(1);
+    if(t=="e"){var o=owner(+a);if(o)R[o[0]]={t:"装備中"};}
+    if(t=="c"&&CONS[+a].st!==undefined){var x=CONS[+a];CH.forEach(function(c,i){R[i]={t:statName(x)+" "+statVal(c,x),tap:function(){useFruit(+a,i);}};});}
+    if(t=="g"&&GEM[a].c=="m"){GEM[a].mg.split("・").forEach(function(m){var k=MAG.indexOf(m);CH.forEach(function(c,i){if(c.m[k]>0)R[i]={t:(R[i]?R[i].t+"・":"")+m.replace("術","")+" "+rank(c.m[k])};});});}}
+  if(mode=="equip"&&emode=="equip"&&typeof epick=="number"&&epick>=0){var o2=owner(epick);if(o2&&o2[0]!=cur)R[o2[0]]={t:EQN[o2[1]]+"に装備"};}
+  return R;}
+function drawRail(){
+  var t=document.getElementById('rail');t.innerHTML="";var R=railRel();
+  CH.forEach(function(c,i){var d=document.createElement('div');d.className="ch"+(i==cur&&mode!="bag"?" on":"");
+    var cv=document.createElement('canvas');face(cv,c);d.appendChild(cv);
+    var s=document.createElement('div');s.innerHTML="<b>"+c.name+"</b><span>Lv "+c.lv+"</span>";d.appendChild(s);
+    var r=R[i];if(r){d.className+=" rel"+(r.tap?" tapme":"");if(r.t){var tg=document.createElement('span');tg.className="rt";tg.textContent=r.t;d.appendChild(tg);}}
+    d.onclick=function(){if(r&&r.tap){r.tap();return;}if(mode=="bag")return;cur=i;focus=-1;wsel=CH[i].hold;eslot=-1;epick=null;draw();};t.appendChild(d);});
+  var sp=document.createElement('div');sp.className="sp";t.appendChild(sp);
+  var x=document.createElement('div');x.className="close";x.textContent="‹ もどる";x.onclick=function(){showMenu();};t.appendChild(x);
+}
+function bar(col,a,b){return '<div class="bar"><i style="width:'+(a/b*100)+'%;background:'+col+'"></i></div>';}
+function box(style,html,cls){return '<div class="box '+(cls||"")+'" style="'+style+'">'+html+'</div>';}
+
+function page1(c){
+  var a='<div class="big"><span>Lv</span><b>'+c.lv+'</b></div>'+
+    '<div class="lab"><span>EXP</span><b>'+c.exp[0]+' / '+c.exp[1]+'</b></div>'+bar("var(--exp)",c.exp[0],c.exp[1])+
+    '<div class="note" style="margin:-5px 0 6px">次のレベルまで '+(c.exp[1]-c.exp[0])+'</div>'+
+    '<div class="lab"><span>HP</span><b>'+c.hp[0]+' / '+c.hp[1]+'</b></div>'+bar("var(--hp)",c.hp[0],c.hp[1])+
+    '<div class="lab"><span>MP</span><b>'+c.mp[0]+' / '+c.mp[1]+'</b></div>'+bar("var(--mp)",c.mp[0],c.mp[1]);
+  var b='<h3>たたかう力</h3>'+
+    '<div class="row"><span>物理攻撃</span><b>'+c.wp[wsel].atk[0]+'</b></div><div class="row"><span>魔法攻撃</span><b>'+c.wp[wsel].atk[1]+'</b></div>'+
+    '<div class="row"><span>物理防御</span><b>'+c.def[0]+'</b></div><div class="row"><span>魔法防御</span><b>'+c.def[1]+'</b></div>';
+  var col1='<div class="col" style="width:190px;flex:none">'+box("flex:none",a)+box("flex:1",b)+'</div>';
+  var nm=["筋力","体力","魔力","知力"],d='<h3>もとの力</h3>';
+  nm.forEach(function(n,i){d+='<div class="row"><span>'+n+'</span><b>'+c.base[i]+'</b></div>';});
+  var e='<h3>装備<span class="tap">武器をタップで 攻撃とパッシブを切りかえ</span></h3>';
+  c.eq.forEach(function(q,i){var g='<div class="gems">';q[1].forEach(function(t,j){g+=gemDiv(t,q[2][j]);});g+='</div>';
+    e+='<div class="eq'+(i==wsel?' sel':'')+'"'+(i<2?' data-w="'+i+'" style="cursor:pointer"':'')+'><div class="k">'+EQN[i]+(i==c.hold?'<br><em>使用中</em>':'')+'</div><div class="n">'+(q[0]||'<span style="color:#5a5f74">なし</span>')+'</div>'+g+'</div>';});
+  var col2='<div class="col" style="width:245px;flex:none">'+box("flex:none",d)+box("flex:1",e)+'</div>';
+  var p='<h3>パッシブスキル <span style="color:var(--sub);font-weight:normal;font-size:12px">武器'+(wsel+1)+'のとき</span></h3><div class="scroll">';
+  var wl=c.wp[wsel].pas;
+  wl.forEach(function(q){p+='<div class="pas"><i>◇</i><div>'+q[0]+'<small>'+q[1]+'</small></div><span class="src">'+q[2]+'</span></div>';});
+  if(!wl.length)p+='<div class="note" style="margin:2px 0 6px">この武器で効くパッシブは まだありません</div>';
+  p+='<div class="note" style="margin:6px 0 2px;border-top:1px solid #2c3142;padding-top:4px">いつも効く</div>';
+  c.pas.forEach(function(q){p+='<div class="pas"><i>◇</i><div>'+q[0]+'<small>'+q[1]+'</small></div><span class="src">'+q[2]+'</span></div>';});
+  p+='</div>';
+  return col1+col2+box("flex:1;min-width:0",p,"flexbox");
+}
+
+function radar(names,vals,colors){
+  var n=names.length,W=360,H=340,cx=W/2,cy=H/2,R=104,s='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">';
+  function pt(i,r){var a=-Math.PI/2+i*2*Math.PI/n;return [cx+Math.cos(a)*r,cy+Math.sin(a)*r];}
+  [0.25,0.5,0.7,0.9,1].forEach(function(f,k){var ps=[];for(var i=0;i<n;i++)ps.push(pt(i,R*f).join(","));
+    s+='<polygon points="'+ps.join(" ")+'" fill="'+(k==4?"#191c28":"none")+'" stroke="'+(k==4?"#4a5272":"#2e3448")+'" stroke-width="1"/>';});
+  for(var i=0;i<n;i++){var p=pt(i,R);s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#2e3448"/>';}
+  var ps=[];for(i=0;i<n;i++)ps.push(pt(i,R*Math.max(0.03,vals[i]/100)).join(","));
+  s+='<polygon points="'+ps.join(" ")+'" fill="rgba(242,193,78,.25)" stroke="#f2c14e" stroke-width="2.5" stroke-linejoin="round"/>';
+  for(i=0;i<n;i++){var q=pt(i,R*Math.max(0.03,vals[i]/100));s+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" fill="'+(colors?colors[i]:"#f2c14e")+'"/>';}
+  for(i=0;i<n;i++){var L=pt(i,R+33),on=(focus==i),zero=vals[i]==0;
+    s+='<g class="ax" data-i="'+i+'">'+
+      '<rect x="'+(L[0]-38)+'" y="'+(L[1]-21)+'" width="76" height="42" rx="8" fill="'+(on?"#2b2a22":"#1f2333")+'" stroke="'+(on?"#f2c14e":"#3a4160")+'" stroke-width="'+(on?2.5:1)+'"/>'+
+      '<text x="'+L[0]+'" y="'+(L[1]-3)+'" text-anchor="middle" font-size="15" fill="'+(zero?"#6b6f80":(colors?colors[i]:"#ece7da"))+'">'+names[i]+'</text>'+
+      '<text x="'+L[0]+'" y="'+(L[1]+15)+'" text-anchor="middle" font-size="15" fill="'+(zero?"#5a5f74":"#f2c14e")+'" font-weight="bold">'+(zero?"—":rank(vals[i])+' <tspan fill="#a3a8bd" font-weight="normal" font-size="13">'+vals[i]+'</tspan>')+'</text></g>';}
+  return s+'</svg>';
+}
+function stars(n){var s="";for(var i=0;i<3;i++)s+=(i<n?"★":"☆");return s;}
+function sortFocus(list,key){if(focus<0)return list;return list.sort(function(a,b){return (b[0]==key)-(a[0]==key);});}
+
+function skcard(k){
+  if(!k)return '<div class="sk empty">空き</div>';
+  var col=MAGCOL[k[0]];
+  return '<div class="sk"><span class="w"'+(col?' style="color:'+col+';border-color:'+col+'55"':'')+'>'+k[0]+'</span><b>'+k[1]+'</b><div class="ft"><span>MP '+k[3]+'</span><i>'+stars(k[2])+'</i></div></div>';
+}
+function pageSet(c){
+  var h='';
+  [0,1].forEach(function(i){var w=c.wp[i];
+    var t='<h3>武器'+(i+1)+'　<span style="color:var(--ink);font-weight:normal">'+(c.eq[i][0]||'なし')+'</span>'+(i==c.hold?' <span class="tag" style="background:var(--gold);color:#12141c">使用中</span>':'')+'</h3>';
+    ["A","B"].forEach(function(x){t+='<div class="sl">セット'+x+'</div>';
+      w[x].forEach(function(k){var col=k&&MAGCOL[k[0]];
+        t+=k?'<div class="skl"><span class="w"'+(col?' style="color:'+col+';border-color:'+col+'55"':'')+'>'+k[0]+'</span>'+k[1]+'</div>':'<div class="skl" style="color:#5a5f74">― 空き</div>';});});
+    h+=box("flex:1;min-width:0",t,"flexbox");});
+  return h;
+}
+function wselBar(c){
+  var h='<div class="wsel"><span class="l">表示する武器</span>';
+  [0,1].forEach(function(i){h+='<div class="wt'+(i==wsel?' on':'')+'" data-w="'+i+'"><span>武器'+(i+1)+'</span><b>'+(c.eq[i][0]||'なし')+'</b>'+(i==c.hold?'<em>使用中</em>':'')+'</div>';});
+  return h+'</div>';
+}
+function page2(c){
+  var h=box("width:52%;flex:none",'<h3>武器の熟練度</h3><span class="hint">名前をタップ</span><div class="radar">'+radar(WEAP,c.w,null)+'</div>',"flexbox");
+  var l='<h3>おぼえた技'+(focus>=0?' ― '+WEAP[focus]:'')+'</h3><div class="note" style="margin:-2px 0 4px">使用中の武器: '+wname(c)+'</div><div class="scroll">';
+  sortFocus(c.sk.slice(),WEAP[focus]).forEach(function(s){var cls=focus<0?"":(s[0]==WEAP[focus]?" hi":" dim");
+    l+='<div class="skl'+cls+'"><span class="w">'+s[0]+'</span>'+s[1]+'<span class="s">'+stars(s[2])+'</span></div>';});
+  if(focus>=0&&!c.sk.some(function(s){return s[0]==WEAP[focus];}))l+='<div class="note">'+WEAP[focus]+'の技は まだありません</div>';
+  l+='</div>';
+  return h+box("flex:1;min-width:0",l,"flexbox");
+}
+function page3(c){
+  var cols=MAG.map(function(m){return MAGCOL[m];});
+  var h=box("width:52%;flex:none",'<h3>術の熟練度</h3><span class="hint">名前をタップ</span><div class="radar">'+radar(MAG,c.m,cols)+'</div>',"flexbox");
+  var ok=c.sp.filter(function(s){return s[3];}).length;
+  var l='<h3>使える術 <span style="color:var(--sub);font-weight:normal;font-size:12px">いま '+ok+' / おぼえた '+c.sp.length+'</span></h3><div class="scroll">';
+  var list=c.sp.slice().sort(function(a,b){return b[3]-a[3];});
+  sortFocus(list,MAG[focus]).forEach(function(s){var cls=(s[3]?"":" off")+(focus<0?"":(s[0]==MAG[focus]?" hi":" dim"));
+    l+='<div class="skl'+cls+'"><span class="w" style="color:'+MAGCOL[s[0]]+';border-color:'+MAGCOL[s[0]]+'55">'+s[0]+'</span>'+s[1]+
+      (s[3]?' <span class="tag ok">使える</span>':' <span class="tag ng">ジェムなし</span>')+'<span class="s">'+stars(s[2])+'</span></div>';});
+  if(!c.sp.length)l+='<div class="note">まだ術をおぼえていません</div>';
+  l+='</div><div class="note">「使える」= 装備にその属性の魔宝石が入っている</div>';
+  return h+box("flex:1;min-width:0",l,"flexbox");
+}
+function draw(){
+  document.getElementById('al').className='arw'+(page==0?' off':'');document.getElementById('ar').className='arw'+(page==NP-1?' off':'');
+  drawRail();var b=document.getElementById('main'),c=CH[cur];
+  // 同じ画面の書きなおしでは スクロールの位置を残す
+  var key=mode+(typeof emode!='undefined'?emode:'')+cur+'_'+eslot+'_'+page+'_'+focus,old=b.querySelectorAll('.scroll'),keep=[];
+  for(var q=0;q<old.length;q++)keep.push(old[q].scrollTop);
+  if(key!==lastKey)keep=[];lastKey=key;
+  requestAnimationFrame(function(){var nw=b.querySelectorAll(".scroll");for(var q=0;q<nw.length&&q<keep.length;q++)nw[q].scrollTop=keep[q];});
+  if(mode=="bag"){document.getElementById('al').className='arw'+(btab==0?' off':'');document.getElementById('ar').className='arw'+(btab==BCAT.length-1?' off':'');
+    b.innerHTML=bagPage();bindBag(b);return;}
+  if(mode=="equip"){document.getElementById('al').className='arw off';document.getElementById('ar').className='arw off';
+    b.innerHTML='<div class="cols">'+equipPage(c)+'</div>';bindEquip(b,c);return;}
+  b.innerHTML='<div class="cols">'+[page1,pageSet,page2,page3][page](c)+'</div>';
+  var ws=b.querySelectorAll('[data-w]');for(var j=0;j<ws.length;j++)(function(el){el.onclick=function(){wsel=+el.getAttribute('data-w');draw();};})(ws[j]);
+  var ax=b.querySelectorAll('.ax');for(var i=0;i<ax.length;i++)(function(el){el.onclick=function(){var k=+el.getAttribute('data-i');focus=(focus==k?-1:k);draw();};})(ax[i]);
+}
+function go(d){if(mode=="bag"){var t=btab+d;if(t<0||t>BCAT.length-1)return;btab=t;bsel=null;draw();return;}if(mode!="status")return;var n=page+d;if(n<0||n>NP-1)return;page=n;focus=-1;draw();}
+document.getElementById('al').onclick=function(){go(-1);};
+document.getElementById('ar').onclick=function(){go(1);};
+// スワイプでページ
+var sx=null,st=document.getElementById('st');
+st.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;},{passive:true});
+st.addEventListener('touchend',function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;
+  if(Math.abs(dx)>60)go(dx<0?1:-1);},{passive:true});
+// 画面の形に合わせる: 横幅820を基準に、縦は画面の比率で決める(せまい画面でも文字を小さくしない)
+// 中身に要る高さ(H0)をまず決め、横長の画面では横幅をのばして合わせる(縦がはみ出さない)
+function fit(){var a=document.getElementById('area'),vw=a.clientWidth,vh=a.clientHeight,H0=400;
+  var W=Math.max(820,Math.min(1100,Math.round(H0*vw/vh)));
+  var H=Math.max(H0,Math.min(600,Math.round(W*vh/vw)));
+  st.style.width=W+'px';st.style.height=H+'px';var s=Math.min(vw/W,vh/H);st.style.transform='scale('+s+')';}
+window.addEventListener('resize',fit);window.addEventListener('orientationchange',function(){setTimeout(fit,300);});
+var ITEMS=[["ステータス","◎",1],["装備","⚔",1],["技セット","✦",0],["道具","▣",1],["作戦","⚑",0],["設定","⚙",0]];
+var toastT=null;function toast(m){var t=document.getElementById('toast');t.textContent=m;t.className="toast on";clearTimeout(toastT);toastT=setTimeout(function(){t.className="toast";},1400);}
+function showMenu(){
+  var m=document.getElementById('menu');m.className="";
+  var h='<div class="mlist">';
+  ITEMS.forEach(function(it,i){h+='<div class="mi'+(it[2]?'':' soon')+'" data-i="'+i+'"><i>'+it[1]+'</i>'+it[0]+(it[2]?'':'<small>準備中</small>')+'</div>';});
+  h+='<div class="sp"></div><div class="close" id="mclose">✕ とじる</div></div><div class="mright"><div class="party">';
+  CH.forEach(function(c,i){
+    h+='<div class="pc" data-c="'+i+'"><div class="hd"><canvas data-c="'+i+'"></canvas><div><b>'+c.name+'</b><span>Lv '+c.lv+'</span></div></div>'+
+      '<div class="lab"><span>HP</span><b>'+c.hp[0]+' / '+c.hp[1]+'</b></div>'+bar("var(--hp)",c.hp[0],c.hp[1])+
+      '<div class="lab"><span>MP</span><b>'+c.mp[0]+' / '+c.mp[1]+'</b></div>'+bar("var(--mp)",c.mp[0],c.mp[1])+
+      '<div class="lab"><span>EXP</span><span>次まで '+(c.exp[1]-c.exp[0])+'</span></div>'+bar("var(--exp)",c.exp[0],c.exp[1])+
+      '<div class="wp">使用中 <b>'+wname(c)+'</b></div></div>';});
+  h+='</div><div class="info"><div class="ib">お金 <b>12,480 G</b></div>'+
+    '<div class="ib">オーブ <div class="orbs">'+orbDiv("#f2c14e")+orbDiv("#c8ccd8")+orbDiv("#c88a4a")+orbDiv()+orbDiv()+'</div></div>'+
+    '<div class="ib" style="margin-left:auto">エルム村</div></div></div>';
+  m.innerHTML=h;
+  var cv=m.querySelectorAll('canvas');for(var k=0;k<cv.length;k++)face(cv[k],CH[+cv[k].getAttribute('data-c')]);
+  var mi=m.querySelectorAll('.mi');for(k=0;k<mi.length;k++)(function(el){el.onclick=function(){var it=ITEMS[+el.getAttribute('data-i')];
+    if(it[2]){var mi_=+el.getAttribute('data-i');mode=mi_==1?"equip":mi_==3?"bag":"status";btab=0;bsel=null;emode="equip";eslot=-1;epick=null;m.className="hide";page=0;focus=-1;wsel=CH[cur].hold;draw();}else toast(it[0]+'は これから作ります');};})(mi[k]);
+  var pc=m.querySelectorAll('.pc');for(k=0;k<pc.length;k++)(function(el){el.onclick=function(){cur=+el.getAttribute('data-c');mode="status";m.className="hide";page=0;focus=-1;wsel=CH[cur].hold;draw();};})(pc[k]);
+  document.getElementById('mclose').onclick=function(){toast('メニューをとじる（試作では何もしません）');};
+}
+
+// ===== 装備画面 =====
+// k: w=武器 c=服 a=アクセ  sl: ジェムのあな(b=バフ系 m=魔法系)
+var BASE={
+ bsword:{n:"ブロンズソード",k:"w",t:"剣",pa:30,ma:0,sl:"bbb"}, isword:{n:"鉄の剣",k:"w",t:"剣",pa:42,ma:0,sl:"bb"},
+ ssword:{n:"ショートソード",k:"w",t:"小剣",pa:22,ma:0,sl:"b"}, hbow:{n:"狩人の弓",k:"w",t:"弓",pa:28,ma:0,sl:"bbb"},
+ lbow:{n:"ロングボウ",k:"w",t:"弓",pa:36,ma:0,sl:"bb"}, ostaff:{n:"かしの杖",k:"w",t:"杖",pa:8,ma:40,sl:"bmm"},
+ mstaff:{n:"魔法の杖",k:"w",t:"杖",pa:6,ma:52,sl:"mm"}, ispear:{n:"鉄の槍",k:"w",t:"槍",pa:38,ma:0,sl:"bb"},
+ haxe:{n:"手斧",k:"w",t:"斧",pa:40,ma:0,sl:"b"}, cgs:{n:"銅の大剣",k:"w",t:"大剣",pa:46,ma:0,sl:"b"}, cfist:{n:"銅のナックル",k:"w",t:"拳",pa:26,ma:0,sl:"bb"},
+ rsword:{n:"ルーンソード",k:"w",t:"剣",pa:48,ma:20,sl:"bbbmm"}, sstaff:{n:"賢者の杖",k:"w",t:"杖",pa:10,ma:64,sl:"bbbmm"},
+ chain:{n:"くさりかたびら",k:"c",pd:24,md:6,sl:"b"}, robe:{n:"魔道士のローブ",k:"c",pd:8,md:26,sl:"bb"},
+ leather:{n:"かわのよろい",k:"c",pd:16,md:8,sl:"b"}, travel:{n:"旅人の服",k:"c",pd:10,md:10,sl:"b"},
+ pring:{n:"力のゆびわ",k:"a",pa:6,sl:""}, wpend:{n:"知恵のペンダント",k:"a",ma:6,sl:""}, charm:{n:"守りのお守り",k:"a",pd:5,md:5,sl:""}, sband:{n:"銀のうでわ",k:"a",sl:"bb"}
+};
+// ジェム c: p=パワー e=エレメント m=マジック  s=あなに出す短い名前
+var GEM={
+ atk5:{col:"#d9dde8",n:"力の輝石（小）",c:"p",pa:5,s:"物攻+5",d:"物理攻撃+5"},
+ atk8:{col:"#d9dde8",n:"力の輝石（中）",c:"p",pa:8,s:"物攻+8",d:"物理攻撃+8"},
+ matk5:{col:"#d9dde8",n:"魔力の輝石（小）",c:"p",ma:5,s:"魔攻+5",d:"魔法攻撃+5"},
+ kmatk1:{col:"#d9dde8",n:"魔力の輝石（中）",c:"p",ma:8,s:"魔攻+8",d:"魔法攻撃+8"},
+ def5:{col:"#d9dde8",n:"守りの輝石（小）",c:"p",pd:5,s:"物防+5",d:"物理防御+5"},
+ kdef1:{col:"#d9dde8",n:"守りの輝石（中）",c:"p",pd:8,s:"物防+8",d:"物理防御+8"},
+ mdef5:{col:"#d9dde8",n:"魔よけの輝石（小）",c:"p",md:5,s:"魔防+5",d:"魔法防御+5"},
+ kmdef1:{col:"#d9dde8",n:"魔よけの輝石（中）",c:"p",md:8,s:"魔防+8",d:"魔法防御+8"},
+ khp0:{col:"#d9dde8",n:"命の輝石（小）",c:"p",s:"HP小",d:"最大HP +3%"},
+ khp1:{col:"#d9dde8",n:"命の輝石（中）",c:"p",s:"HP中",d:"最大HP +5%"},
+ kmp0:{col:"#d9dde8",n:"泉の輝石（小）",c:"p",s:"MP小",d:"最大MP +3%"},
+ kmp1:{col:"#d9dde8",n:"泉の輝石（中）",c:"p",s:"MP中",d:"最大MP +5%"},
+ kpois0:{col:"#d9dde8",n:"毒よけの輝石（小）",c:"p",s:"毒よけ小",d:"毒に かかりにくい"},
+ kpara0:{col:"#d9dde8",n:"しびれよけの輝石（小）",c:"p",s:"麻痺よけ小",d:"麻痺に かかりにくい"},
+ kslp0:{col:"#d9dde8",n:"眠りよけの輝石（小）",c:"p",s:"眠りよけ小",d:"睡眠に かかりにくい"},
+ ksave0:{col:"#d9dde8",n:"節約の輝石（小）",c:"p",s:"節約小",d:"術・技の MPの消費を へらす"},
+ kheal0:{col:"#d9dde8",n:"いやしの輝石（小）",c:"p",s:"いやし小",d:"部屋を クリアすると 少し回復"},
+ kwind0:{col:"#d9dde8",n:"疾風の輝石（小）",c:"p",s:"疾風小",d:"速さアップ（速さのステータスは足さない方針なので 要確認）"},
+ efire:{col:"#ff6a3d",n:"火のルーン（小）",c:"e",s:"火",el:"火",d:"武器の攻撃に 火のダメージを上乗せ（攻撃の5%）"},
+ efire2:{col:"#ff6a3d",n:"火のルーン（中）",c:"e",s:"火",el:"火",d:"武器の攻撃に 火のダメージを上乗せ（攻撃の10%）"},
+ ewater:{col:"#3d9bff",n:"水のルーン（小）",c:"e",s:"水",el:"水",d:"武器の攻撃に 水のダメージを上乗せ（攻撃の5%）"},
+ ewater2:{col:"#3d9bff",n:"水のルーン（中）",c:"e",s:"水",el:"水",d:"武器の攻撃に 水のダメージを上乗せ（攻撃の10%）"},
+ ewind:{col:"#4fd472",n:"風のルーン（小）",c:"e",s:"風",el:"風",d:"武器の攻撃に 風のダメージを上乗せ（攻撃の5%）"},
+ eearth:{col:"#d89a3d",n:"地のルーン（小）",c:"e",s:"地",el:"地",d:"武器の攻撃に 地のダメージを上乗せ（攻撃の5%）"},
+ elight:{col:"#ffe066",n:"光のルーン（小）",c:"e",s:"光",el:"光",d:"武器の攻撃に 光のダメージを上乗せ（攻撃の5%）"},
+ edark:{col:"#9a5cd8",n:"闇のルーン（小）",c:"e",s:"闇",el:"闇",d:"武器の攻撃に 闇のダメージを上乗せ（攻撃の5%）"},
+ rpois:{col:"#a0d040",n:"毒のルーン（小）",c:"e",s:"毒",d:"当たるたびに 10%で 敵を 毒にする（ボスには かかりにくい）"},
+ rpara:{col:"#f0d040",n:"しびれのルーン（小）",c:"e",s:"しびれ",d:"当たるたびに 10%で 敵を 麻痺にする（ボスには かかりにくい）"},
+ rslow:{col:"#7a9ac8",n:"おそくのルーン（小）",c:"e",s:"おそく",d:"当たるたびに 10%で 敵を おそくする（ボスには かかりにくい）"},
+ rbrk:{col:"#b8a890",n:"砕きのルーン（小）",c:"e",s:"砕き",d:"当たるたびに 10%で 敵を 物防ダウン（1段）にする（ボスには かかりにくい）"},
+ mfire:{col:"#ff6a3d",n:"ガーネット",c:"m",s:"火術",mg:"火術",d:"初級の火術が使える",t:"深紅の結晶が美しい、比較的広く見つかる鉱物。和名は柘榴石。"},
+ mg1:{col:"#ff6a3d",n:"スピネル",c:"m",s:"火術",mg:"火術",d:"中級の火術が使える",t:"かつてルビーと間違えられたほどよく似た鉱物。和名は尖晶石。"},
+ mg2:{col:"#ff6a3d",n:"ルビー",c:"m",s:"火術",mg:"火術",d:"上級の火術が使える",t:"宝石の女王と呼ばれる、ダイヤモンドに次ぐ硬度を持つ赤い宝石。和名は紅玉。"},
+ mwater:{col:"#3d9bff",n:"アクアマリン",c:"m",s:"水術",mg:"水術",d:"初級の水術が使える",t:"海の水のように爽やかな青色を持つ、エメラルドの仲間。和名は藍玉。"},
+ mg4:{col:"#3d9bff",n:"タンザナイト",c:"m",s:"水術",mg:"水術",d:"中級の水術が使える",t:"見る角度によって色が変わる、神秘的な青紫色の鉱物。和名は黝簾石。"},
+ mg5:{col:"#3d9bff",n:"サファイア",c:"m",s:"水術",mg:"水術",d:"上級の水術が使える",t:"ルビーと同じ仲間で、深い青が美しい最高級の宝石。和名は蒼玉。"},
+ mwind:{col:"#4fd472",n:"ペリドット",c:"m",s:"風術",mg:"風術",d:"初級の風術が使える",t:"地球のマントルを構成する鉱物としても知られる黄緑色の石。和名は橄欖石。"},
+ mg7:{col:"#4fd472",n:"トルマリン",c:"m",s:"風術",mg:"風術",d:"中級の風術が使える",t:"力を加えると電気を帯びる、ユニークな性質を持つカラフルな石。和名は電気石。"},
+ mg8:{col:"#4fd472",n:"エメラルド",c:"m",s:"風術",mg:"風術",d:"上級の風術が使える",t:"完全な結晶が育ちにくく、世界四大宝石の一つに数えられる緑の王様。和名は翠玉。"},
+ mearth:{col:"#d89a3d",n:"シトリン",c:"m",s:"地術",mg:"地術",d:"初級の地術が使える",t:"水晶の一種で、美しい黄色や黄金色を持つ石。和名は黄水晶。"},
+ mg10:{col:"#d89a3d",n:"トパーズ",c:"m",s:"地術",mg:"地術",d:"中級の地術が使える",t:"鉱物の硬さを測る基準の一つとして登場する鉱物。和名は黄玉。"},
+ mg11:{col:"#d89a3d",n:"アンバー",c:"m",s:"地術",mg:"地術",d:"上級の地術が使える",t:"樹木の樹脂が化石化したもので、太古の虫などが閉じ込められている。和名は琥珀。"},
+ mlight:{col:"#ffe066",n:"クォーツ",c:"m",s:"光術",mg:"光術",d:"初級の光術が使える",t:"火成岩にも多く含まれる、六角柱の身近な結晶。和名は石英。"},
+ mg13:{col:"#ffe066",n:"ムーンストーン",c:"m",s:"光術",mg:"光術",d:"中級の光術が使える",t:"光の反射によって、月のように青白く幻想的な光を放つ石。和名は月長石。"},
+ mg14:{col:"#ffe066",n:"ダイヤモンド",c:"m",s:"光術",mg:"光術",d:"上級の光術が使える",t:"地球上で最も硬い炭素の結晶にして、輝きの王様。和名は金剛石。"},
+ mg15:{col:"#9a5cd8",n:"アメジスト",c:"m",s:"闇術",mg:"闇術",d:"初級の闇術が使える",t:"微量の鉄分によって美しい紫色に変化した水晶。和名は紫水晶。"},
+ mg16:{col:"#9a5cd8",n:"オニキス",c:"m",s:"闇術",mg:"闇術",d:"中級の闇術が使える",t:"古代から魔除けや印材として使われてきた、吸い込まれるような黒い石。和名は黒瑪瑙。"},
+ mg17:{col:"#9a5cd8",n:"オブシディアン",c:"m",s:"闇術",mg:"闇術",d:"上級の闇術が使える",t:"マグマが急激に冷えてできた天然のガラス。和名は黒曜石。"},
+ mcarn:{col:"#e8743a",n:"カーネリアン",c:"m",s:"火光",mg:"火術・光術",d:"初級の火術・光術が使える",t:"夕日のような赤橙色をした、玉髄の仲間。和名は紅玉髄。"},
+ mg19:{col:"#e8743a",n:"サンストーン",c:"m",s:"火光",mg:"火術・光術",d:"中級の火術・光術が使える",t:"内部の微小な結晶がキラキラと黄金の輝きを放つ、太陽のエネルギーを秘めた長石。和名は日長石。"},
+ mg20:{col:"#4a5ad8",n:"ソーダライト",c:"m",s:"水闇",mg:"水術・闇術",d:"初級の水術・闇術が使える",t:"ラピスラズリとよくまちがえられる、白いすじの入った青い石。和名は方ソーダ石。"},
+ mg21:{col:"#4a5ad8",n:"ラピスラズリ",c:"m",s:"水闇",mg:"水術・闇術",d:"中級の水術・闇術が使える",t:"古代から神聖視されてきた、群青色の美しい混合鉱物。和名は青金石。"},
+ mg22:{col:"#9ab84a",n:"モスアゲート",c:"m",s:"風地",mg:"風術・地術",d:"初級の風術・地術が使える",t:"中に緑のコケのような模様が閉じこめられた、めのうの仲間。和名は苔瑪瑙。"},
+ mg23:{col:"#9ab84a",n:"バイカラー",c:"m",s:"風地",mg:"風術・地術",d:"中級の風術・地術が使える",t:"トルマリンの仲間で、一つの結晶の中で部分的に色が異なる珍しい性質を持つ。"},
+ mg24:{col:"#c8603a",n:"レッドジャスパー",c:"m",s:"火地",mg:"火術・地術",d:"初級の火術・地術が使える",t:"鉄分をふくんで赤茶色になった、不透明な石。和名は碧玉。"},
+ mg25:{col:"#c8603a",n:"ファイアオパール",c:"m",s:"火地",mg:"火術・地術",d:"中級の火術・地術が使える",t:"火山の岩の中でできる、炎のような色のオパール。和名は火蛋白石。"},
+ mg26:{col:"#3dc8c0",n:"アマゾナイト",c:"m",s:"水風",mg:"水術・風術",d:"初級の水術・風術が使える",t:"南米のアマゾン川にちなんで名づけられた、青緑色の長石。和名は天河石。"},
+ mg27:{col:"#3dc8c0",n:"ラリマー",c:"m",s:"水風",mg:"水術・風術",d:"中級の水術・風術が使える",t:"海と空をとじこめたような模様の青い石。世界でドミニカ共和国でしか見つからない。"},
+ mg28:{col:"#c8f0e0",n:"アレキサンドライト",c:"m",s:"全",mg:"火術・水術・風術・地術・光術・闇術",d:"上級の 全部の属性の術が使える（特別な武器に はじめから入っていて 外せない）",t:"光の種類によって緑から赤紫へと劇的に色が変わる、世界三大稀少石の一つ。金緑石（クリソベリル）の仲間。特別な武器に外せない石としてだけ入っている。"},
+ mg29:{col:"#3a5ad8",n:"アズライト",c:"m",s:"召喚",mg:"召喚術",d:"初級の召喚術が使える",t:"夜空のような深い青色の石。マラカイトと同じ鉱脈で見つかる。和名は藍銅鉱。"},
+ mg30:{col:"#2fa070",n:"マラカイト",c:"m",s:"召喚",mg:"召喚術",d:"中級の召喚術が使える",t:"くじゃくの羽のような縞もようを持つ緑の石。和名は孔雀石。"},
+ mg31:{col:"#9ab8e8",n:"スペクトロライト",c:"m",s:"召喚",mg:"召喚術",d:"上級の召喚術が使える",t:"ラブラドライトの中でも特に鮮やかに、虹のような光が浮かび上がる長石。"}
+};
+// あなは1つの装備に最大5こ、そのうち魔法系(m)は最大2こ
+for(var bk in BASE){var sl=BASE[bk].sl;if(sl.length>5||sl.split("m").length-1>2)console.error("あなが多すぎる: "+bk);if(/mb/.test(sl))console.error("ふつうのあなを先に: "+bk);}
+function shade(h,a){var n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;
+  function f(x){return Math.max(0,Math.min(255,Math.round(a>0?x+(255-x)*a:x*(1+a))));}
+  return 'rgb('+f(r)+','+f(g)+','+f(b)+')';}
+// ジェムを宝石っぽく(色=属性。パワーは銀)。g が空なら あなだけ
+function gemDiv(g,st){if(!g)return '<div class="gem'+(st=="m"?' ms':'')+'"></div>';var G=GEM[g],c=G.col;
+  return '<div class="gem jw'+(G.c=="m"?' m':'')+'" style="background:linear-gradient(135deg,'+shade(c,.6)+' 0%,'+c+' 45%,'+shade(c,-.5)+' 100%);border-color:'+shade(c,.35)+'"></div>';}
+function orbDiv(c){if(!c)return '<div class="orb"></div>';
+  return '<div class="orb full" style="background:radial-gradient(circle at 35% 30%,'+shade(c,.7)+' 0%,'+c+' 45%,'+shade(c,-.45)+' 100%);border-color:'+shade(c,.3)+'"></div>';}
+var GORDER=["atk5","atk8","matk5","kmatk1","def5","kdef1","mdef5","kmdef1","khp0","khp1","kmp0","kmp1","kpois0","kpara0","kslp0","ksave0","kheal0","kwind0","efire","efire2","ewater","ewater2","ewind","eearth","elight","edark","rpois","rpara","rslow","rbrk","mfire","mg1","mg2","mwater","mg4","mg5","mwind","mg7","mg8","mearth","mg10","mg11","mlight","mg13","mg14","mg15","mg16","mg17","mcarn","mg19","mg20","mg21","mg22","mg23","mg24","mg25","mg26","mg27","mg28","mg29","mg30","mg31"];
+var BAG={atk5:2,atk8:1,matk5:2,kmatk1:1,def5:2,kdef1:1,mdef5:2,kmdef1:1,khp0:1,khp1:1,kmp0:1,kmp1:1,kpois0:1,kpara0:1,kslp0:1,ksave0:1,kheal0:1,kwind0:1,efire:1,efire2:1,ewater:1,ewater2:1,ewind:1,eearth:1,elight:1,edark:1,rpois:1,rpara:1,rslow:1,rbrk:1,mfire:1,mg1:1,mg2:1,mwater:1,mg4:1,mg5:1,mwind:1,mg7:1,mg8:1,mearth:1,mg10:1,mg11:1,mlight:1,mg13:1,mg14:1,mg15:1,mg16:1,mg17:1,mcarn:1,mg19:1,mg20:1,mg21:1,mg22:1,mg23:1,mg24:1,mg25:1,mg26:1,mg27:1,mg28:0,mg29:1,mg30:1,mg31:1};
+var INV=[{b:"bsword",g:["atk5","efire",""]},{b:"lbow",g:["atk5",""]},{b:"chain",g:["def5"]},{b:"pring",g:[]},
+ {b:"ostaff",g:["matk5","mfire","mlight"]},{b:"bsword",g:["atk5","",""]},{b:"robe",g:["mdef5",""]},{b:"wpend",g:[]},
+ {b:"hbow",g:["atk5","ewind",""]},{b:"ssword",g:[""]},{b:"leather",g:["def5"]},
+ {b:"isword",g:["atk5",""]},{b:"ispear",g:["",""]},{b:"haxe",g:[""]},{b:"mstaff",g:["",""]},{b:"rsword",g:["","","","",""]},{b:"sstaff",g:["","","","",""]},{b:"cgs",g:[""]},{b:"cfist",g:["",""]},{b:"travel",g:[""]},{b:"charm",g:[]},{b:"sband",g:["",""]}];
+CH[0].slot=[0,1,2,3];CH[1].slot=[4,5,6,7];CH[2].slot=[8,9,10,null];
+var lastKey='';
+var KIND=["w","w","c","a"],mode="status",eslot=-1,epick=null,emode="equip";
+function B(id){return id===null||id===undefined?null:BASE[INV[id].b];}
+function gk(g){return g?GEM[g].c:"";}
+function syncEq(c){for(var k=0;k<4;k++){var id=c.slot[k];c.eq[k]=id===null?["",[],""]:[B(id).n,INV[id].g.slice(),B(id).sl];}}
+CH.forEach(syncEq);
+function v(b,key){return b&&b[key]?b[key]:0;}
+function owner(id){for(var i=0;i<CH.length;i++)for(var k=0;k<4;k++)if(CH[i].slot[k]===id)return [i,k];return null;}
+function gemHtml(id){if(id===null)return '';var b=B(id),g=INV[id].g,h='<div class="gems">';
+  for(var i=0;i<b.sl.length;i++)h+=gemDiv(g[i],b.sl[i]);return h+'</div>';}
+function statTxt(b){if(!b)return '';var o=[];
+  if(b.pa)o.push((b.k=="a"?"物攻+":"物攻 ")+b.pa);if(b.ma)o.push((b.k=="a"?"魔攻+":"魔攻 ")+b.ma);
+  if(b.pd)o.push((b.k=="a"?"物防+":"物防 ")+b.pd);if(b.md)o.push((b.k=="a"?"魔防+":"魔防 ")+b.md);return o.join(" ");}
+// 装備1つぶんの数字(本体+ジェム)。gems を渡すとそのジェムで計算
+function itemTot(id,gems){var t={pa:0,ma:0,pd:0,md:0,el:"",mg:[]};if(id===null||id===undefined)return t;var b=B(id);
+  ["pa","ma","pd","md"].forEach(function(q){t[q]=v(b,q);});
+  (gems||INV[id].g).forEach(function(g){if(!g)return;var G=GEM[g];["pa","ma","pd","md"].forEach(function(q){t[q]+=v(G,q);});if(G.el)t.el=G.el;if(G.mg)t.mg.push(G.mg);});return t;}
+// その枠の物が before→after になったときの数字(武器はその武器を持ったとき、服・アクセは使用中の武器で)
+function view(c,k,bt,at){var w=(k<2?k:c.hold);
+  return {pa:c.wp[w].atk[0]-bt.pa+at.pa,ma:c.wp[w].atk[1]-bt.ma+at.ma,pd:c.def[0]-bt.pd+at.pd,md:c.def[1]-bt.md+at.md};}
+function applyDelta(c,k,bt,at){[0,1].forEach(function(w){if(k<2&&w!=k)return;c.wp[w].atk[0]+=at.pa-bt.pa;c.wp[w].atk[1]+=at.ma-bt.ma;});
+  c.def[0]+=at.pd-bt.pd;c.def[1]+=at.md-bt.md;}
+function setSlot(c,k,id,before){var bt=before||itemTot(c.slot[k]);applyDelta(c,k,bt,itemTot(id));c.slot[k]=id;syncEq(c);}
+// ジェムを移したらどうなるか(中身は変えない)。g=移したあとの新しい装備のジェム
+function simGems(from,to){var fg=INV[from].g,tb=B(to),tg=INV[to].g.slice(),left=[],moved=0,isW=tb.k=="w";
+  for(var i=0;i<fg.length;i++){var g=fg[i];if(!g)continue;var c=gk(g),need=c=="m"?"m":"b",done=false;
+    if(c=="e"&&(!isW||tg.some(function(x){return gk(x)=="e";}))){left.push(g);continue;}
+    for(var j=0;j<tb.sl.length;j++)if(tb.sl[j]==need&&!tg[j]){tg[j]=g;done=true;break;}
+    if(done)moved++;else left.push(g);}
+  return {g:tg,moved:moved,left:left};}
+function moveGems(from,to){var r=simGems(from,to);INV[to].g=r.g;
+  INV[from].g=INV[from].g.map(function(){return "";});r.left.forEach(function(g){BAG[g]++;});return [r.moved,r.left.length];}
+// bare=[今の装備のジェムなし, 新しい装備のジェムなし] を渡すと ( ) で出す
+function cmpRows(c,k,bt,at,bare){
+  var a=view(c,k,bt,bt),nb=view(c,k,bt,at),h='',ab=bare?view(c,k,bt,bare[0]):null,nbb=bare?view(c,k,bt,bare[1]):null;
+  var keys=k<2?[["pa","物理攻撃"],["ma","魔法攻撃"]]:[["pa","物理攻撃"],["ma","魔法攻撃"],["pd","物理防御"],["md","魔法防御"]];
+  if(!bare)h+='<div class="note" style="margin:0 0 2px">'+(k<2?EQN[k]+'を持ったとき':'使用中の武器で')+'</div>';
+  function pb(x){return bare?'<em class="pb">('+x+')</em>':'';}
+  keys.forEach(function(q){var d=nb[q[0]]-a[q[0]],cl=d>0?'up':d<0?'dn':'';
+    h+='<div class="cr"><span>'+q[1]+'</span><b>'+a[q[0]]+'</b>'+pb(bare?ab[q[0]]:0)+'<i>→</i><b class="'+cl+'">'+nb[q[0]]+'</b>'+pb(bare?nbb[q[0]]:0)+'<b class="'+cl+'" style="width:auto;margin-left:4px;font-size:12px">'+(d>0?'▲'+d:d<0?'▼'+(-d):'')+'</b></div>';});
+  if(k<2&&(bt.el||at.el||(bare&&(bare[0].el||bare[1].el)))){var ch=bt.el!==at.el;
+    h+='<div class="cr"><span>属性</span><b>'+(bt.el||'なし')+'</b>'+pb(bare?(bare[0].el||'なし'):0)+'<i>→</i><b class="'+(ch?'up':'')+'">'+(at.el||'なし')+'</b>'+pb(bare?(bare[1].el||'なし'):0)+'</div>';}
+  var lost=bt.mg.filter(function(m){return at.mg.indexOf(m)<0;}),got=at.mg.filter(function(m){return bt.mg.indexOf(m)<0;});
+  if(lost.length||got.length)h+='<div class="cr"><span>使える術</span><b style="width:auto">'+(got.length?'<span class="up">＋'+got.join('・')+'</span> ':'')+(lost.length?'<span class="dn">－'+lost.join('・')+'</span>':'')+'</b></div>';
+  return h;
+}
+function modeBtn(){return '<div class="mbtn" id="mbtn">'+(emode=="equip"?'◆ ジェム':'⚔ 装備')+'</div>';}
+function equipPage(c){return emode=="gem"?gemPage(c):eqPage(c);}
+function eqPage(c){
+  var h='<div class="box flexbox" style="width:300px;flex:none"><h3>'+c.name+'の装備</h3>';
+  for(var k=0;k<4;k++){var id=c.slot[k],b=B(id);
+    h+='<div class="es'+(k==eslot?' on':'')+'" data-s="'+k+'"><div class="k">'+EQN[k]+(k<2&&k==c.hold?'<br><em>使用中</em>':'')+'</div><div class="n">'+(b?b.n+'<small>'+(b.t?b.t+'　':'')+statTxt(b)+'</small>':'<span style="color:#5a5f74">なし</span>')+'</div>'+gemHtml(id)+'</div>';}
+  h+='<div class="mfoot"><span class="note" style="margin:0">□ ふつうのあな<br><span style="color:#8a6ad8">◇</span> 魔宝石のあな</span>'+modeBtn()+'</div></div>';
+  var r;
+  if(eslot<0){r='<div class="box flexbox" style="flex:1;min-width:0"><div class="empty-hint">左から 変えたい装備を<br>えらんでください</div></div>';}
+  else{
+    var kd=KIND[eslot],cur0=c.slot[eslot],ids=[];
+    for(var i=0;i<INV.length;i++)if(BASE[INV[i].b].k==kd)ids.push(i);
+    ids.sort(function(a,b){var oa=owner(a)?1:0,ob=owner(b)?1:0;if(a===cur0)return -1;if(b===cur0)return 1;return oa-ob;});
+    r='<div class="box flexbox" style="flex:1;min-width:0"><h3>'+EQN[eslot]+'を えらぶ</h3><div class="scroll">';
+    if(cur0!==null)r+='<div class="it'+(epick===-1?' on':'')+'" data-p="-1"><span class="ty">―</span><span class="n" style="color:var(--sub)">はずす</span></div>';
+    ids.forEach(function(id){var b=B(id),ow=owner(id),isCur=id===cur0;
+      r+='<div class="it'+(isCur?' cur':'')+(epick===id?' on':'')+'"'+(isCur?'':' data-p="'+id+'"')+'><span class="ty">'+(b.t||(kd=="c"?"服":"アクセ"))+'</span><span class="n">'+b.n+(isCur?' <span class="ow" style="background:var(--gold);color:#12141c">装備中</span>':ow?' <span class="ow">'+(ow[0]==cur?EQN[ow[1]]:CH[ow[0]].name+'が装備')+'</span>':'')+'<small>'+statTxt(b)+'</small></span>'+gemHtml(id)+'</div>';});
+    r+='</div><div class="cmp"><div class="tb">';
+    if(epick===null)r+='<div class="note" style="margin:0 0 4px">リストから えらぶと ここで くらべられます</div>';
+    else{var nid=epick===-1?null:epick,hasG=cur0!==null&&INV[cur0].g.some(function(x){return x;}),newG=nid!==null&&INV[nid].g.some(function(x){return x;});
+      if(nid!==null&&(hasG||newG)){var mv=hasG&&B(nid).sl.length,sm=mv?simGems(cur0,nid):{g:INV[nid].g,left:[]};
+        r+='<div class="note" style="margin:0 0 2px;color:var(--gold)">'+(mv?'ジェムを移したとき':'ジェムこみ')+'　<span style="color:var(--sub)">( )はジェムなし</span>'+(sm.left.length?'<br>入りきらない '+sm.left.length+'こは道具へ':'')+'</div>';
+        r+=cmpRows(c,eslot,itemTot(cur0),itemTot(nid,sm.g),[itemTot(cur0,[]),itemTot(nid,[])]);}
+      else r+=cmpRows(c,eslot,itemTot(cur0),itemTot(nid));}
+    r+='</div><div class="okb'+(epick===null?' dis':'')+'" id="okb">'+(epick===-1?'はずす':'装備する')+'</div></div></div>';
+  }
+  return h+r;
+}
+// ジェム編集: eslot = 枠*10+あなの番号
+function gemPage(c){
+  var sk=eslot<0?-1:Math.floor(eslot/10),sj=eslot<0?-1:eslot%10;
+  var h='<div class="box flexbox" style="width:350px;flex:none"><h3>'+c.name+'のジェム</h3><div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:5px">';
+  for(var k=0;k<4;k++){var id=c.slot[k],b=B(id);
+    h+='<div class="gr"><div class="gl">'+EQN[k]+'<span>'+(b?b.n:'なし')+'</span></div><div class="ghs">';
+    if(!b)h+='<div class="gnone">―</div>';else if(!b.sl.length)h+='<div class="gnone">あなはありません</div>';
+    else for(var j=0;j<b.sl.length;j++){var g=INV[id].g[j],on=(k==sk&&j==sj);
+      h+='<div class="gh'+(b.sl[j]=="m"?' m':'')+(g?'':' emp')+(on?' on':'')+'" data-h="'+(k*10+j)+'">'+(g?gemDiv(g)+GEM[g].s:gemDiv("",b.sl[j])+'空き')+'</div>';}
+    h+='</div></div>';}
+  h+='</div><div class="mfoot"><span class="note" style="margin:0">□ ふつうのあな<br><span style="color:#8a6ad8">◇</span> 魔宝石だけ入る</span>'+modeBtn()+'</div></div>';
+  var r;
+  if(sk<0){r='<div class="box flexbox" style="flex:1;min-width:0"><div class="empty-hint">左から ジェムのあなを<br>えらんでください</div></div>';}
+  else{
+    var id0=c.slot[sk],b0=B(id0),hole=b0.sl[sj],curg=INV[id0].g[sj],isW=KIND[sk]=="w";
+    var hasE=INV[id0].g.some(function(x,i){return i!=sj&&gk(x)=="e";});
+    r='<div class="box flexbox" style="flex:1;min-width:0"><h3>'+b0.n+'の '+(sj+1)+'つめのあな</h3><div class="scroll">';
+    if(curg)r+='<div class="it'+(epick===-1?' on':'')+'" data-p="-1"><span class="ty">―</span><span class="n" style="color:var(--sub)">はずす<small>道具に もどす</small></span></div>';
+    if(curg)r+='<div class="it cur">'+gemDiv(curg)+'<span class="n">'+GEM[curg].n+' <span class="ow" style="background:var(--gold);color:#12141c">入っている</span><small>'+GEM[curg].d+'</small></span></div>';
+    var n=0,why='';
+    GORDER.forEach(function(g){if(!BAG[g])return;var cc=GEM[g].c;
+      if(hole=="m"?cc!="m":cc=="m")return;
+      if(cc=="e"&&!isW){why='ルーンは 武器にだけ入ります';return;}
+      if(cc=="e"&&hasE){why='ルーンは 1つの武器に1つまで';return;}
+      n++;r+='<div class="it'+(epick===g?' on':'')+'" data-p="'+g+'">'+gemDiv(g)+'<span class="n">'+GEM[g].n+'<small>'+GEM[g].d+'</small></span><span class="ow">×'+BAG[g]+'</span></div>';});
+    if(!n)r+='<div class="note" style="padding:6px">入れられるジェムを 持っていません</div>';
+    if(why)r+='<div class="note" style="padding:2px 6px">'+why+'</div>';
+    r+='</div><div class="cmp"><div class="tb">';
+    if(epick===null)r+='<div class="note" style="margin:0 0 4px">リストから えらぶと ここで くらべられます</div>';
+    else{var ng=INV[id0].g.slice();ng[sj]=epick===-1?"":epick;r+=cmpRows(c,sk,itemTot(id0),itemTot(id0,ng));}
+    r+='</div><div class="okb'+(epick===null?' dis':'')+'" id="okb">'+(epick===-1?'はずす':'入れる')+'</div></div></div>';
+  }
+  return h+r;
+}
+function doGem(c){
+  var sk=Math.floor(eslot/10),sj=eslot%10,id=c.slot[sk],g=INV[id].g,old=g[sj],bt=itemTot(id);
+  if(old)BAG[old]++;
+  if(epick===-1)g[sj]="";else{BAG[epick]--;g[sj]=epick;}
+  applyDelta(c,sk,bt,itemTot(id));syncEq(c);
+  var msg=epick===-1?GEM[old].n+'を はずした（道具へ）':GEM[epick].n+'を 入れた'+(old?'（'+GEM[old].n+'は道具へ）':'');
+  epick=null;draw();toast(msg);
+}
+function doEquip(c){
+  var k=eslot,old=c.slot[k],nw=epick===-1?null:epick,before=itemTot(old);
+  function finish(move,msg){
+    if(nw!==null){var ow=owner(nw);if(ow&&!(ow[0]==cur&&ow[1]==k)){setSlot(CH[ow[0]],ow[1],null);msg+='（'+CH[ow[0]].name+'から 持ってきた）';}}
+    if(move){var r=moveGems(old,nw);msg+='・ジェム '+r[0]+'こを移した'+(r[1]?'・'+r[1]+'こは道具へ':'');}
+    setSlot(c,k,nw,before);epick=null;draw();toast(msg);}
+  var hasGem=old!==null&&INV[old].g.some(function(x){return x;});
+  if(nw!==null&&hasGem&&B(nw).sl.length){
+    var d=document.getElementById('dlg');
+    d.innerHTML='<div class="dlg"><div class="w"><p>ジェムを移しますか？</p><div class="note">'+B(old).n+' '+gemHtml(old).replace('class="gems"','class="gems" style="display:inline-flex;vertical-align:middle"')+' → '+B(nw).n+'<br>移さないと '+B(old).n+'に入ったまま。入りきらない分は 道具へ</div><div class="bt"><div id="dn">移さない</div><div class="y" id="dy">移す</div></div></div></div>';
+    document.getElementById('dy').onclick=function(){d.innerHTML="";finish(true,B(nw).n+'を 装備した');};
+    document.getElementById('dn').onclick=function(){d.innerHTML="";finish(false,B(nw).n+'を 装備した');};
+  }else finish(false,nw===null?B(old).n+'を はずした':B(nw).n+'を 装備した');
+}
+function bindEquip(b,c){
+  var es=b.querySelectorAll('[data-s]');for(var i=0;i<es.length;i++)(function(el){el.onclick=function(){var k=+el.getAttribute('data-s');eslot=(eslot==k?-1:k);epick=null;draw();};})(es[i]);
+  var hs=b.querySelectorAll('[data-h]');for(i=0;i<hs.length;i++)(function(el){el.onclick=function(){var k=+el.getAttribute('data-h');eslot=(eslot==k?-1:k);epick=null;draw();};})(hs[i]);
+  var ps=b.querySelectorAll('[data-p]');for(i=0;i<ps.length;i++)(function(el){el.onclick=function(){var a=el.getAttribute('data-p'),id=emode=="gem"?(a=="-1"?-1:a):+a;
+    if(epick===id){emode=="gem"?doGem(c):doEquip(c);return;}epick=id;draw();};})(ps[i]);
+  var ok=document.getElementById('okb');if(ok)ok.onclick=function(){emode=="gem"?doGem(c):doEquip(c);};
+  var mb=document.getElementById('mbtn');if(mb)mb.onclick=function(){emode=emode=="equip"?"gem":"equip";eslot=-1;epick=null;draw();};
+}
+
+// ===== 道具画面 =====
+// 分類は6つ: 装備品・消耗品・素材・図面・ジェム・大事なもの (名前や数字は仮)
+var BCAT=["装備品","消耗品","素材","図面","ジェム","大事なもの"],btab=0,bsel=null;
+var CONS=[
+ {g:"能力が上がる実（メニューで使う）",n:"筋力の実",c:2,ic:"#e07a5a",d:"食べると 筋力が ずっと 1 上がる。",st:0,v:1,w:"宝箱・ボス・寄り道の奥・博物館のごほうび"},
+ {g:"能力が上がる実（メニューで使う）",n:"体力の実",c:1,ic:"#d8a050",d:"食べると 体力が ずっと 1 上がる。",st:1,v:1,w:"宝箱・ボス・寄り道の奥・博物館のごほうび"},
+ {g:"能力が上がる実（メニューで使う）",n:"魔力の実",c:1,ic:"#9a6cff",d:"食べると 魔力が ずっと 1 上がる。",st:2,v:1,w:"宝箱・ボス・寄り道の奥・博物館のごほうび"},
+ {g:"能力が上がる実（メニューで使う）",n:"知力の実",c:1,ic:"#5aa9ff",d:"食べると 知力が ずっと 1 上がる。",st:3,v:1,w:"宝箱・ボス・寄り道の奥・博物館のごほうび"},
+ {g:"能力が上がる実（メニューで使う）",n:"命の実",c:1,ic:"#6fd08c",d:"食べると 最大HPが ずっと 5 上がる。",st:"hp",v:5,w:"宝箱・ボス・寄り道の奥・博物館のごほうび"},
+ {g:"能力が上がる実（メニューで使う）",n:"泉の実",c:1,ic:"#7fc8ff",d:"食べると 最大MPが ずっと 3 上がる。",st:"mp",v:3,w:"宝箱・ボス・寄り道の奥・博物館のごほうび"},
+ {g:"戦闘中に使う",n:"回復薬",c:8,ic:"#6fd08c",d:"仲間1人の HPを 120 回復する。",u:"hp",v:120,w:"地方1〜2のお店で買える"},
+ {g:"戦闘中に使う",n:"上回復薬",c:4,ic:"#6fd08c",d:"仲間1人の HPを 300 回復する。",u:"hp",v:300,w:"地方3〜4のお店で買える"},
+ {g:"戦闘中に使う",n:"特上回復薬",c:2,ic:"#6fd08c",d:"仲間1人の HPを 700 回復する。",u:"hp",v:700,w:"地方5〜6のお店で買える"},
+ {g:"戦闘中に使う",n:"MP回復薬（名前は仮）",c:5,ic:"#5aa9ff",d:"仲間1人の MPを 40 回復する。",u:"mp",v:40,w:"地方1〜2のお店で買える"},
+ {g:"戦闘中に使う",n:"上MP回復薬（名前は仮）",c:3,ic:"#5aa9ff",d:"仲間1人の MPを 100 回復する。",u:"mp",v:100,w:"地方3〜4のお店で買える"},
+ {g:"戦闘中に使う",n:"特上MP回復薬（名前は仮）",c:1,ic:"#5aa9ff",d:"仲間1人の MPを 220 回復する。",u:"mp",v:220,w:"地方5〜6のお店で買える"},
+ {g:"戦闘中に使う",n:"全回復薬（名前は仮）",c:1,ic:"#ffe27a",d:"仲間1人の HPを 全部 回復する。",u:"hp",v:9999,w:"お店では売っていない（宝箱・ドロップだけ）"},
+ {g:"戦闘中に使う",n:"復活薬（名前は仮）",c:1,ic:"#ffb0d0",d:"たおれた仲間を 生き返らせる。",u:"rev",w:"お店では売っていない（宝箱・ドロップだけ）"}];
+var MATS=[
+ {g:"錬成の間で使う",n:"輝石のかけら",c:23,ic:"#d9dde8",d:"輝石の もとになる かけら。効果は 作るときに 選ぶ。",w:"ダンジョンで拾う",use:"錬成の間で 輝石を作る・輝石を1段上げる"},
+ {g:"錬成の間で使う",n:"魔宝石のかけら",c:15,ic:"#c07aff",d:"錬成すると 魔宝石になる かけら。属性は 作るときに 選ぶ。",w:"ダンジョンの敵が落とす",use:"錬成の間で 魔宝石（初級〜上級）を作る。魔宝石と合わせて 2属性の魔宝石"},
+ {g:"錬成の間で使う",n:"ルーンのかけら",c:9,ic:"#7ad8c8",d:"錬成すると ルーンになる かけら。種類は 作るときに 選ぶ。",w:"ダンジョンの敵が落とす",use:"錬成の間で ルーンを作る・1段上げる（属性も 状態異常も）"},
+ {g:"鍛冶屋で使う",n:"鉱石",c:14,ic:"#9aa3b8",d:"いろいろな金属が まじった石。",w:"古の書庫でもらえる",use:"鍛冶屋で 武器に穴をあける（案）",kari:1},
+ {g:"鍛冶屋で使う",n:"銅",c:6,ic:"#c87a4a",d:"やわらかく 加工しやすい金属。",w:"地方1のダンジョン",use:"鍛冶屋で 銅の武器を作る"},
+ {g:"鍛冶屋で使う",n:"鉄",c:5,ic:"#8a929e",d:"かたくて じょうぶな金属。",w:"地方2のダンジョン",use:"鍛冶屋で 鉄の武器を作る"},
+ {g:"鍛冶屋で使う",n:"鋼",c:4,ic:"#b8c0cc",d:"鉄を きたえた 強い金属。",w:"地方3のダンジョン",use:"鍛冶屋で 鋼の武器を作る"},
+ {g:"鍛冶屋で使う",n:"ミスリル",c:3,ic:"#a8e0ff",d:"軽くて 魔力を通す 銀色の金属。",w:"地方4のダンジョン",use:"鍛冶屋で ミスリルの武器を作る"},
+ {g:"鍛冶屋で使う",n:"アダマンタイト",c:2,ic:"#6a5a8a",d:"とても かたい 黒い金属。",w:"地方5のダンジョン",use:"鍛冶屋で アダマンタイトの武器を作る"},
+ {g:"鍛冶屋で使う",n:"オリハルコン",c:1,ic:"#f2c14e",d:"伝説に 語られる 金色の金属。",w:"地方6のダンジョン",use:"鍛冶屋で オリハルコンの武器を作る"},
+ {g:"ボスの素材",n:"ラグスバウザの紋章（名前は仮）",c:1,ic:"#d89a3d",d:"幹部 ラグスバウザを たおすと 手に入る。",w:"ラグスバウザ（幹部1）",use:"鍛冶屋で 限定の武器・派生武器を作る（くわしくは未定）",kari:1},
+ {g:"ボスの素材",n:"アメデウスの紋章（名前は仮）",c:1,ic:"#3d9bff",d:"幹部 アメデウスを たおすと 手に入る。",w:"アメデウス（幹部2）",use:"鍛冶屋で 限定の武器・派生武器を作る（くわしくは未定）",kari:1},
+ {g:"ボスの素材",n:"アークネウルの紋章（名前は仮）",c:1,ic:"#4fd472",d:"幹部 アークネウルを たおすと 手に入る。",w:"アークネウル（幹部3）",use:"鍛冶屋で 限定の武器・派生武器を作る（くわしくは未定）",kari:1},
+ {g:"ボスの素材",n:"ドラグニウスの紋章（名前は仮）",c:1,ic:"#ff6a3d",d:"幹部 ドラグニウスを たおすと 手に入る。",w:"ドラグニウス（幹部4）",use:"鍛冶屋で 限定の武器・派生武器を作る（くわしくは未定）",kari:1},
+ {g:"ボスの素材",n:"プリストルダの紋章（名前は仮）",c:1,ic:"#ffe066",d:"幹部 プリストルダを たおすと 手に入る。",w:"プリストルダ（幹部5）",use:"鍛冶屋で 限定の武器・派生武器を作る（くわしくは未定）",kari:1},
+ {g:"ボスの素材",n:"メガディアスの紋章（名前は仮）",c:1,ic:"#9a5cd8",d:"幹部 メガディアスを たおすと 手に入る。",w:"メガディアス（幹部6）",use:"鍛冶屋で 限定の武器・派生武器を作る（くわしくは未定）",kari:1}];
+var PLANS=[
+ {g:"鍛冶の書（その金属の武器 8種類）",n:"銅の鍛冶の書",ic:"#c87a4a",d:"銅の 剣・大剣・小剣・槍・斧・弓・拳・杖の 作り方が 書かれた本。",w:"地方1の中ごろ（鍛冶屋が開いたとき）",use:"鍛冶屋で 銅の武器 8種類が 作れるようになる"},
+ {g:"鍛冶の書（その金属の武器 8種類）",n:"鉄の鍛冶の書",ic:"#8a929e",d:"鉄の 剣・大剣・小剣・槍・斧・弓・拳・杖の 作り方が 書かれた本。",w:"地方1クリア（幹部をたおして帰ったとき）",use:"鍛冶屋で 鉄の武器 8種類が 作れるようになる"},
+ {g:"鍛冶の書（その金属の武器 8種類）",n:"鋼の鍛冶の書",ic:"#b8c0cc",d:"鋼の 剣・大剣・小剣・槍・斧・弓・拳・杖の 作り方が 書かれた本。",w:"地方2クリア",use:"鍛冶屋で 鋼の武器 8種類が 作れるようになる"},
+ {g:"鍛冶の書（その金属の武器 8種類）",n:"ミスリルの鍛冶の書",ic:"#a8e0ff",d:"ミスリルの 剣・大剣・小剣・槍・斧・弓・拳・杖の 作り方が 書かれた本。",w:"地方3クリア",use:"鍛冶屋で ミスリルの武器 8種類が 作れるようになる"},
+ {g:"鍛冶の書（その金属の武器 8種類）",n:"アダマンタイトの鍛冶の書",ic:"#6a5a8a",d:"アダマンタイトの 剣・大剣・小剣・槍・斧・弓・拳・杖の 作り方が 書かれた本。",w:"地方4クリア",use:"鍛冶屋で アダマンタイトの武器 8種類が 作れるようになる"},
+ {g:"鍛冶の書（その金属の武器 8種類）",n:"オリハルコンの鍛冶の書",ic:"#f2c14e",d:"オリハルコンの 剣・大剣・小剣・槍・斧・弓・拳・杖の 作り方が 書かれた本。",w:"地方5クリア",use:"鍛冶屋で オリハルコンの武器 8種類が 作れるようになる"},
+ {g:"派生武器の図面（1本ずつ）",n:"炎の杖の図面",ic:"#ff6a3d",d:"火の魔宝石が はじめから入っていて 外せない杖。",w:"宝箱・幹部（案）",use:"鍛冶屋で 炎の杖が 作れるようになる",kari:1},
+ {g:"派生武器の図面（1本ずつ）",n:"ポイズンダガーの図面",ic:"#a0d040",d:"毒のルーンが はじめから入っていて 外せない小剣。",w:"宝箱・幹部（案）",use:"鍛冶屋で ポイズンダガーが 作れるようになる",kari:1},
+ {g:"派生武器の図面（1本ずつ）",n:"ドワーフアックスの図面",ic:"#9aa3b8",d:"あなが 1つ多いが 攻撃が 少し低い斧。",w:"宝箱・幹部（案）",use:"鍛冶屋で ドワーフアックスが 作れるようになる",kari:1}];
+var KEYS=[
+ {n:"世界地図",ic:"#e8d8a0",d:"霧が晴れると 描かれていく地図。",use:"出発するときに 地図で 行き先を選ぶ"},
+ {n:"神殿のしるし",ic:"#f2c14e",d:"霧の神殿で もらった 光のしるし。",use:"地図の上から いつでも 霧の神殿へ 行ける"},
+ {n:"町長への手紙",ic:"#d0c0a0",d:"エルム村の村長から ボルダの町長あての 手紙。",use:"鉱山の町ボルダで 話を聞くと わたせる",kari:1}];
+var KN={w:"武器",c:"防具",a:"アクセ"};
+function icon(col,txt){return '<span class="ic" style="background:radial-gradient(circle at 35% 30%,'+shade(col,.6)+' 0%,'+col+' 50%,'+shade(col,-.45)+' 100%)">'+(txt||'')+'</span>';}
+function bagList(){ // 今の分類の [見出し, 行のhtml, キー] の一覧
+  var L=[];
+  if(btab==0){[["w","武器"],["c","防具"],["a","アクセ"]].forEach(function(gk2){
+      INV.forEach(function(it,id){var b=BASE[it.b];if(b.k!=gk2[0])return;var o=owner(id);
+        L.push([gk2[1],'<span class="ty" style="font-size:11px;color:var(--sub);border:1px solid var(--line2);border-radius:4px;padding:0 4px;flex:none">'+(b.t||KN[b.k])+'</span><span class="n">'+b.n+'</span>'+(o?'<span class="ow">'+CH[o[0]].name+'</span>':'')+gemHtml(id),'e'+id]);});});}
+  if(btab==1)CONS.forEach(function(x,i){if(x.c>0)L.push([x.g,icon(x.ic)+'<span class="n">'+x.n+'</span><span class="c">×'+x.c+'</span>','c'+i]);});
+  if(btab==2)MATS.forEach(function(x,i){L.push([x.g,icon(x.ic)+'<span class="n">'+x.n+'</span><span class="c">×'+x.c+'</span>','m'+i]);});
+  if(btab==3)PLANS.forEach(function(x,i){L.push([x.g,icon(x.ic,'≡')+'<span class="n">'+x.n+'</span>','p'+i]);});
+  if(btab==4)GORDER.forEach(function(g){if(!BAG[g])return;var G=GEM[g];
+    L.push([G.c=="p"?"輝石（ふつうのあな）":G.c=="e"?"ルーン（武器のふつうのあな・1つまで）":"魔宝石（魔法のあな）",gemDiv(g)+'<span class="n">'+G.n+'</span><span class="c">×'+BAG[g]+'</span>','g'+g]);});
+  if(btab==5)KEYS.forEach(function(x,i){L.push(["",icon(x.ic,'★')+'<span class="n">'+x.n+'</span>','k'+i]);});
+  return L;}
+function bagDetail(key){
+  if(!key)return '<div class="empty-hint">左の一覧から<br>道具を選んでください</div>';
+  var t=key[0],a=key.slice(1),h='<div class="bd" style="display:flex;flex-direction:column;flex:1;min-height:0">';
+  function kari(x){return x.kari?'<span class="kari">仮</span>':'';}
+  if(t=="e"){var id=+a,b=B(id),o=owner(id),gs=INV[id].g.filter(function(g){return g;});
+    h+='<h2>'+b.n+'</h2><div class="kd">'+KN[b.k]+(b.t?'・'+b.t:'')+'</div><div class="tx">'+(statTxt(b)||'（数字の効果なし）')+'</div>';
+    h+='<div class="use">あな '+(b.sl.length?gemHtml(id).replace('class="gems"','class="gems" style="display:inline-flex;vertical-align:middle;width:auto"'):'なし')+'</div>';
+    if(gs.length)h+='<div class="use">入っているジェム: <b>'+gs.map(function(g){return GEM[g].n;}).join('、')+'</b></div>';
+    h+='<div class="use">'+(o?CH[o[0]].name+'が 装備中。ジェムは 装備画面の「◆ ジェム」で 入れかえる':'だれも装備していない')+'</div>';
+    h+='<div class="bacts"><div class="bb'+(o||!gs.length?' dis':'')+'" id="bx">全部はずす</div><div class="bb'+(o||!b.sl.length?' dis':'')+'" id="bg">付けかえ</div></div>';}
+  if(t=="c"){var x=CONS[+a];h+='<h2>'+x.n+'</h2><div class="kd">消耗品・'+x.c+'こ</div><div class="tx">'+x.d+'</div><div class="use">手に入る所: <b>'+x.w+'</b></div>';
+    if(x.st!==undefined)h+='<div class="use" style="color:#cfe0ff">◀ 左の光っている仲間を タップして 使う</div>';
+    else h+='<div class="use">戦闘中に バトルメニューから 使う（出発すると 全回復するので メニューでは 使わない）</div>';}
+  if(t=="m"){var x=MATS[+a];h+='<h2>'+x.n+kari(x)+'</h2><div class="kd">素材・'+x.c+'こ</div><div class="tx">'+x.d+'</div><div class="use">使い道: <b>'+x.use+'</b></div><div class="use">手に入る所: <b>'+x.w+'</b></div>';}
+  if(t=="p"){var x=PLANS[+a];h+='<h2>'+x.n+kari(x)+'</h2><div class="kd">図面</div><div class="tx">'+x.d+'</div><div class="use">使い道: <b>'+x.use+'</b></div><div class="use">手に入る所: <b>'+x.w+'</b></div><div class="use">段ごとの物は「鍛冶の書」、派生武器は1本ずつの「図面」</div>';}
+  if(t=="g"){var G=GEM[a];h+='<h2>'+G.n+'</h2><div class="kd">'+(G.c=="p"?"輝石":G.c=="e"?"ルーン":"魔宝石")+'・'+BAG[a]+'こ</div><div class="tx">'+G.d+'</div>';
+    if(G.t)h+='<div class="sci">'+G.t+'</div>';
+    h+='<div class="use">入れられる所: <b>'+(G.c=="p"?"武器・防具・アクセの ふつうのあな":G.c=="e"?"武器の ふつうのあな（1つの武器に1つまで）":"武器の 魔法のあな")+'</b></div>';
+    h+='<div class="use">'+(G.c=="m"?"術が使えるのは 熟練度が届いてから":G.c=="e"?"錬成の間で ルーンのかけらを使って 1段上げられる":"錬成の間で 輝石のかけらを使って 1段上げられる")+'</div>';}
+  if(t=="k"){var x=KEYS[+a];h+='<h2>'+x.n+kari(x)+'</h2><div class="kd">大事なもの（売ったり 捨てたり できない）</div><div class="tx">'+x.d+'</div><div class="use">'+x.use+'</div>';}
+  return h+'</div>';}
+function bagPage(){
+  var h='<div class="btabs">';
+  BCAT.forEach(function(n,i){var cnt=i==0?INV.length:i==1?CONS.filter(function(x){return x.c>0;}).length:i==2?MATS.length:i==3?PLANS.length:i==4?GORDER.filter(function(g){return BAG[g];}).length:KEYS.length;
+    h+='<div class="btab'+(i==btab?' on':'')+'" data-t="'+i+'">'+n+'<small>'+cnt+'種類</small></div>';});
+  h+='</div><div class="cols">';
+  var L=bagList(),lh='',last=null;
+  if(!L.length)lh='<div class="empty-hint">まだ 何もない</div>';
+  L.forEach(function(r){if(r[0]&&r[0]!==last){lh+='<div class="bh">'+r[0]+'</div>';last=r[0];}lh+='<div class="bi'+(bsel===r[2]?' on':'')+'" data-k="'+r[2]+'">'+r[1]+'</div>';});
+  if(bsel&&!L.some(function(r){return r[2]===bsel;}))bsel=null;
+  h+=box("flex:1.25;min-width:0","<h3>"+BCAT[btab]+"</h3><div class=\"scroll\">"+lh+"</div>","flexbox");
+  h+=box("flex:1;min-width:0",bagDetail(bsel),"flexbox");
+  return h+'</div>';}
+function bindBag(b){
+  var ts=b.querySelectorAll('[data-t]');for(var i=0;i<ts.length;i++)(function(el){el.onclick=function(){btab=+el.getAttribute('data-t');bsel=null;draw();};})(ts[i]);
+  var ks=b.querySelectorAll('[data-k]');for(i=0;i<ks.length;i++)(function(el){el.onclick=function(){bsel=el.getAttribute('data-k');draw();};})(ks[i]);
+  var bx=document.getElementById('bx');if(bx)bx.onclick=function(){var id=+bsel.slice(1),n=0;INV[id].g=INV[id].g.map(function(g){if(g){BAG[g]++;n++;}return "";});toast('ジェム '+n+'こを はずした（道具の「ジェム」へ）');draw();};
+  var bg=document.getElementById('bg');if(bg)bg.onclick=function(){toast('付けかえの画面は これから作ります');};
+}
+function statName(x){return x.st=="hp"?"HP":x.st=="mp"?"MP":["筋力","体力","魔力","知力"][x.st];}
+function statVal(c,x){return x.st=="hp"?c.hp[1]:x.st=="mp"?c.mp[1]:c.base[x.st];}
+function useFruit(i,k){var x=CONS[i],c=CH[k],b0=statVal(c,x);
+  if(x.st=="hp"){c.hp[1]+=x.v;c.hp[0]+=x.v;}else if(x.st=="mp"){c.mp[1]+=x.v;c.mp[0]+=x.v;}else c.base[x.st]+=x.v;
+  x.c--;if(x.c<=0)bsel=null;toast(c.name+'は '+x.n+'を 食べた！ '+statName(x)+' '+b0+' → '+statVal(c,x));draw();}
+function useCons(i){var x=CONS[i],d=document.getElementById('dlg');
+  if(x.u=="st"){toast('毒の仲間は いません');return;}
+  if(x.u=="rev"){toast('たおれた仲間は いません');return;}
+  var h='<div class="dlg"><div class="w"><p>'+x.n+'を だれに使う？</p><div class="who">';
+  CH.forEach(function(c,k){var v2=x.u=="hp"?c.hp:c.mp,full=v2[0]>=v2[1];
+    h+='<div data-w="'+k+'" class="'+(full?'full':'')+'">'+c.name+'<small>'+(x.u=="hp"?'HP':'MP')+' '+v2[0]+' / '+v2[1]+(full?'<br>満タン':'')+'</small></div>';});
+  d.innerHTML=h+'</div><div class="bt"><div id="dn">やめる</div></div></div></div>';
+  document.getElementById('dn').onclick=function(){d.innerHTML='';};
+  var ws=d.querySelectorAll('[data-w]');for(var k=0;k<ws.length;k++)(function(el){el.onclick=function(){var c=CH[+el.getAttribute('data-w')],v2=x.u=="hp"?c.hp:c.mp,before=v2[0];
+    v2[0]=Math.min(v2[1],v2[0]+x.v);x.c--;d.innerHTML='';if(x.c<=0)bsel=null;toast(c.name+'の '+(x.u=="hp"?'HP':'MP')+'が '+(v2[0]-before)+' 回復した');draw();};})(ws[k]);}
+fit();draw();showMenu();
+</script>
+</body></html>

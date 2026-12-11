@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brain Dungeon2 つなげた試作：霧の神殿</title>
+<style>
+:root{--bg:#1a1d27;--panel2:#1f2333;--line:#2c3142;--line2:#3a4160;--ink:#ece7da;--sub:#a3a8bd;--gold:#f2c14e;--blue:#9fd3ff}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#area{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
+#st{position:relative;width:820px;height:400px;background:#12141c;flex:none;overflow:hidden}
+#pic{position:absolute;left:0;top:0;width:600px;height:400px;image-rendering:pixelated}
+.tname{position:absolute;left:12px;top:10px;background:rgba(18,20,28,.8);border:2px solid var(--line2);border-radius:10px;padding:6px 14px}
+.tname b{font-size:18px;display:block}.tname span{font-size:12px;color:var(--sub)}
+.orbs{position:absolute;left:12px;bottom:10px;background:rgba(18,20,28,.8);border:2px solid var(--line2);border-radius:10px;padding:6px 12px;font-size:14px}
+.list{position:absolute;right:0;top:0;width:220px;height:400px;background:#181b26;border-left:2px solid var(--line);padding:10px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px}
+.lh{font-size:12px;color:var(--sub);padding:0 4px}
+.it{display:flex;align-items:center;gap:10px;padding:9px 12px;border:2px solid var(--line2);border-radius:10px;background:var(--panel2);font-size:17px;cursor:pointer}
+.it:active{border-color:var(--gold);background:#2b2a22}
+.it i{font-style:normal;width:22px;text-align:center}
+.it.off{opacity:.45}
+.sp{flex:1}
+.go{border-color:var(--gold);background:#3a3220;color:var(--gold);font-weight:bold;justify-content:center}
+.ov{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(10,11,16,.86);display:none;z-index:5}
+.ov.on{display:block}
+.box{position:absolute;left:40px;top:24px;width:740px;height:352px;background:#161924;border:2px solid var(--line2);border-radius:12px;box-sizing:border-box;padding:16px 20px}
+.box h2{margin:0 0 6px;font-size:19px;color:var(--blue)}
+.subj{font-size:13px;color:var(--sub)}
+.q{font-size:22px;margin:14px 0 18px;line-height:1.5}
+.ch{display:inline-block;min-width:120px;text-align:center;margin:0 10px 10px 0;padding:12px 16px;border-radius:10px;border:2px solid var(--line2);background:var(--panel2);font-size:20px;cursor:pointer}
+.ch:active{border-color:var(--gold)}
+.ch.ok{border-color:#7ee08a;background:#1f3a26}.ch.ng{border-color:#ff7b7b;background:#3a1f22}
+.res{font-size:16px;line-height:1.8}
+.btn{display:inline-block;margin-top:10px;margin-right:8px;padding:9px 16px;border-radius:8px;border:2px solid var(--gold);background:#3a3220;color:var(--gold);font-size:16px;font-weight:bold;cursor:pointer}
+.btn.gray{border-color:var(--line2);background:#262a38;color:var(--sub)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+.note{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#161924;border:2px solid var(--gold);border-radius:12px;padding:16px 22px;font-size:17px;display:none;z-index:9;text-align:center}
+</style></head><body>
+<div id="area"><div id="st">
+  <canvas id="pic" width="300" height="200"></canvas>
+  <div class="tname"><b>霧の神殿</b><span>フォレストヴェール</span></div>
+  <div class="orbs" id="orbs"></div>
+  <div class="list" id="list">
+    <div class="lh">霧の神殿</div>
+    <div class="it" onclick="openAltar()"><i>✨</i>光の祭壇</div>
+    <div class="it" onclick="msg('古の書庫','授業のプリントの問題で素材がもらえる所（前作の書庫の棚を使う予定）')"><i>📚</i>古の書庫</div>
+    <div class="it" onclick="BD.go('arena.html')"><i>⚔️</i>闘技場</div>
+    <div class="it" onclick="msg('生まれ変わりの泉','種族・見た目を変える所')"><i>⛲</i>生まれ変わりの泉</div>
+    <div class="it off" onclick="msg('錬成の間','輝石・魔宝石・ルーンを作る所（ストーリーで開く）')"><i>⚗️</i>錬成の間</div>
+    <div class="sp"></div>
+    <div class="it" onclick="BD.go('town.html?back=1')"><i>🏠</i>エルム村へ</div>
+    <div class="it go" onclick="BD.go('town.html?map=1')">地図へ（出発）▶</div>
+  </div>
+
+  <div class="ov" id="ovAltar"><div class="box" id="altar"></div></div>
+  <div class="note" id="note"></div>
+</div></div>
+<script src="flow.js?v=1"></script>
+<script>
+var S = BD.load();
+function $(id) { return document.getElementById(id); }
+function fit() { var k = Math.min(window.innerWidth / 820, window.innerHeight / 400); $('st').style.transform = 'scale(' + k + ')'; }
+window.addEventListener('resize', fit); fit();
+
+function msg(t, sub) {
+  var n = $('note'); n.innerHTML = t + '<br><span style="font-size:13px;color:#a3a8bd">' + (sub ? sub + '<br>' : '') + '（試作なので中身はまだありません）</span>';
+  n.style.display = 'block'; setTimeout(function () { n.style.display = 'none'; }, 2000);
+}
+function showOrbs() {
+  var cnt = { gold: 0, silver: 0, bronze: 0 }, h = '🔮 オーブ ';
+  S.orbs.forEach(function (o) { cnt[o]++; });
+  if (!S.orbs.length) h += '<span style="color:#a3a8bd">なし</span>';
+  ['gold', 'silver', 'bronze'].forEach(function (k) { if (cnt[k]) h += '<span class="dot" style="background:' + BD.ORB[k].col + '"></span>' + cnt[k] + '　'; });
+  $('orbs').innerHTML = h;
+}
+showOrbs();
+
+/* 神殿の絵（仮。本番は1枚絵） */
+(function () {
+  var c = $('pic').getContext('2d');
+  var g = c.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, '#b8c6d8'); g.addColorStop(1, '#e8eef2');
+  c.fillStyle = g; c.fillRect(0, 0, 300, 200);
+  c.fillStyle = '#8a96a8'; c.fillRect(0, 150, 300, 50);
+  c.fillStyle = '#c9ccd6'; c.fillRect(60, 140, 180, 12); c.fillRect(70, 132, 160, 8);
+  c.fillStyle = '#d8dbe4'; c.beginPath(); c.moveTo(55, 62); c.lineTo(150, 30); c.lineTo(245, 62); c.fill();
+  c.fillStyle = '#b8bcc8'; c.fillRect(55, 62, 190, 8);
+  for (var i = 0; i < 5; i++) { c.fillStyle = '#e4e6ee'; c.fillRect(70 + i * 38, 70, 12, 62); c.fillStyle = '#a8acb8'; c.fillRect(79 + i * 38, 70, 3, 62); }
+  c.fillStyle = '#ffe9a0'; c.fillRect(144, 108, 12, 24); c.fillStyle = '#fff8d8'; c.fillRect(147, 102, 6, 6);
+  c.fillStyle = 'rgba(255,255,255,.45)';
+  for (i = 0; i < 9; i++) { c.fillRect((i * 53) % 300, 120 + (i * 17) % 60, 70, 8); c.fillRect((i * 53 + 20) % 300, 116 + (i * 17) % 60, 40, 5); }
+})();
+
+/* 光の祭壇：4教科1問ずつ（仮の問題）→ 正解の数でオーブの色 */
+var QS = [
+  { s: '算数', q: '36 ÷ 4 = ？', c: ['8', '9', '7'], a: 1 },
+  { s: '国語', q: '「明るい」の反対の言葉は？', c: ['暗い', '黒い', '低い'], a: 0 },
+  { s: '理科', q: '水がこおりはじめる温度は？', c: ['0度', '10度', '100度'], a: 0 },
+  { s: '社会', q: '日本の首都は？', c: ['大阪', '東京', '京都'], a: 1 }
+];
+var KAGO = { '算数': '物理の加護（物攻・物防）', '国語': '魔法の加護（魔攻・魔防）', '理科': '報酬の加護（ゴールド・素材・宝箱）', '社会': '経験の加護（経験値・熟練度）' };
+var qi = 0, ok = [];
+function openAltar() { qi = 0; ok = []; $('ovAltar').className = 'ov on'; showQ(); }
+function showQ() {
+  var q = QS[qi], h = '<h2>✨ 光の祭壇　' + (qi + 1) + ' / ' + QS.length + '</h2><div class="subj">' + q.s + '（試作の仮の問題）</div><div class="q">' + q.q + '</div><div>';
+  q.c.forEach(function (t, i) { h += '<span class="ch" onclick="answer(' + i + ',this)">' + t + '</span>'; });
+  h += '</div><span class="btn gray" onclick="closeAltar()">やめる</span>';
+  $('altar').innerHTML = h;
+}
+var busy = false;
+function answer(i, el) {
+  if (busy) return; busy = true;
+  var q = QS[qi], good = i === q.a; ok.push(good);
+  el.className = 'ch ' + (good ? 'ok' : 'ng');
+  if (!good) $('altar').getElementsByClassName('ch')[q.a].className = 'ch ok';
+  setTimeout(function () { busy = false; qi++; if (qi < QS.length) showQ(); else result(); }, 700);
+}
+function result() {
+  var n = 0; ok.forEach(function (v) { if (v) n++; });
+  var k = n === 4 ? 'gold' : n === 3 ? 'silver' : 'bronze', o = BD.ORB[k];
+  S.orbs.push(k); BD.save(S); showOrbs();
+  var h = '<h2>✨ 光の祭壇　けっか</h2><div class="res"><span class="dot" style="background:' + o.col + ';width:20px;height:20px"></span><b style="color:' + o.col + ';font-size:20px">' + o.name + '</b> をもらった！（' + n + ' / 4 正解・探索 ' + (5 + o.add) + '分）<br>';
+  QS.forEach(function (q, i) { h += q.s + '：' + (ok[i] ? '○ ' + KAGO[q.s] : '<span style="color:#a3a8bd">× 加護なし</span>') + '<br>'; });
+  h += '<span style="font-size:13px;color:#a3a8bd">加護の数字はまだ決まっていないので、試作では効き目なし。</span></div>';
+  h += '<span class="btn" onclick="BD.go(\'town.html?map=1\')">地図へ（出発）▶</span><span class="btn gray" onclick="closeAltar()">神殿にのこる</span>';
+  $('altar').innerHTML = h;
+}
+function closeAltar() { $('ovAltar').className = 'ov'; }
+</script>
+</body></html>
