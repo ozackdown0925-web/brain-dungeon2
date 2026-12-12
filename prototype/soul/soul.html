@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>魂の脈流の試作</title>
-<meta name="claude:search" content="ゲームの育成画面の試作。紺色の石に刻まれた魔法陣の円を、ポイントを使って1つずつ開いていく盤。開いたマスは金に光り、となりのマスだけが青く開けられるようになる。スフィア盤やスキルツリーのような画面。">
+<meta name="claude:search" content="ゲームの育成画面の試作。紺色の石に刻まれた魔法陣の円を、ポイントを使って1つずつ開いていく盤。開いたマスは金に光り、となりのマスだけが青く開けられるようになる。背景は丸の絵と線の絵を切りかえられる。スフィア盤やスキルツリーのような画面。">
 <style>
   html, body { margin: 0; height: 100%; background: #07090d; color: #e8e2d0; overflow: hidden;
     font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
     -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  #stage { position: absolute; left: 0; top: 0; background: url(bg.jpg) center / 100% 100% no-repeat; }
+  #stage { position: absolute; left: 0; top: 0; background: url(bg2.jpg) center / 100% 100% no-repeat; }
   #lines { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
   .node { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); cursor: pointer;
     display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
@@ -24,6 +24,11 @@
   .node.open { background: radial-gradient(circle, rgba(255, 214, 120, 0.45) 0%, rgba(255, 190, 80, 0.18) 60%, rgba(255, 190, 80, 0.05) 100%);
     border: calc(var(--u) * 2) solid rgba(255, 210, 120, 0.95); color: #fff3cf;
     box-shadow: 0 0 calc(var(--u) * 18) rgba(255, 200, 90, 0.6), inset 0 0 calc(var(--u) * 10) rgba(255, 220, 140, 0.5); }
+  .node.drawn.locked { background: radial-gradient(circle, #23252b 0%, #121317 75%); border: calc(var(--u) * 2) solid rgba(150, 125, 80, 0.7);
+    box-shadow: 0 0 0 calc(var(--u) * 3) rgba(10, 10, 12, 0.9), 0 0 0 calc(var(--u) * 4) rgba(150, 125, 80, 0.45); color: rgba(210, 195, 160, 0.55); }
+  .node.drawn.can { background: radial-gradient(circle, #1d3442 0%, #10161c 80%); }
+  .node.drawn.can.short { background: radial-gradient(circle, #1b252c 0%, #101317 80%); }
+  .node.drawn.open { background: radial-gradient(circle, rgba(255, 214, 120, 0.55) 0%, rgba(120, 85, 30, 0.55) 70%, #2a2216 100%); }
   .node.sel { outline: calc(var(--u) * 2) dashed #fff; outline-offset: calc(var(--u) * 4); }
   @keyframes pulse { 0%, 100% { box-shadow: 0 0 calc(var(--u) * 6) rgba(90, 200, 255, 0.35); } 50% { box-shadow: 0 0 calc(var(--u) * 20) rgba(90, 200, 255, 0.8); } }
   .flash { animation: flash 0.7s ease-out; }
@@ -61,7 +66,7 @@
     border: 1px solid rgba(220, 195, 130, 0.6); background: rgba(233, 217, 168, 0.12); color: #fff; }
   #panel button.go { background: rgba(80, 170, 220, 0.3); border-color: #7fd0ff; }
   #panel button[disabled] { opacity: 0.35; }
-  #msg { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); font-size: calc(var(--u) * 18); color: #fff3cf;
+  #msg { position: absolute; left: 50%; top: 4.5%; transform: translateX(-50%); font-size: calc(var(--u) * 18); color: #fff3cf;
     text-shadow: 0 0 calc(var(--u) * 8) #c90; pointer-events: none; opacity: 0; transition: opacity 0.3s; white-space: nowrap; }
 </style>
 </head>
@@ -72,93 +77,113 @@
   <div id="top" class="bar"><span class="title">魂の脈流</span><span id="race"></span><span id="pct"></span></div>
   <div id="sp" class="bar">SP<b id="spv">0</b></div>
   <div id="chars" class="bar"></div>
-  <div id="tools" class="bar"><button id="addsp">SP+10（試し）</button><button id="reset">はじめから</button></div>
+  <div id="tools" class="bar"><button id="bgbtn">背景</button><button id="addsp">SP+10（試し）</button><button id="reset">はじめから</button></div>
   <a id="back" class="bar" href="../../index.html">もどる</a>
   <div id="panel"><div class="kind"></div><div class="name"></div><div class="desc"></div><div class="cost"></div><div class="why"></div>
     <div class="btns"><button class="go">開く</button><button class="close">とじる</button></div></div>
   <div id="msg"></div>
 </div>
 <script>
-// 魂の脈流の試作（12-12）。背景の絵の丸をマスにした。数・中身はすべて仮
+// 魂の脈流の試作（12-12）。数・中身はすべて仮
 // 決まり: SPで自分で開く・開いたマスのとなりだけ開ける・どこから開いてもよい・盤ぜんぶで80SP・SPはキャラに属する
-var W = 1024, H = 576;
-// 位置は背景の絵（1024x576）の丸の中心と半径
-var POS = {
-  C:  [512, 288, 62],
-  i1: [376, 157, 30], i2: [649, 157, 30], i3: [376, 422, 30], i4: [649, 422, 30],
-  T:  [512, 110, 52], L: [290, 288, 52], R: [735, 288, 52], B: [512, 468, 52],
-  o1: [300, 76, 30], o2: [720, 76, 30], o3: [300, 503, 30], o4: [720, 503, 30],
-  s1: [110, 288, 30], s2: [915, 288, 30],
-  TL: [140, 146, 58], TR: [882, 146, 58], BL: [140, 430, 58], BR: [882, 430, 58]
-};
-var EDGES = [["C","i1"],["C","i2"],["C","i3"],["C","i4"],
-  ["i1","T"],["i2","T"],["i1","L"],["i3","L"],["i2","R"],["i4","R"],["i3","B"],["i4","B"],
-  ["T","o1"],["T","o2"],["B","o3"],["B","o4"],["o1","TL"],["o2","TR"],["o3","BL"],["o4","BR"],
-  ["L","s1"],["s1","TL"],["s1","BL"],["R","s2"],["s2","TR"],["s2","BR"]];
+// 背景A＝丸の絵（絵の丸19こがマス。つなぎ方は全種族同じ）／背景B＝線の絵（マスをコードで描く。種族ごとに形とつなぎ方がちがう）
+var W = 1024, H = 576, CX = 512, CY = 288;
 var KIND = { common: ["共通のオーバードライブ", "✦"], drive: ["オーバードライブ", "✦"], trait: ["種族の特性", "◈"], passive: ["ドライブのパッシブ", "◎"], stat: ["能力アップ", "＋"] };
-// 種族ごとにちがうのはドライブ3つと特性2つ。ほかは同じ形（仮）
-var COMMON = {
-  C:  ["common", "魂の息吹", "自分のHPとMPを半分回復する。どの種族でも使える", 0],
-  i1: ["stat", "HP +5%", "最大HPが5%上がる", 1],
-  i2: ["stat", "物理攻撃 +3%", "物理攻撃が3%上がる", 1],
-  i3: ["stat", "物理防御 +3%", "物理防御が3%上がる", 1],
-  i4: ["stat", "MP +5%", "最大MPが5%上がる", 1],
-  R:  ["passive", "満ちる力", "ドライブゲージが満タンのあいだ、攻撃が5%上がる", 2],
-  B:  ["passive", "痛みを力に", "攻撃を受けたとき、ドライブゲージが少し多くたまる", 2],
-  o1: ["stat", "筋力 +2", "筋力が2上がる", 1],
-  o2: ["passive", "手ごたえ", "攻撃を当てたとき、ドライブゲージが少し多くたまる", 2],
-  o3: ["stat", "体力 +2", "体力が2上がる", 1],
-  o4: ["passive", "余韻", "オーバードライブを出したあと、数秒HPが少しずつ回復する", 2],
-  s1: ["passive", "土壇場", "HPが3割より少ないとき、ドライブゲージが多くたまる", 2],
-  s2: ["stat", "魔力 +2", "魔力が2上がる", 1],
-  BL: ["passive", "くずしの魂", "ボスやネームドをブレイクさせると、ドライブゲージがたくさんたまる", 2]
-};
+var COST = { common: 0, trait: 6, passive: 3, stat: 2 }, DRIVE_COST = [8, 12, 16];
+var COMMON_DRIVE = ["魂の息吹", "自分のHPとMPを半分回復する。どの種族でも使える"];
+var PASSIVES = [
+  ["満ちる力", "ドライブゲージが満タンのあいだ、攻撃が5%上がる"],
+  ["痛みを力に", "攻撃を受けたとき、ドライブゲージが少し多くたまる"],
+  ["手ごたえ", "攻撃を当てたとき、ドライブゲージが少し多くたまる"],
+  ["余韻", "オーバードライブを出したあと、数秒HPが少しずつ回復する"],
+  ["土壇場", "HPが3割より少ないとき、ドライブゲージが多くたまる"],
+  ["くずしの魂", "ボスやネームドをブレイクさせると、ドライブゲージがたくさんたまる"]];
+var STATS = [["HP +5%", "最大HPが5%上がる"], ["物理攻撃 +3%", "物理攻撃が3%上がる"], ["物理防御 +3%", "物理防御が3%上がる"],
+  ["MP +5%", "最大MPが5%上がる"], ["筋力 +2", "筋力が2上がる"], ["体力 +2", "体力が2上がる"], ["魔力 +2", "魔力が2上がる"]];
 var RACES = {
-  human: { name: "人間", nodes: {
-    T:  ["drive", "奥義・壱", "持っている武器の奥義が強くなる（1段目）", 10],
-    TL: ["drive", "奥義・弐", "持っている武器の奥義がさらに強くなる（2段目）", 15],
-    BR: ["drive", "奥義・参", "持っている武器の奥義が最大まで強くなる（3段目）", 20],
-    L:  ["trait", "器用", "武器の熟練度が少し上がりやすい", 8],
-    TR: ["trait", "不屈", "HPが0になる攻撃を、1回の冒険で1回だけ耐える", 8] } },
-  elf: { name: "エルフ", nodes: {
-    T:  ["drive", "精霊の光", "仲間全員のHPを大きく回復する", 10],
-    TL: ["drive", "精霊の守り", "数秒のあいだ、仲間全員の受けるダメージを減らす", 15],
-    BR: ["drive", "精霊の矢", "遠くの敵1体に光の大きなダメージ", 20],
-    L:  ["trait", "精霊の加護", "すべての属性のダメージを少し減らす", 8],
-    TR: ["trait", "澄んだ心", "最大MPが上がり、MPが自然に少しずつ回復する", 8] } },
-  beast: { name: "獣人", nodes: {
-    T:  ["drive", "野生の咆哮", "まわりの敵をすくませ、ブレイクゲージを大きくけずる", 10],
-    TL: ["drive", "群れの誇り", "数秒のあいだ、仲間全員の攻撃を上げる", 15],
-    BR: ["drive", "牙の連撃", "敵1体にすばやく何回も切りつける", 20],
-    L:  ["trait", "鋭い感覚", "罠と隠し部屋に気づきやすい", 8],
-    TR: ["trait", "タフな体", "最大HPが10%上がる", 8] } }
+  human: { name: "人間", drives: [["奥義・壱", "持っている武器の奥義が強くなる（1段目）"], ["奥義・弐", "持っている武器の奥義がさらに強くなる（2段目）"], ["奥義・参", "持っている武器の奥義が最大まで強くなる（3段目）"]],
+    traits: [["器用", "武器の熟練度が少し上がりやすい"], ["不屈", "HPが0になる攻撃を、1回の冒険で1回だけ耐える"]] },
+  elf: { name: "エルフ", drives: [["精霊の光", "仲間全員のHPを大きく回復する"], ["精霊の守り", "数秒のあいだ、仲間全員の受けるダメージを減らす"], ["精霊の矢", "遠くの敵1体に光の大きなダメージ"]],
+    traits: [["精霊の加護", "すべての属性のダメージを少し減らす"], ["澄んだ心", "最大MPが上がり、MPが自然に少しずつ回復する"]] },
+  beast: { name: "獣人", drives: [["野生の咆哮", "まわりの敵をすくませ、ブレイクゲージを大きくけずる"], ["群れの誇り", "数秒のあいだ、仲間全員の攻撃を上げる"], ["牙の連撃", "敵1体にすばやく何回も切りつける"]],
+    traits: [["鋭い感覚", "罠と隠し部屋に気づきやすい"], ["タフな体", "最大HPが10%上がる"]] }
 };
+// マスの名前: C=共通 D1〜3=ドライブ T1〜2=特性 p1〜6=パッシブ s1〜7=能力アップ（合計19こ・80SP）
+function nodeInfo(id) {
+  var r = RACES[ch().race], k = id.charAt(0), n = parseInt(id.slice(1), 10) - 1;
+  if (id === "C") { return ["common", COMMON_DRIVE[0], COMMON_DRIVE[1], 0]; }
+  if (k === "D") { return ["drive", r.drives[n][0], r.drives[n][1], DRIVE_COST[n]]; }
+  if (k === "T") { return ["trait", r.traits[n][0], r.traits[n][1], COST.trait]; }
+  if (k === "p") { return ["passive", PASSIVES[n][0], PASSIVES[n][1], COST.passive]; }
+  return ["stat", STATS[n][0], STATS[n][1], COST.stat];
+}
+// 背景A：絵の丸の中心と半径（1024x576）
+var LAYOUT_A = {
+  pos: { C: [512, 288, 62], s1: [376, 157, 30], s2: [649, 157, 30], s3: [376, 422, 30], s4: [649, 422, 30],
+    D1: [512, 110, 52], T1: [290, 288, 52], p1: [735, 288, 52], p2: [512, 468, 52],
+    s5: [300, 76, 30], p3: [720, 76, 30], s6: [300, 503, 30], p4: [720, 503, 30], p5: [110, 288, 30], s7: [915, 288, 30],
+    D2: [140, 146, 58], T2: [882, 146, 58], p6: [140, 430, 58], D3: [882, 430, 58] },
+  edges: [["C","s1"],["C","s2"],["C","s3"],["C","s4"],["s1","D1"],["s2","D1"],["s1","T1"],["s3","T1"],["s2","p1"],["s4","p1"],["s3","p2"],["s4","p2"],
+    ["D1","s5"],["D1","p3"],["p2","s6"],["p2","p4"],["s5","D2"],["p3","T2"],["s6","p6"],["p4","D3"],["T1","p5"],["p5","D2"],["p5","p6"],["p1","s7"],["s7","T2"],["s7","D3"]]
+};
+// 背景B：種族ごとの盤。[輪, 角度]（輪1=半径150・輪2=250・輪3=335、角度は右が0で時計回り。縦は0.76倍にちぢめて画面に収める）
+var RING = [0, 150, 250, 335];
+var BOARDS = {
+  human: { place: { s1: [1, 45], s2: [1, 135], s3: [1, 225], s4: [1, 315], p1: [1, 0], p2: [1, 180],
+      D1: [2, 270], T1: [2, 0], T2: [2, 180], p3: [2, 90], s5: [2, 315], s6: [2, 135],
+      D2: [3, 225], D3: [3, 45], p4: [3, 315], p5: [3, 135], p6: [3, 0], s7: [3, 180] },
+    edges: [["C","s1"],["C","s2"],["C","s3"],["C","s4"],["C","p1"],["C","p2"],["s3","D1"],["s4","D1"],["p1","T1"],["p2","T2"],["s4","s5"],["s2","s6"],["s1","p3"],["s2","p3"],
+      ["D1","D2"],["s5","p4"],["T1","p6"],["T2","s7"],["s6","p5"],["p3","D3"]] },
+  elf: { place: { T1: [1, 0], s1: [1, 270], s2: [1, 180], s3: [1, 90], p1: [1, 315], p2: [1, 135],
+      D1: [2, 0], p3: [2, 315], s4: [2, 225], s5: [2, 180], p4: [2, 90], s6: [2, 45],
+      D2: [3, 315], D3: [3, 180], T2: [3, 45], p5: [3, 225], p6: [3, 135], s7: [3, 0] },
+    edges: [["C","T1"],["C","s1"],["C","s2"],["C","s3"],["C","p1"],["C","p2"],["T1","D1"],["p1","p3"],["s1","s4"],["s2","s5"],["p2","s5"],["s3","p4"],["s3","s6"],
+      ["D1","s7"],["p3","D2"],["s4","p5"],["s5","D3"],["p4","p6"],["s6","T2"]] },
+  beast: { place: { s1: [1, 0], s2: [1, 270], s3: [1, 180], s4: [1, 90],
+      p1: [2, 0], p2: [2, 315], D1: [2, 270], p3: [2, 225], T1: [2, 180], s5: [2, 135], p4: [2, 90], s6: [2, 45],
+      D2: [3, 180], D3: [3, 0], T2: [3, 135], p5: [3, 225], p6: [3, 315], s7: [3, 45] },
+    edges: [["C","s1"],["C","s2"],["C","s3"],["C","s4"],["s1","p1"],["s2","D1"],["s2","p2"],["s2","p3"],["s3","T1"],["s4","p4"],["p4","s5"],["p4","s6"],
+      ["p1","D3"],["p2","p6"],["p3","p5"],["T1","D2"],["s5","T2"],["s6","s7"]] }
+};
+var SIZE_B = { common: 50, drive: 40, trait: 36, passive: 29, stat: 25 };
 var CHARS = [{ id: "allen", name: "アレン", race: "human" }, { id: "mira", name: "ミラ", race: "elf" }, { id: "sora", name: "ソラ", race: "beast" }];
-var TOTAL = 80, KEY = "bd2-soul";
+var TOTAL = 80, BGKEY = "bd2-soul-bg";
 
+var bg = "b";
+try { if (localStorage.getItem(BGKEY) === "a") { bg = "a"; } } catch (e) {}
 var state = load();
 var cur = 0, selId = null;
 var stage = document.getElementById("stage"), nodesEl = document.getElementById("nodes"), svg = document.getElementById("lines");
 var panel = document.getElementById("panel");
 
+function key() { return bg === "a" ? "bd2-soul-a" : "bd2-soul-b"; }
 function load() {
   var s = null;
-  try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  try { s = JSON.parse(localStorage.getItem(key())); } catch (e) {}
   if (!s || !s.chars) {
     s = { chars: {} };
     for (var i = 0; i < CHARS.length; i++) { s.chars[CHARS[i].id] = { sp: 24, open: { C: true } }; }
   }
   return s;
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function save() { try { localStorage.setItem(key(), JSON.stringify(state)); } catch (e) {} }
 function ch() { return CHARS[cur]; }
 function cs() { return state.chars[ch().id]; }
-function nodeData(id) { var r = RACES[ch().race].nodes; return r[id] || COMMON[id]; }
+// いまの盤の位置とつなぎ
+function layout() {
+  if (bg === "a") { return LAYOUT_A; }
+  var b = BOARDS[ch().race], pos = { C: [CX, CY, SIZE_B.common] };
+  for (var id in b.place) {
+    var rr = RING[b.place[id][0]], a = b.place[id][1] * Math.PI / 180;
+    pos[id] = [CX + Math.cos(a) * rr, CY + Math.sin(a) * rr * 0.76, SIZE_B[nodeInfo(id)[0]]];
+  }
+  return { pos: pos, edges: b.edges };
+}
+var L = null;
 function neighbors(id) {
-  var out = [];
-  for (var i = 0; i < EDGES.length; i++) {
-    if (EDGES[i][0] === id) { out.push(EDGES[i][1]); }
-    else if (EDGES[i][1] === id) { out.push(EDGES[i][0]); }
+  var out = [], e = L.edges;
+  for (var i = 0; i < e.length; i++) {
+    if (e[i][0] === id) { out.push(e[i][1]); } else if (e[i][1] === id) { out.push(e[i][0]); }
   }
   return out;
 }
@@ -170,11 +195,11 @@ function reachable(id) {
 }
 function spent() {
   var t = 0, o = cs().open;
-  for (var id in o) { if (o[id]) { t += nodeData(id)[3]; } }
+  for (var id in o) { if (o[id]) { t += nodeInfo(id)[3]; } }
   return t;
 }
 
-function layout() {
+function fit() {
   var vw = window.innerWidth, vh = window.innerHeight;
   var w = vw, h = vw * H / W;
   if (h > vh) { h = vh; w = vh * W / H; }
@@ -185,9 +210,12 @@ function layout() {
 }
 
 function build() {
+  L = layout();
+  stage.style.backgroundImage = "url(" + (bg === "a" ? "bg.jpg" : "bg2.jpg") + ")";
+  document.getElementById("bgbtn").textContent = bg === "a" ? "背景：丸の絵" : "背景：線の絵";
   nodesEl.innerHTML = "";
-  for (var id in POS) {
-    var p = POS[id], el = document.createElement("div");
+  for (var id in L.pos) {
+    var p = L.pos[id], el = document.createElement("div");
     el.className = "node"; el.id = "n-" + id;
     el.style.left = (p[0] / W * 100) + "%"; el.style.top = (p[1] / H * 100) + "%";
     el.style.width = (p[2] * 2 / W * 100) + "%"; el.style.height = (p[2] * 2 / H * 100) + "%";
@@ -200,50 +228,50 @@ function build() {
   for (var i = 0; i < CHARS.length; i++) {
     var b = document.createElement("button");
     b.textContent = CHARS[i].name + "（" + RACES[CHARS[i].race].name + "）";
-    b.onclick = (function (k) { return function (e) { e.stopPropagation(); cur = k; selId = null; render(); }; })(i);
+    b.onclick = (function (k) { return function (e) { e.stopPropagation(); cur = k; selId = null; build(); render(); }; })(i);
     cb.appendChild(b);
   }
 }
 
+function line(a, b, color, width, dash) {
+  var pa = L.pos[a], pb = L.pos[b];
+  var dx = pb[0] - pa[0], dy = pb[1] - pa[1], len = Math.sqrt(dx * dx + dy * dy);
+  var x1 = pa[0] + dx / len * pa[2], y1 = pa[1] + dy / len * pa[2], x2 = pb[0] - dx / len * pb[2], y2 = pb[1] - dy / len * pb[2];
+  return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + color +
+    '" stroke-width="' + width + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+}
+
 function render() {
   var c = cs(), sp = c.sp;
-  for (var id in POS) {
-    var el = document.getElementById("n-" + id), d = nodeData(id), r = POS[id][2];
-    var cls = "node";
+  for (var id in L.pos) {
+    var el = document.getElementById("n-" + id), d = nodeInfo(id), r = L.pos[id][2];
+    var cls = "node" + (bg === "b" ? " drawn" : "");
     if (isOpen(id)) { cls += " open"; }
     else if (reachable(id)) { cls += " can"; if (sp < d[3]) { cls += " short"; } }
     else { cls += " locked"; }
     if (id === selId) { cls += " sel"; }
     if (el.className.indexOf("flash") >= 0) { cls += " flash"; }
     el.className = cls;
-    var g = el.querySelector(".g"), co = el.querySelector(".c");
+    var g = el.querySelector(".g"), co = el.querySelector(".c"), big = r > 35;
     g.textContent = KIND[d[0]][1];
-    g.style.fontSize = "calc(var(--u) * " + Math.round(r * (r > 40 ? 0.5 : 0.62)) + ")";
-    co.textContent = isOpen(id) ? (r > 40 ? d[1] : "") : (d[3] + "SP");
-    co.style.fontSize = "calc(var(--u) * " + (r > 40 ? 13 : 11) + ")";
-    if (isOpen(id) && r > 40) { co.style.fontSize = "calc(var(--u) * " + (d[1].length > 5 ? 12 : 14) + ")"; }
+    g.style.fontSize = "calc(var(--u) * " + Math.round(r * (big ? 0.5 : 0.62)) + ")";
+    co.textContent = isOpen(id) ? (big ? d[1] : "") : (d[3] + "SP");
+    co.style.fontSize = "calc(var(--u) * " + (big ? (isOpen(id) && d[1].length > 5 ? 11 : 13) : 11) + ")";
   }
-  // 線: 開いたマスどうし=金、開いたマスから開けられるマス=青のうすい線
-  var s = "";
-  for (var i = 0; i < EDGES.length; i++) {
-    var a = EDGES[i][0], b = EDGES[i][1], oa = isOpen(a), ob = isOpen(b);
-    if (!oa && !ob) { continue; }
-    var pa = POS[a], pb = POS[b];
-    var dx = pb[0] - pa[0], dy = pb[1] - pa[1], len = Math.sqrt(dx * dx + dy * dy);
-    var x1 = pa[0] + dx / len * pa[2], y1 = pa[1] + dy / len * pa[2], x2 = pb[0] - dx / len * pb[2], y2 = pb[1] - dy / len * pb[2];
-    if (oa && ob) {
-      s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="rgba(255,200,90,0.35)" stroke-width="9" stroke-linecap="round"/>';
-      s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#ffe3a0" stroke-width="2.5" stroke-linecap="round"/>';
-    } else {
-      s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="rgba(120,210,255,0.55)" stroke-width="2" stroke-dasharray="6 6"/>';
-    }
+  // 線: 開いたマスどうし=金、開けられる所=青の点線、まだ遠い所=うすい線
+  var s = "", e = L.edges;
+  for (var i = 0; i < e.length; i++) {
+    var oa = isOpen(e[i][0]), ob = isOpen(e[i][1]);
+    if (oa && ob) { s += line(e[i][0], e[i][1], "rgba(255,200,90,0.35)", 9) + line(e[i][0], e[i][1], "#ffe3a0", 2.5); }
+    else if (oa || ob) { s += line(e[i][0], e[i][1], "rgba(120,210,255,0.6)", 2, "6 6"); }
+    else { s += line(e[i][0], e[i][1], "rgba(170,150,110,0.28)", 2, "3 7"); }
   }
   svg.innerHTML = s;
   var btns = document.getElementById("chars").children;
   for (var j = 0; j < btns.length; j++) { btns[j].className = j === cur ? "on" : ""; }
-  var p = Math.round(spent() / TOTAL * 100);
+  var pc = Math.round(spent() / TOTAL * 100);
   document.getElementById("race").innerHTML = ch().name + "　<b>" + RACES[ch().race].name + "</b>";
-  document.getElementById("pct").textContent = p >= 100 ? "完全覚醒" : p + "%覚醒";
+  document.getElementById("pct").textContent = pc >= 100 ? "完全覚醒" : pc + "%覚醒";
   document.getElementById("spv").textContent = sp;
   renderPanel();
 }
@@ -252,8 +280,8 @@ function select(id) { selId = id; render(); }
 
 function renderPanel() {
   if (!selId) { panel.style.display = "none"; return; }
-  var d = nodeData(selId), c = cs();
-  panel.className = POS[selId][0] < W / 2 ? "r" : "l";
+  var d = nodeInfo(selId), c = cs();
+  panel.className = L.pos[selId][0] < W / 2 ? "r" : "l";
   panel.style.display = "block";
   panel.querySelector(".kind").textContent = KIND[d[0]][0];
   panel.querySelector(".name").textContent = d[1];
@@ -273,7 +301,7 @@ function renderPanel() {
 
 function openSel() {
   if (!selId || isOpen(selId) || !reachable(selId)) { return; }
-  var d = nodeData(selId), c = cs();
+  var d = nodeInfo(selId), c = cs();
   if (c.sp < d[3]) { return; }
   c.sp -= d[3]; c.open[selId] = true; save();
   var el = document.getElementById("n-" + selId);
@@ -298,11 +326,17 @@ stage.onclick = function () { if (selId) { selId = null; render(); } };
 document.getElementById("addsp").onclick = function (e) { e.stopPropagation(); cs().sp += 10; save(); render(); };
 document.getElementById("reset").onclick = function (e) {
   e.stopPropagation();
-  try { localStorage.removeItem(KEY); } catch (er) {}
+  try { localStorage.removeItem(key()); } catch (er) {}
   state = load(); selId = null; render();
 };
-window.addEventListener("resize", function () { layout(); });
-layout(); build(); render();
+document.getElementById("bgbtn").onclick = function (e) {
+  e.stopPropagation();
+  bg = bg === "a" ? "b" : "a";
+  try { localStorage.setItem(BGKEY, bg); } catch (er) {}
+  state = load(); selId = null; build(); render();
+};
+window.addEventListener("resize", function () { fit(); });
+fit(); build(); render();
 </script>
 </body>
 </html>
