@@ -1766,8 +1766,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       var lb = el.querySelector(".limbtn");
       if (!lb) { lb = document.createElement("span"); lb.className = "limbtn"; el.appendChild(lb); }
       if (limReady(i)) {   // 文字の大きさはカードの幅に合わせる（スマホのせまいカードでもおさまるように）
-        var nm0 = LIMS[RACE[i]].name, cw = el.clientWidth - 10, fs = Math.max(8, Math.min(14, Math.floor(cw / nm0.length))), fs2 = Math.max(7, Math.min(10, Math.floor(cw / 6), Math.round(fs * 0.8)));
-        lb.innerHTML = "<span style='font-size:" + fs + "px;white-space:nowrap'>" + nm0 + "</span><small style='font-size:" + fs2 + "px;white-space:nowrap'>タップで大技</small>";
+        var nm0 = LIMS[RACE[i]].name, cw = el.clientWidth - 10, fs = Math.max(8, Math.min(15, Math.floor(cw / nm0.length)));
+        lb.innerHTML = "<span style='font-size:" + fs + "px;white-space:nowrap'>" + nm0 + "</span>";   // 技名だけ（説明の文は出さない。12-12 ユーザー）
       }
     }
   }
