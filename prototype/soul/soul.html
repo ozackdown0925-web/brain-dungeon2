@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>魂の脈流の試作</title>
+<meta name="claude:search" content="ゲームの育成画面の試作。紺色の石に刻まれた魔法陣の円を、ポイントを使って1つずつ開いていく盤。開いたマスは金に光り、となりのマスだけが青く開けられるようになる。スフィア盤やスキルツリーのような画面。">
+<style>
+  html, body { margin: 0; height: 100%; background: #07090d; color: #e8e2d0; overflow: hidden;
+    font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+    -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #stage { position: absolute; left: 0; top: 0; background: url(bg.jpg) center / 100% 100% no-repeat; }
+  #lines { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .node { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    box-sizing: border-box; }
+  .node .g { line-height: 1; }
+  .node .c { margin-top: calc(var(--u) * 3); line-height: 1; letter-spacing: 0.02em; }
+  .node.locked { background: rgba(4, 6, 10, 0.55); border: calc(var(--u) * 2) solid rgba(120, 120, 120, 0.25); color: rgba(200, 200, 200, 0.35); }
+  .node.can { background: rgba(20, 60, 80, 0.35); border: calc(var(--u) * 2) solid rgba(110, 210, 255, 0.85); color: #bfeaff;
+    box-shadow: 0 0 calc(var(--u) * 14) rgba(90, 200, 255, 0.55); animation: pulse 1.6s ease-in-out infinite; }
+  .node.can.short { border-color: rgba(110, 210, 255, 0.35); box-shadow: none; animation: none; color: rgba(190, 230, 255, 0.6); }
+  .node.open { background: radial-gradient(circle, rgba(255, 214, 120, 0.45) 0%, rgba(255, 190, 80, 0.18) 60%, rgba(255, 190, 80, 0.05) 100%);
+    border: calc(var(--u) * 2) solid rgba(255, 210, 120, 0.95); color: #fff3cf;
+    box-shadow: 0 0 calc(var(--u) * 18) rgba(255, 200, 90, 0.6), inset 0 0 calc(var(--u) * 10) rgba(255, 220, 140, 0.5); }
+  .node.sel { outline: calc(var(--u) * 2) dashed #fff; outline-offset: calc(var(--u) * 4); }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 calc(var(--u) * 6) rgba(90, 200, 255, 0.35); } 50% { box-shadow: 0 0 calc(var(--u) * 20) rgba(90, 200, 255, 0.8); } }
+  .flash { animation: flash 0.7s ease-out; }
+  @keyframes flash { 0% { box-shadow: 0 0 calc(var(--u) * 60) #fff, 0 0 calc(var(--u) * 30) #ffd779; } 100% { box-shadow: 0 0 calc(var(--u) * 18) rgba(255, 200, 90, 0.6); } }
+
+  .bar { position: absolute; display: flex; align-items: center; background: rgba(6, 8, 12, 0.78);
+    border: 1px solid rgba(200, 180, 130, 0.45); border-radius: calc(var(--u) * 6); }
+  #top { left: 2.2%; top: 3%; padding: calc(var(--u) * 6) calc(var(--u) * 12); gap: calc(var(--u) * 14); font-size: calc(var(--u) * 15); }
+  #top .title { color: #e9d9a8; font-size: calc(var(--u) * 17); letter-spacing: 0.08em; }
+  #race b { color: #fff; font-weight: normal; }
+  #pct { color: #ffd779; }
+  #sp { right: 2.2%; top: 3%; padding: calc(var(--u) * 6) calc(var(--u) * 14); font-size: calc(var(--u) * 17); color: #bfeaff; }
+  #sp b { font-size: calc(var(--u) * 22); color: #fff; margin-left: calc(var(--u) * 6); font-weight: normal; }
+  #chars { left: 50%; bottom: 3%; transform: translateX(-50%); padding: calc(var(--u) * 4); gap: calc(var(--u) * 4); }
+  #chars button, #tools button, #panel button { font-family: inherit; cursor: pointer; }
+  #chars button { background: transparent; color: #cfc6ae; border: 1px solid transparent; border-radius: calc(var(--u) * 4);
+    font-size: calc(var(--u) * 14); padding: calc(var(--u) * 5) calc(var(--u) * 12); }
+  #chars button.on { border-color: #e9d9a8; color: #fff; background: rgba(233, 217, 168, 0.12); }
+  #tools { right: 2.2%; bottom: 3%; padding: calc(var(--u) * 4); gap: calc(var(--u) * 4); }
+  #tools button { background: transparent; color: #8f8a7c; border: 1px solid rgba(150, 140, 120, 0.4); border-radius: calc(var(--u) * 4);
+    font-size: calc(var(--u) * 12); padding: calc(var(--u) * 4) calc(var(--u) * 8); }
+  #back { left: 2.2%; bottom: 3%; padding: calc(var(--u) * 5) calc(var(--u) * 12); font-size: calc(var(--u) * 14); color: #cfc6ae; text-decoration: none; }
+
+  #panel { position: absolute; top: 16%; width: 27%; display: none; background: rgba(8, 10, 16, 0.92);
+    border: 1px solid rgba(220, 195, 130, 0.6); border-radius: calc(var(--u) * 8); padding: calc(var(--u) * 14) calc(var(--u) * 16);
+    box-sizing: border-box; box-shadow: 0 0 calc(var(--u) * 20) rgba(0, 0, 0, 0.7); }
+  #panel.l { left: 2.2%; } #panel.r { right: 2.2%; }
+  #panel .kind { font-size: calc(var(--u) * 12); color: #a99f86; letter-spacing: 0.1em; }
+  #panel .name { font-size: calc(var(--u) * 20); color: #fff; margin: calc(var(--u) * 4) 0 calc(var(--u) * 8); }
+  #panel .desc { font-size: calc(var(--u) * 14); line-height: 1.6; color: #ddd5bf; min-height: calc(var(--u) * 46); }
+  #panel .cost { font-size: calc(var(--u) * 14); color: #bfeaff; margin: calc(var(--u) * 10) 0; }
+  #panel .why { font-size: calc(var(--u) * 12); color: #c99; min-height: calc(var(--u) * 16); }
+  #panel .btns { display: flex; gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 8); }
+  #panel button { flex: 1; font-size: calc(var(--u) * 15); padding: calc(var(--u) * 8) 0; border-radius: calc(var(--u) * 5);
+    border: 1px solid rgba(220, 195, 130, 0.6); background: rgba(233, 217, 168, 0.12); color: #fff; }
+  #panel button.go { background: rgba(80, 170, 220, 0.3); border-color: #7fd0ff; }
+  #panel button[disabled] { opacity: 0.35; }
+  #msg { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); font-size: calc(var(--u) * 18); color: #fff3cf;
+    text-shadow: 0 0 calc(var(--u) * 8) #c90; pointer-events: none; opacity: 0; transition: opacity 0.3s; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="lines"></svg>
+  <div id="nodes"></div>
+  <div id="top" class="bar"><span class="title">魂の脈流</span><span id="race"></span><span id="pct"></span></div>
+  <div id="sp" class="bar">SP<b id="spv">0</b></div>
+  <div id="chars" class="bar"></div>
+  <div id="tools" class="bar"><button id="addsp">SP+10（試し）</button><button id="reset">はじめから</button></div>
+  <a id="back" class="bar" href="../../index.html">もどる</a>
+  <div id="panel"><div class="kind"></div><div class="name"></div><div class="desc"></div><div class="cost"></div><div class="why"></div>
+    <div class="btns"><button class="go">開く</button><button class="close">とじる</button></div></div>
+  <div id="msg"></div>
+</div>
+<script>
+// 魂の脈流の試作（12-12）。背景の絵の丸をマスにした。数・中身はすべて仮
+// 決まり: SPで自分で開く・開いたマスのとなりだけ開ける・どこから開いてもよい・盤ぜんぶで80SP・SPはキャラに属する
+var W = 1024, H = 576;
+// 位置は背景の絵（1024x576）の丸の中心と半径
+var POS = {
+  C:  [512, 288, 62],
+  i1: [376, 157, 30], i2: [649, 157, 30], i3: [376, 422, 30], i4: [649, 422, 30],
+  T:  [512, 110, 52], L: [290, 288, 52], R: [735, 288, 52], B: [512, 468, 52],
+  o1: [300, 76, 30], o2: [720, 76, 30], o3: [300, 503, 30], o4: [720, 503, 30],
+  s1: [110, 288, 30], s2: [915, 288, 30],
+  TL: [140, 146, 58], TR: [882, 146, 58], BL: [140, 430, 58], BR: [882, 430, 58]
+};
+var EDGES = [["C","i1"],["C","i2"],["C","i3"],["C","i4"],
+  ["i1","T"],["i2","T"],["i1","L"],["i3","L"],["i2","R"],["i4","R"],["i3","B"],["i4","B"],
+  ["T","o1"],["T","o2"],["B","o3"],["B","o4"],["o1","TL"],["o2","TR"],["o3","BL"],["o4","BR"],
+  ["L","s1"],["s1","TL"],["s1","BL"],["R","s2"],["s2","TR"],["s2","BR"]];
+var KIND = { common: ["共通のオーバードライブ", "✦"], drive: ["オーバードライブ", "✦"], trait: ["種族の特性", "◈"], passive: ["ドライブのパッシブ", "◎"], stat: ["能力アップ", "＋"] };
+// 種族ごとにちがうのはドライブ3つと特性2つ。ほかは同じ形（仮）
+var COMMON = {
+  C:  ["common", "魂の息吹", "自分のHPとMPを半分回復する。どの種族でも使える", 0],
+  i1: ["stat", "HP +5%", "最大HPが5%上がる", 1],
+  i2: ["stat", "物理攻撃 +3%", "物理攻撃が3%上がる", 1],
+  i3: ["stat", "物理防御 +3%", "物理防御が3%上がる", 1],
+  i4: ["stat", "MP +5%", "最大MPが5%上がる", 1],
+  R:  ["passive", "満ちる力", "ドライブゲージが満タンのあいだ、攻撃が5%上がる", 2],
+  B:  ["passive", "痛みを力に", "攻撃を受けたとき、ドライブゲージが少し多くたまる", 2],
+  o1: ["stat", "筋力 +2", "筋力が2上がる", 1],
+  o2: ["passive", "手ごたえ", "攻撃を当てたとき、ドライブゲージが少し多くたまる", 2],
+  o3: ["stat", "体力 +2", "体力が2上がる", 1],
+  o4: ["passive", "余韻", "オーバードライブを出したあと、数秒HPが少しずつ回復する", 2],
+  s1: ["passive", "土壇場", "HPが3割より少ないとき、ドライブゲージが多くたまる", 2],
+  s2: ["stat", "魔力 +2", "魔力が2上がる", 1],
+  BL: ["passive", "くずしの魂", "ボスやネームドをブレイクさせると、ドライブゲージがたくさんたまる", 2]
+};
+var RACES = {
+  human: { name: "人間", nodes: {
+    T:  ["drive", "奥義・壱", "持っている武器の奥義が強くなる（1段目）", 10],
+    TL: ["drive", "奥義・弐", "持っている武器の奥義がさらに強くなる（2段目）", 15],
+    BR: ["drive", "奥義・参", "持っている武器の奥義が最大まで強くなる（3段目）", 20],
+    L:  ["trait", "器用", "武器の熟練度が少し上がりやすい", 8],
+    TR: ["trait", "不屈", "HPが0になる攻撃を、1回の冒険で1回だけ耐える", 8] } },
+  elf: { name: "エルフ", nodes: {
+    T:  ["drive", "精霊の光", "仲間全員のHPを大きく回復する", 10],
+    TL: ["drive", "精霊の守り", "数秒のあいだ、仲間全員の受けるダメージを減らす", 15],
+    BR: ["drive", "精霊の矢", "遠くの敵1体に光の大きなダメージ", 20],
+    L:  ["trait", "精霊の加護", "すべての属性のダメージを少し減らす", 8],
+    TR: ["trait", "澄んだ心", "最大MPが上がり、MPが自然に少しずつ回復する", 8] } },
+  beast: { name: "獣人", nodes: {
+    T:  ["drive", "野生の咆哮", "まわりの敵をすくませ、ブレイクゲージを大きくけずる", 10],
+    TL: ["drive", "群れの誇り", "数秒のあいだ、仲間全員の攻撃を上げる", 15],
+    BR: ["drive", "牙の連撃", "敵1体にすばやく何回も切りつける", 20],
+    L:  ["trait", "鋭い感覚", "罠と隠し部屋に気づきやすい", 8],
+    TR: ["trait", "タフな体", "最大HPが10%上がる", 8] } }
+};
+var CHARS = [{ id: "allen", name: "アレン", race: "human" }, { id: "mira", name: "ミラ", race: "elf" }, { id: "sora", name: "ソラ", race: "beast" }];
+var TOTAL = 80, KEY = "bd2-soul";
+
+var state = load();
+var cur = 0, selId = null;
+var stage = document.getElementById("stage"), nodesEl = document.getElementById("nodes"), svg = document.getElementById("lines");
+var panel = document.getElementById("panel");
+
+function load() {
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!s || !s.chars) {
+    s = { chars: {} };
+    for (var i = 0; i < CHARS.length; i++) { s.chars[CHARS[i].id] = { sp: 24, open: { C: true } }; }
+  }
+  return s;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function ch() { return CHARS[cur]; }
+function cs() { return state.chars[ch().id]; }
+function nodeData(id) { var r = RACES[ch().race].nodes; return r[id] || COMMON[id]; }
+function neighbors(id) {
+  var out = [];
+  for (var i = 0; i < EDGES.length; i++) {
+    if (EDGES[i][0] === id) { out.push(EDGES[i][1]); }
+    else if (EDGES[i][1] === id) { out.push(EDGES[i][0]); }
+  }
+  return out;
+}
+function isOpen(id) { return !!cs().open[id]; }
+function reachable(id) {
+  var n = neighbors(id);
+  for (var i = 0; i < n.length; i++) { if (isOpen(n[i])) { return true; } }
+  return false;
+}
+function spent() {
+  var t = 0, o = cs().open;
+  for (var id in o) { if (o[id]) { t += nodeData(id)[3]; } }
+  return t;
+}
+
+function layout() {
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var w = vw, h = vw * H / W;
+  if (h > vh) { h = vh; w = vh * W / H; }
+  stage.style.width = w + "px"; stage.style.height = h + "px";
+  stage.style.left = ((vw - w) / 2) + "px"; stage.style.top = ((vh - h) / 2) + "px";
+  stage.style.setProperty("--u", (w / W) + "px");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+}
+
+function build() {
+  nodesEl.innerHTML = "";
+  for (var id in POS) {
+    var p = POS[id], el = document.createElement("div");
+    el.className = "node"; el.id = "n-" + id;
+    el.style.left = (p[0] / W * 100) + "%"; el.style.top = (p[1] / H * 100) + "%";
+    el.style.width = (p[2] * 2 / W * 100) + "%"; el.style.height = (p[2] * 2 / H * 100) + "%";
+    el.innerHTML = '<div class="g"></div><div class="c"></div>';
+    el.onclick = (function (k) { return function (e) { e.stopPropagation(); select(k); }; })(id);
+    nodesEl.appendChild(el);
+  }
+  var cb = document.getElementById("chars");
+  cb.innerHTML = "";
+  for (var i = 0; i < CHARS.length; i++) {
+    var b = document.createElement("button");
+    b.textContent = CHARS[i].name + "（" + RACES[CHARS[i].race].name + "）";
+    b.onclick = (function (k) { return function (e) { e.stopPropagation(); cur = k; selId = null; render(); }; })(i);
+    cb.appendChild(b);
+  }
+}
+
+function render() {
+  var c = cs(), sp = c.sp;
+  for (var id in POS) {
+    var el = document.getElementById("n-" + id), d = nodeData(id), r = POS[id][2];
+    var cls = "node";
+    if (isOpen(id)) { cls += " open"; }
+    else if (reachable(id)) { cls += " can"; if (sp < d[3]) { cls += " short"; } }
+    else { cls += " locked"; }
+    if (id === selId) { cls += " sel"; }
+    if (el.className.indexOf("flash") >= 0) { cls += " flash"; }
+    el.className = cls;
+    var g = el.querySelector(".g"), co = el.querySelector(".c");
+    g.textContent = KIND[d[0]][1];
+    g.style.fontSize = "calc(var(--u) * " + Math.round(r * (r > 40 ? 0.5 : 0.62)) + ")";
+    co.textContent = isOpen(id) ? (r > 40 ? d[1] : "") : (d[3] + "SP");
+    co.style.fontSize = "calc(var(--u) * " + (r > 40 ? 13 : 11) + ")";
+    if (isOpen(id) && r > 40) { co.style.fontSize = "calc(var(--u) * " + (d[1].length > 5 ? 12 : 14) + ")"; }
+  }
+  // 線: 開いたマスどうし=金、開いたマスから開けられるマス=青のうすい線
+  var s = "";
+  for (var i = 0; i < EDGES.length; i++) {
+    var a = EDGES[i][0], b = EDGES[i][1], oa = isOpen(a), ob = isOpen(b);
+    if (!oa && !ob) { continue; }
+    var pa = POS[a], pb = POS[b];
+    var dx = pb[0] - pa[0], dy = pb[1] - pa[1], len = Math.sqrt(dx * dx + dy * dy);
+    var x1 = pa[0] + dx / len * pa[2], y1 = pa[1] + dy / len * pa[2], x2 = pb[0] - dx / len * pb[2], y2 = pb[1] - dy / len * pb[2];
+    if (oa && ob) {
+      s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="rgba(255,200,90,0.35)" stroke-width="9" stroke-linecap="round"/>';
+      s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#ffe3a0" stroke-width="2.5" stroke-linecap="round"/>';
+    } else {
+      s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="rgba(120,210,255,0.55)" stroke-width="2" stroke-dasharray="6 6"/>';
+    }
+  }
+  svg.innerHTML = s;
+  var btns = document.getElementById("chars").children;
+  for (var j = 0; j < btns.length; j++) { btns[j].className = j === cur ? "on" : ""; }
+  var p = Math.round(spent() / TOTAL * 100);
+  document.getElementById("race").innerHTML = ch().name + "　<b>" + RACES[ch().race].name + "</b>";
+  document.getElementById("pct").textContent = p >= 100 ? "完全覚醒" : p + "%覚醒";
+  document.getElementById("spv").textContent = sp;
+  renderPanel();
+}
+
+function select(id) { selId = id; render(); }
+
+function renderPanel() {
+  if (!selId) { panel.style.display = "none"; return; }
+  var d = nodeData(selId), c = cs();
+  panel.className = POS[selId][0] < W / 2 ? "r" : "l";
+  panel.style.display = "block";
+  panel.querySelector(".kind").textContent = KIND[d[0]][0];
+  panel.querySelector(".name").textContent = d[1];
+  panel.querySelector(".desc").textContent = d[2];
+  var go = panel.querySelector(".go"), why = panel.querySelector(".why"), cost = panel.querySelector(".cost");
+  if (isOpen(selId)) {
+    cost.textContent = selId === "C" ? "魂の脈流が開いたときに覚えた" : "開いている";
+    why.textContent = ""; go.disabled = true; go.textContent = "開いている";
+  } else {
+    cost.textContent = "開くのに " + d[3] + " SP";
+    go.textContent = "開く";
+    if (!reachable(selId)) { why.textContent = "となりのマスを先に開く"; go.disabled = true; }
+    else if (c.sp < d[3]) { why.textContent = "SPがたりない（あと " + (d[3] - c.sp) + "）"; go.disabled = true; }
+    else { why.textContent = ""; go.disabled = false; }
+  }
+}
+
+function openSel() {
+  if (!selId || isOpen(selId) || !reachable(selId)) { return; }
+  var d = nodeData(selId), c = cs();
+  if (c.sp < d[3]) { return; }
+  c.sp -= d[3]; c.open[selId] = true; save();
+  var el = document.getElementById("n-" + selId);
+  el.className += " flash";
+  setTimeout(function () { el.className = el.className.replace(" flash", ""); }, 750);
+  render();
+  var m = d[0] === "drive" ? "オーバードライブ「" + d[1] + "」を覚えた" : "「" + d[1] + "」を開いた";
+  if (spent() >= TOTAL) { m = "完全覚醒！"; }
+  showMsg(m);
+}
+var msgT = null;
+function showMsg(t) {
+  var m = document.getElementById("msg");
+  m.textContent = t; m.style.opacity = 1;
+  clearTimeout(msgT); msgT = setTimeout(function () { m.style.opacity = 0; }, 1600);
+}
+
+panel.onclick = function (e) { e.stopPropagation(); };
+panel.querySelector(".go").onclick = function () { openSel(); };
+panel.querySelector(".close").onclick = function () { selId = null; render(); };
+stage.onclick = function () { if (selId) { selId = null; render(); } };
+document.getElementById("addsp").onclick = function (e) { e.stopPropagation(); cs().sp += 10; save(); render(); };
+document.getElementById("reset").onclick = function (e) {
+  e.stopPropagation();
+  try { localStorage.removeItem(KEY); } catch (er) {}
+  state = load(); selId = null; render();
+};
+window.addEventListener("resize", function () { layout(); });
+layout(); build(); render();
+</script>
+</body>
+</html>
