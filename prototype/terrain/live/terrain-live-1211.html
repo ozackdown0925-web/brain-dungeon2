@@ -58,7 +58,10 @@ body.peace .sk, body.peace #swap { opacity: 0 !important; transform: scale(0.6);
 .card.limfull .lim { background: #ffe9a0 !important; }
 .card.limarm { background: #4a3a10; }
 @keyframes limglow { 0%, 100% { box-shadow: 0 0 3px 1px rgba(255,216,74,0.55); } 50% { box-shadow: 0 0 10px 3px rgba(255,216,74,0.95); } }
-.card.limarm .nmr span { color: #ffe9a0; font-weight: 700; }
+/* 12-12 大技を待っているステータス：カードの上に技名のボタン（タップで出る） */
+.card .limbtn { position: absolute; inset: 3px; display: none; flex-direction: column; align-items: center; justify-content: center; border-radius: 6px; background: rgba(74,58,16,0.94); color: #ffe9a0; font-weight: 700; font-size: 14px; line-height: 1.15; z-index: 3; }
+.card .limbtn small { font-size: 10px; font-weight: 400; color: #e8d6a0; }
+.card.limarm .limbtn { display: flex; }
 .card .tag { flex: none; font-size: 10px; font-weight: 700; color: #fff; border-radius: 4px; padding: 3px 4px; }
 .card .bars { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .card .nmr { display: flex; justify-content: space-between; white-space: nowrap; }
@@ -518,7 +521,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     b: "<b>B マスに寄せる</b>：自由に動けるが、離すと半マス（8ドット）の線まで歩いて止まる。まっすぐ進むときは線にそろう。"
   };
   var ATK_HELP0 = "<br>攻撃（スペース）：長押しでため、離すと出る。<br>技（キーボード 1・2・3）：押すとリングが回り、1周で Lv1。押したままにすると2周目で Lv2・3周目で Lv3（★の数まで）。すぐ離しても1周してから出る。ため中に歩ける技（ボタンに「歩」）と、その場で止まる技がある。止まる技も向きは変えられる。<br>A/B（キーボード Q）：技のセット A と B を切りかえる（武器はそのまま）。<br>メニュー（キーボード M、Esc で1つもどる）：時間が止まる。道具→だれに、のように1つずつ選ぶ（右へ続く）。道具を使うとメニューがとじて、使う演出のあと効く。ステータスの長押しで、その人の作戦。";
-  var ATK_HELP_AUTO = "<br><b>聖剣式</b>（12-12）<br>攻撃（スペース）：攻撃したあと、足もとの輪と攻撃ボタンが青でたまっていく（ボタンに%）。100%（黄）で ふつうの威力。途中でも出せるが弱い（すぐ出すと2割、99%でも8割）。ため攻撃（Lv2・Lv3）はない。たまるあいだも、ふつうの速さで歩ける。<br>リミット（12-12）：攻撃を受けたとき（多め）と当てたときに、ステータスのふちのだいだい色の線がたまる。戦闘が終わっても残る。満タンでふちが光る。光ったステータスを1回タップ→時間が止まる。同じステータスをもう1回タップ→種族の大技が暗転して出る（自分も仲間も同じ。仲間は1回目で技えらびも開く）。やめるのは もどる・ほかの所のタップ。攻撃ボタン・技ボタンは変わらない。<br>技（キーボード 1・2・3）：押すと時間が止まり、技ボタンが Lv1・Lv2・Lv3（MP）に変わる（攻撃ボタン＝技の名前、A/B ボタン＝もどる）。Lv をえらぶと時間が動き、その Lv までたまる。足もとの輪と攻撃ボタンは、えらんだ Lv の色（Lv1 黄・Lv2 橙・Lv3 赤）で1周する。たまったら攻撃ボタン（「出す」に変わる）で出る。技を出したあとは、通常攻撃も1周待つ（キャラの行動のクールダウン）。戦闘中は、動けない間（濃い青）と待ち（うすい青）が足もとの横棒にも出る。たまる前に押すと、たまったところで出る。構えのあいだはゆっくり歩ける。同じ技ボタンをもう1回で構えをやめる。別の技ボタンで構えなおし。<br>A/B（キーボード Q）：技のセット A と B を切りかえる。<br>メニュー（キーボード M）：時間が止まる。";
+  var ATK_HELP_AUTO = "<br><b>聖剣式</b>（12-12）<br>移動中（戦闘の外）は武器をしまい、攻撃ボタンは「先制」＝素手でなぐる（どの武器も同じ。ダメージなし、気づかれる前に当てると先制攻撃。12-12）。<br>攻撃（スペース）：攻撃したあと、足もとの輪と攻撃ボタンが青でたまっていく（ボタンに%）。100%（黄）で ふつうの威力。途中でも出せるが弱い（すぐ出すと2割、99%でも8割）。ため攻撃（Lv2・Lv3）はない。たまるあいだも、ふつうの速さで歩ける。<br>リミット（12-12）：攻撃を受けたとき（多め）と当てたときに、ステータスのふちのだいだい色の線がたまる。戦闘が終わっても残る。満タンでふちが光る。光ったステータスを1回タップ→時間が止まり、そのステータスの上に大技の名前が出る。名前をタップ→種族の大技が暗転して出る（自分も仲間も同じ。仲間は1回目で技えらびも開く）。やめるのは もどる・ほかの所のタップ。攻撃ボタン・技ボタンは変わらない。<br>技（キーボード 1・2・3）：押すと時間が止まり、技ボタンが Lv1・Lv2・Lv3（MP）に変わる（攻撃ボタン＝技の名前、A/B ボタン＝もどる）。Lv をえらぶと時間が動き、その Lv までたまる。足もとの輪と攻撃ボタンは、えらんだ Lv の色（Lv1 黄・Lv2 橙・Lv3 赤）で1周する。たまったら攻撃ボタン（「出す」に変わる）で出る。技を出したあとは、通常攻撃も1周待つ（キャラの行動のクールダウン）。戦闘中は、動けない間（濃い青）と待ち（うすい青）が足もとの横棒にも出る。たまる前に押すと、たまったところで出る。構えのあいだはゆっくり歩ける。同じ技ボタンをもう1回で構えをやめる。別の技ボタンで構えなおし。<br>A/B（キーボード Q）：技のセット A と B を切りかえる。<br>メニュー（キーボード M）：時間が止まる。";
   var ATK_HELP = ATK_HELP0;
 
   // ---- プレイヤー ----
@@ -817,6 +820,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function autoLv() { return P.gauge >= AGF ? 1 : 0; }
   function updateAttack(d) {
     var dt = 1 / 60;
+    if (P.punch) { P.punch.t += dt; if (P.punch.t >= P.punch.max) P.punch = null; }
     if (P.aimHold > 0) P.aimHold -= dt;
     tickSwing(P, dt);
     if (AUTO) {
@@ -888,13 +892,14 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     aimAt();
     var c = pcenter(), ang = Math.atan2(P.ay, P.ax);
     if (peaceShown && PRE_TOUCH) {               // 12-10：戦闘の外の「先制」は、どの武器でも同じ動き。ダメージなし、当たれば敵がひるんで先制攻撃
-      P.busy = 0.2; startSwing(P, ang, 100, 0.16, 2.5);
-      effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 22, arc: 100, t: 0, max: 0.16, lv: 0 });
+      // 12-12 武器はしまったまま、素手でなぐる（どの武器も同じ）。前へ少しふみこみ、こぶしの所に小さな火花
+      P.busy = 0.22; P.punch = { t: 0, max: 0.18, ax: Math.cos(ang), ay: Math.sin(ang) };
+      effects.push({ type: "spark", x: c.x + Math.cos(ang) * 12, y: c.y + Math.sin(ang) * 12, t: 0, max: 0.15, lv: 0 });
       var got = false;
       TARGETS.forEach(function (t) {
         if (inactive(t) || SQ[t.sq].engaged || SQ[t.sq].cleared) return;
         var tc = tcenter(t), dx = tc.x - c.x, dy = tc.y - c.y, dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist > 28) return;
+        if (dist > 24) return;   // 素手なので少し短い
         var da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
         if (da * 180 / Math.PI > 60) return;
         t.flash = 0.15; t.stun = 0.9; t.kbx = dx / (dist || 1) * 0.3; t.kby = dy / (dist || 1) * 0.3; t.wind = 0; t.hop = 0;
@@ -1734,7 +1739,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   var LIM_HURT = 90, LIM_HURT_MIN = 4, LIM_HIT = 1.5, HITBY = -1, LIM_NOW = false, limArm = null, limFx = null, limShown = ["", "", ""];
   var RACE = ["human", "elf", "beast"];   // 試作の仮：アレン＝人間・ミラ＝エルフ・ソラ＝獣人
   var LIMS = {
-    human: { name: "ブレイブブレード", desc: "前へ大きく切りはらう" },
+    // 名前の決まり（12-12）：12文字まで。6文字までの2つに分けられること（スマホでは2行。分ける所に「|」）
+    human: { name: "ブレイブブレード", br: "ブレイブ|ブレード", desc: "前へ大きく切りはらう" },
     elf:   { name: "精霊の光", desc: "見えている敵みんなに光の柱・仲間のHPを少し回復" },
     beast: { name: "野生の咆哮", desc: "まわりを大きくなぎはらい、敵をしばらく動けなくする" },
     dragon: { name: "竜の息吹", desc: "（まだ作っていない）" },
@@ -1760,7 +1766,13 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (!force && limShown[i] === key) continue; limShown[i] = key;
       fr.style.background = "conic-gradient(from 0deg, #ff7a2a " + Math.round(C.lim * 3.6) + "deg, rgba(255,255,255,0.06) 0deg)";
       el.classList.toggle("limfull", full); el.classList.toggle("limarm", limReady(i));
-      if (limReady(i)) el.querySelector(".nmr span").textContent = "もう1回タップで大技";
+      var lb = el.querySelector(".limbtn");
+      if (!lb) { lb = document.createElement("span"); lb.className = "limbtn"; el.appendChild(lb); }
+      if (limReady(i)) {   // 文字の大きさはカードの幅に合わせる（スマホのせまいカードでもおさまるように）
+        // 技名だけ（説明の文は出さない）。文字の大きさは名前の長さで変えず、画面ごとに1つ（iPad 14・スマホ 11）。スマホは「|」の所で2行に（12-12 ユーザー）
+        var L0 = LIMS[RACE[i]], narrow = el.clientWidth < 120, parts = (L0.br || L0.name).split("|");
+        lb.innerHTML = "<span style='font-size:" + (narrow ? 11 : 14) + "px;line-height:1.2;text-align:center'>" + (narrow ? parts.join("<br>") : parts.join("")) + "</span>";
+      }
     }
   }
   function limTapSelf() {
@@ -1770,7 +1782,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (dark || itemFx || P.mot || P.dash) return;
     openLimPop();
   }
-  // 12-12 直し：光った自分のステータスを1回タップ＝時間が止まる。同じステータスをもう1回タップ＝大技（仲間も同じ。攻撃ボタン・技ボタンは変えない）。もどる・ほかの所のタップでやめる
+  // 12-12 直し：光った自分のステータスを1回タップ＝時間が止まり、そのステータスの上に技名が出る。技名をタップ＝大技（仲間も同じ。攻撃ボタン・技ボタンは変えない）。もどる・ほかの所のタップでやめる
   function limPopOn() { return menuOpen && path[0] === "lim"; }
   function openLimPop() {
     menuOpen = true; usedItem = false; keys = {}; pad.x = 0; pad.y = 0; atkHeld = false; knob.style.transform = ""; P.sk = null;
@@ -3803,6 +3815,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   // 剣を持っているキャラの手に描く。front＝体のあとに描く分か
   function drawWpn(ch, x, y, face, front, sw) {
     if (!swOK || ch.wpns[ch.w] !== "sword") return;
+    if (!inBattle && !enc) return;   // 12-12 移動中（戦闘の外）は武器をしまう
     var bx = big ? x - 4 : x, by = big ? y - 16 : y - 8, hy0 = big ? by + 23 : by + 18;
     var hL = { x: big ? bx + 4 : bx + 2, y: hy0 }, hR = { x: big ? bx + 19 : bx + 14, y: hy0 }, d, h, back = false;
     if (sw) {
@@ -4297,10 +4310,16 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (big) px(P.x + 1 + Math.round((1 - sh) * 7), P.y + 13, Math.round(14 * sh), 3, "rgba(0,0,0,0.35)");
     else px(P.x + 3 + Math.round((1 - sh) * 5), P.y + 14, Math.round(10 * sh), 2, "rgba(0,0,0,0.35)");
     P.x = ox + Math.round(P.leanX || 0); P.y = oy - Math.round(P.lift || 0) + Math.round(P.leanY || 0);
+    var pu = P.punch, pk = pu ? Math.sin(Math.min(1, pu.t / pu.max) * Math.PI) : 0;   // なぐる：前へ2ドットふみこんでもどる
+    if (pu) { P.x += Math.round(pu.ax * 2 * pk); P.y += Math.round(pu.ay * 2 * pk); }
     var wy = P.y + bob;
     drawWpn(C0, P.x, wy, face, false, P.sw);
     if (big) drawBig(st, bob, face); else drawSmall(st, bob, face);
     drawWpn(C0, P.x, wy, face, true, P.sw);
+    if (pu) {   // こぶし（仮の絵。キャラの絵ができたら差しかえ）
+      var fx0 = P.x + 8 + pu.ax * (6 + 6 * pk), fy0 = P.y + (big ? 2 : 4) + pu.ay * (6 + 6 * pk);
+      px(Math.round(fx0) - 2, Math.round(fy0) - 2, 4, 4, "#3a2418"); px(Math.round(fx0) - 1, Math.round(fy0) - 1, 2, 2, "#f2c9a0");
+    }
     P.x = ox; P.y = oy;
   }
   function updateCam() {
