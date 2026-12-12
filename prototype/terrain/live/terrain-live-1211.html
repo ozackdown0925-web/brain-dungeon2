@@ -1737,7 +1737,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   var LIM_HURT = 90, LIM_HURT_MIN = 4, LIM_HIT = 1.5, HITBY = -1, LIM_NOW = false, limArm = null, limFx = null, limShown = ["", "", ""];
   var RACE = ["human", "elf", "beast"];   // 試作の仮：アレン＝人間・ミラ＝エルフ・ソラ＝獣人
   var LIMS = {
-    human: { name: "ブレイブブレード", desc: "前へ大きく切りはらう" },
+    // 名前の決まり（12-12）：12文字まで。6文字までの2つに分けられること（スマホでは2行。分ける所に「|」）
+    human: { name: "ブレイブブレード", br: "ブレイブ|ブレード", desc: "前へ大きく切りはらう" },
     elf:   { name: "精霊の光", desc: "見えている敵みんなに光の柱・仲間のHPを少し回復" },
     beast: { name: "野生の咆哮", desc: "まわりを大きくなぎはらい、敵をしばらく動けなくする" },
     dragon: { name: "竜の息吹", desc: "（まだ作っていない）" },
@@ -1766,8 +1767,9 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       var lb = el.querySelector(".limbtn");
       if (!lb) { lb = document.createElement("span"); lb.className = "limbtn"; el.appendChild(lb); }
       if (limReady(i)) {   // 文字の大きさはカードの幅に合わせる（スマホのせまいカードでもおさまるように）
-        var nm0 = LIMS[RACE[i]].name, cw = el.clientWidth - 10, fs = Math.max(8, Math.min(15, Math.floor(cw / nm0.length)));
-        lb.innerHTML = "<span style='font-size:" + fs + "px;white-space:nowrap'>" + nm0 + "</span>";   // 技名だけ（説明の文は出さない。12-12 ユーザー）
+        // 技名だけ（説明の文は出さない）。文字の大きさは名前の長さで変えず、画面ごとに1つ（iPad 14・スマホ 11）。スマホは「|」の所で2行に（12-12 ユーザー）
+        var L0 = LIMS[RACE[i]], narrow = el.clientWidth < 120, parts = (L0.br || L0.name).split("|");
+        lb.innerHTML = "<span style='font-size:" + (narrow ? 11 : 14) + "px;line-height:1.2;text-align:center'>" + (narrow ? parts.join("<br>") : parts.join("")) + "</span>";
       }
     }
   }
