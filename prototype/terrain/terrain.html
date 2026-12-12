@@ -52,6 +52,14 @@ body.peace .sk, body.peace #swap { opacity: 0 !important; transform: scale(0.6);
 #timer b { display: block; font-size: 20px; color: var(--fg); font-variant-numeric: tabular-nums; }
 .card { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: 12px; overflow: hidden; }
 .card.me { border-color: var(--accent); }
+/* 12-12 リミット：ゲージの棒は足さず、カードのふちをだいだい色の線が1周してたまる。満タンでふちが光る */
+.card .lim { position: absolute; inset: 0; border-radius: 6px; padding: 2px; pointer-events: none; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.card.limfull { border-color: #ffd84a; animation: limglow 1s ease-in-out infinite; }
+.card.limfull .lim { background: #ffe9a0 !important; }
+.card.limarm { background: #4a3a10; }
+@keyframes limglow { 0%, 100% { box-shadow: 0 0 3px 1px rgba(255,216,74,0.55); } 50% { box-shadow: 0 0 10px 3px rgba(255,216,74,0.95); } }
+.sk.lim { border-color: #ffd84a; background: #5a4410; animation: limglow 1s ease-in-out infinite; }
+.sk.lim .nm { color: #ffe9a0; font-size: 9px; letter-spacing: -0.5px; white-space: nowrap; }
 .card .tag { flex: none; font-size: 10px; font-weight: 700; color: #fff; border-radius: 4px; padding: 3px 4px; }
 .card .bars { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .card .nmr { display: flex; justify-content: space-between; white-space: nowrap; }
@@ -200,8 +208,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-gs="0.7">ゆっくり（0.7倍）</button>
       </div>
       <div class="grp">
-        <div class="lbl">攻撃と技のため（11-12）</div>
-        <button data-ctl="auto">自動でたまる</button>
+        <div class="lbl">通常攻撃（12-12：聖剣式。攻撃のあと輪がたまり、100%でふつうの威力。途中で出すと弱い）</div>
+        <button data-ctl="auto">聖剣式（12-12）</button>
         <button data-ctl="hold">長押し（前の形）</button>
       </div>
       <div class="grp">
@@ -228,9 +236,15 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-icd="5">5秒</button>
       </div>
       <div class="grp">
-        <div class="lbl">ため攻撃中の向き（通常攻撃）</div>
+        <div class="lbl">ため攻撃中の向き（長押しの前の形だけ）</div>
         <button id="lk-1" data-lk="1">固定</button>
         <button id="lk-0" data-lk="0">変えられる</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">リミットのためし（12-12：攻撃を受けた・当てたでたまる。満タンで顔のまわりの枠が光る）</div>
+        <button data-limset="100">みんな満タンにする</button>
+        <button data-limset="70">みんな7割にする</button>
+        <button data-limset="0">みんな0にする</button>
       </div>
       <div class="grp">
         <div class="lbl">仲間の技（3回に1回）</div>
@@ -495,6 +509,9 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   // 技は1回押すと構え→輪が自動でたまる→もう1回押すとそのLvで出る（押しっぱなしにしなくてよい）
   var GSPD = 0.85, WIDE = false, WIDE_T = 0, wideNow = false, AIM = true, aimT = null;   // オートエイム：ねらう敵（印をつける）   // 戦いの速さ（試作で比べる）
   var AUTO = true, AG1 = 0.5, AG2 = 1.3, AG3 = 2.2, atkQ = 0;
+  // 12-12 聖剣式：攻撃のあと輪が AGF 秒で100%にたまる。100%でふつうの威力、途中で出すと弱い（POWMIN〜0.8倍）。AGMIN 秒までは出せない（クールダウン）
+  var AGF = 1.0, AGMIN = 0.15, POWMIN = 0.2, ATKPOW = 1;
+  function atkPow(g) { var f = Math.min(1, g / AGF); return f >= 1 ? 1 : POWMIN + (0.8 - POWMIN) * f; }
   var mode = "b", spd = 60, showGrid = false, big = true, wpn = "sword", curSet = "swordA", menuOpen = false, usedItem = false, itemFx = null, itemCDmax = 3;
   var INFO = {
     old: "<b>前作のまま</b>：どこにでも止まれる。動き出しは少しずつ速くなり、離すとすぐ止まる。",
@@ -502,7 +519,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     b: "<b>B マスに寄せる</b>：自由に動けるが、離すと半マス（8ドット）の線まで歩いて止まる。まっすぐ進むときは線にそろう。"
   };
   var ATK_HELP0 = "<br>攻撃（スペース）：長押しでため、離すと出る。<br>技（キーボード 1・2・3）：押すとリングが回り、1周で Lv1。押したままにすると2周目で Lv2・3周目で Lv3（★の数まで）。すぐ離しても1周してから出る。ため中に歩ける技（ボタンに「歩」）と、その場で止まる技がある。止まる技も向きは変えられる。<br>A/B（キーボード Q）：技のセット A と B を切りかえる（武器はそのまま）。<br>メニュー（キーボード M、Esc で1つもどる）：時間が止まる。道具→だれに、のように1つずつ選ぶ（右へ続く）。道具を使うとメニューがとじて、使う演出のあと効く。ステータスの長押しで、その人の作戦。";
-  var ATK_HELP_AUTO = "<br><b>自動でたまる</b>（11-12）<br>攻撃（スペース）：攻撃したあと、足もとの輪と攻撃ボタンがたまっていく。1周目は待ち（青）。1周すると ふつうの攻撃（黄）ができる。押しっぱなしはいらない。そのまま待つと ため1（橙）・ため2（赤）までたまり（攻撃ボタンの下の点 ●○○ が段階）、押すとため攻撃（剣は広く→回転切り、弓は遠く→つらぬく）。たまるあいだも、ふつうの速さで歩ける。<br>技（キーボード 1・2・3）：押すと時間が止まり、技ボタンが Lv1・Lv2・Lv3（MP）に変わる（攻撃ボタン＝技の名前、A/B ボタン＝もどる）。Lv をえらぶと時間が動き、その Lv までたまる。足もとの輪と攻撃ボタンは、えらんだ Lv の色（Lv1 黄・Lv2 橙・Lv3 赤）で1周する。たまったら攻撃ボタン（「出す」に変わる）で出る。技を出したあとは、通常攻撃も1周待つ（キャラの行動のクールダウン）。戦闘中は、動けない間（濃い青）と待ち（うすい青）が足もとの横棒にも出る。たまる前に押すと、たまったところで出る。構えのあいだはゆっくり歩ける。同じ技ボタンをもう1回で構えをやめる。別の技ボタンで構えなおし。<br>A/B（キーボード Q）：技のセット A と B を切りかえる。<br>メニュー（キーボード M）：時間が止まる。";
+  var ATK_HELP_AUTO = "<br><b>聖剣式</b>（12-12）<br>攻撃（スペース）：攻撃したあと、足もとの輪と攻撃ボタンが青でたまっていく（ボタンに%）。100%（黄）で ふつうの威力。途中でも出せるが弱い（すぐ出すと2割、99%でも8割）。ため攻撃（Lv2・Lv3）はない。たまるあいだも、ふつうの速さで歩ける。<br>リミット（12-12）：攻撃を受けたとき（多め）と当てたときに、ステータスのふちのだいだい色の線がたまる。戦闘が終わっても残る。満タンでふちが光る。光った自分のステータスをタップ→いちばん上の技ボタンが種族の大技に変わり、押すと暗転して出る（もう1回タップでやめる）。仲間は、光っているときにステータスをタップすると、技のリストのいちばん上が大技になる。<br>技（キーボード 1・2・3）：押すと時間が止まり、技ボタンが Lv1・Lv2・Lv3（MP）に変わる（攻撃ボタン＝技の名前、A/B ボタン＝もどる）。Lv をえらぶと時間が動き、その Lv までたまる。足もとの輪と攻撃ボタンは、えらんだ Lv の色（Lv1 黄・Lv2 橙・Lv3 赤）で1周する。たまったら攻撃ボタン（「出す」に変わる）で出る。技を出したあとは、通常攻撃も1周待つ（キャラの行動のクールダウン）。戦闘中は、動けない間（濃い青）と待ち（うすい青）が足もとの横棒にも出る。たまる前に押すと、たまったところで出る。構えのあいだはゆっくり歩ける。同じ技ボタンをもう1回で構えをやめる。別の技ボタンで構えなおし。<br>A/B（キーボード Q）：技のセット A と B を切りかえる。<br>メニュー（キーボード M）：時間が止まる。";
   var ATK_HELP = ATK_HELP0;
 
   // ---- プレイヤー ----
@@ -534,7 +551,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function atkPress() {
     if (!AUTO || menuOpen) return;
     if (P.sk) { P.sk.held = false; return; }   // 技の構え中に攻撃ボタン＝その Lv で出す（Lv1になる前なら Lv1 で出る）
-    if (P.gauge >= AG1 - 0.2) atkQ = 0.25;
+    if (P.gauge >= AGMIN - 0.1) atkQ = 0.25;   // 12-12：100%前でも出せる（弱い）
   }
   function atkEnd(e) { if (e.pointerId !== atkId) return; atkId = null; atkHeld = false; atkBtn.className = ""; }
   atkBtn.addEventListener("pointerup", atkEnd);
@@ -701,7 +718,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   ];
   var atkHeld = false, freeze = 0, shake = 0;
   var effects = [], arrows = [], pops = [];
-  P.ax = 0; P.ay = 1; P.busy = 0; P.charge = 0; P.charging = false; P.lockFace = false; P.gauge = 2.2;
+  P.ax = 0; P.ay = 1; P.busy = 0; P.charge = 0; P.charging = false; P.lockFace = false; P.gauge = AGF;
 
   // 練習用のかかし
   // ---- 敵の部隊：ふだんはリーダー1体だけが歩く。テリトリーに入ると手下が出てくる ----
@@ -780,6 +797,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var S0 = SQ[t.sq], sneak = !S0.engaged && !S0.cleared;
     if (sneak) dmg = sneakDmg(t, dmg);
     t.hp -= dmg; t.flash = 0.15; t.shk = t.big ? 0.15 : 0.2;
+    if (!LIM_NOW) limAdd(HITBY >= 0 ? HITBY : ctrl, LIM_HIT);   // 12-12 リミット：当てたとき（少なめ）
     var c = tcenter(t), pc0 = pcenter(), kx = c.x - pc0.x, ky = c.y - pc0.y, kl = Math.sqrt(kx * kx + ky * ky) || 1;
     if (!t.big && t.wind <= 0) { t.stun = 0.22; t.hop = 0; t.kbx = kx / kl; t.kby = ky / kl; }   // 小さい敵は少しのけぞる（大技の構えは止まらない）
     pops.push({ x: c.x, y: c.y - 14, t: 0, val: dmg, lv: lv });
@@ -796,7 +814,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   }
 
   function levelOf(ch) { return ch >= CH2 ? 2 : ch >= CH1 ? 1 : 0; }
-  function autoLv() { return P.gauge >= AG3 ? 3 : P.gauge >= AG2 ? 2 : P.gauge >= AG1 ? 1 : 0; }
+  function autoLv() { return P.gauge >= AGF ? 1 : 0; }
   function updateAttack(d) {
     var dt = 1 / 60;
     if (P.aimHold > 0) P.aimHold -= dt;
@@ -807,13 +825,12 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if ((d.x || d.y) && !(P.aimHold > 0)) { var l1 = Math.sqrt(d.x * d.x + d.y * d.y); P.ax = d.x / l1; P.ay = d.y / l1; }
       P.charging = false; P.lockFace = false; P.charge = 0;
       if (P.busy <= 0 && !P.sk && !P.dash && !P.mot) {         // 技の構え中は止まる
-        var b0 = autoLv();
-        P.gauge = Math.min(AG3, P.gauge + dt);
-        var b1 = autoLv();
-        if (b1 > b0 && b1 >= 2) effects.push({ type: "flash", t: 0, max: 0.18, lv: b1 - 1 });
+        var b0 = P.gauge >= AGF;
+        P.gauge = Math.min(AGF, P.gauge + dt);
+        if (!b0 && P.gauge >= AGF && inBattle) effects.push({ type: "flash", t: 0, max: 0.16, lv: 0 });   // 100%になった瞬間に少し光る
       }
       if (atkQ > 0) {
-        if (P.gauge >= AG1 && P.busy <= 0 && !P.sk && !P.dash && !P.mot) { atkQ = 0; release(autoLv() - 1); P.gauge = 0; }
+        if (P.gauge >= AGMIN && P.busy <= 0 && !P.sk && !P.dash && !P.mot) { atkQ = 0; ATKPOW = atkPow(P.gauge); release(0); ATKPOW = 1; P.gauge = 0; }
         else atkQ -= dt;
       }
       return;
@@ -889,7 +906,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (melee0) lv = 0;
     if (wpn === "staff" && !melee0) {
       P.busy = 0.24;
-      arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * [150, 180, 210][lv], vy: P.ay * [150, 180, 210][lv], dist: 0, max: [110, 160, 220][lv], dmg: [9, 16, 26][lv], lv: lv, pierce: false, hit: [], fire: true });
+      arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * [150, 180, 210][lv], vy: P.ay * [150, 180, 210][lv], dist: 0, max: [110, 160, 220][lv], dmg: Math.max(1, Math.round([9, 16, 26][lv] * ATKPOW)), lv: lv, pierce: false, hit: [], fire: true });
     } else if (wpn === "sword" || melee0) {
       var s = SWORD[lv];
       if (melee0) s = { r: s.r - 2, arc: s.arc, dmg: Math.round(s.dmg * 0.7), busy: s.busy, stop: s.stop };
@@ -900,13 +917,13 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         var tc = tcenter(t), dx = tc.x - c.x, dy = tc.y - c.y, dist = Math.sqrt(dx * dx + dy * dy);
         if (dist > s.r + 6) return;
         var da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
-        if (s.arc >= 360 || da * 180 / Math.PI <= s.arc / 2 + 10) { if (hitTarget(t, s.dmg, lv, null, "slash", ang)) hit = true; }
+        if (s.arc >= 360 || da * 180 / Math.PI <= s.arc / 2 + 10) { if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, null, "slash", ang)) hit = true; }
       });
-      if (hit) { freeze = s.stop; if (lv === 2) shake = 0.2; }
+      if (hit) { freeze = ATKPOW < 1 ? 1 : s.stop; if (lv === 2) shake = 0.2; }
     } else {
       var b = BOW[lv];
       P.busy = b.busy;
-      arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * b.v, vy: P.ay * b.v, dist: 0, max: b.range, dmg: b.dmg, lv: lv, pierce: b.pierce, hit: [] });
+      arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * b.v, vy: P.ay * b.v, dist: 0, max: b.range, dmg: Math.max(1, Math.round(b.dmg * ATKPOW)), lv: lv, pierce: b.pierce, hit: [] });
       if (lv === 2) shake = 0.1;
     }
   }
@@ -928,7 +945,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
           var t = TARGETS[j], tc = tcenter(t);
           if (a.hit.indexOf(j) >= 0 || inactive(t)) continue;
           if (Math.abs(a.x - tc.x) <= 7 && Math.abs(a.y - tc.y) <= 10) {
-            a.hit.push(j); hitTarget(t, a.dmg, a.lv, a.el || (a.fire ? "fire" : null), a.fire || a.el ? "magic" : "pierce", Math.atan2(a.vy, a.vx)); freeze = 2 + a.lv * 2;
+            a.hit.push(j); HITBY = a.by != null ? a.by : -1; LIM_NOW = !!a.lim; hitTarget(t, a.dmg, a.lv, a.el || (a.fire ? "fire" : null), a.fire || a.el ? "magic" : "pierce", Math.atan2(a.vy, a.vx)); freeze = 2 + a.lv * 2;
+            HITBY = -1; LIM_NOW = false;
             effects.push({ type: "spark", x: a.x, y: a.y, t: 0, max: 0.15, lv: a.lv });
             if (!a.pierce) { dead = true; break; }
           }
@@ -1196,6 +1214,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     shake = Math.max(shake, 0.08);
     var C = CHARS[m.ci];
     C.hp = Math.max(0, C.hp - dmg);
+    limAdd(m.ci, Math.max(LIM_HURT_MIN, dmg / C.hpMax * LIM_HURT));   // 12-12 リミット：受けたときは多め
     if (psn) C.poison = 8;
     if (C.hp <= 0) knockOut(m.ci);
     refreshCards();
@@ -1519,14 +1538,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function drawEffects() {
     var c = pcenter(), i, k;
     // 自動ため：攻撃の輪（1周目＝青の待ち→黄でふつうの攻撃OK、2周目＝橙、3周目＝赤）。技の構え中は出さない
-    if (AUTO && !P.sk && (inBattle || P.gauge < AG3)) {
-      var al = autoLv(), edges = [0, AG1, AG2, AG3], pr = al >= 3 ? 1 : (P.gauge - edges[al]) / (edges[al + 1] - edges[al]);
-      var R0 = big ? 15 : 12, cy0 = P.y + 10, cols = ["#6aa8ff", "#ffd84a", "#ff8a3a", "#ff5a7a"];
-      // 戦闘中の待ち（1周目）は足もとの横棒に出すので、輪は出さない
-      if (!(al === 0 && inBattle)) fxRing(c.x, cy0, R0, pr, cols[al === 0 ? 0 : Math.min(3, al + 1)], al === 0 ? null : cols[al], false);
-      if (al >= 3 && Math.floor(P.gauge * 12 + performance.now() / 80) % 2 === 0) {
-        for (k = 0; k < 4; k++) { var a8 = performance.now() / 160 + k * Math.PI / 2; fxDot(c.x + Math.cos(a8) * (R0 + 3), c.y - 6 + Math.sin(a8) * 10, 0.9, "#fff"); }
-      }
+    // 12-12 聖剣式：攻撃のあと輪が青でたまり、100%で黄。ためは1段だけ（Lv2・Lv3のためはなし）
+    if (AUTO && !P.sk && (inBattle || P.gauge < AGF) && !(P.busy > 0)) {
+      var pr = Math.min(1, P.gauge / AGF), R0 = big ? 15 : 12, cy0 = P.y + 10;
+      fxRing(c.x, cy0, R0, pr, pr >= 1 ? "#ffd84a" : "#6aa8ff", null, false);
     }
     // ためのリング（足もとを中心に、1段ごとに一周）
     if (P.charging) {
@@ -1710,12 +1725,111 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       var el = document.getElementById("c" + i).querySelector(".ag");
       el.querySelector("i").style.width = el.querySelector("i").style.height = Math.floor(C2.ag) + "%"; el.className = "ag" + (C2.ag >= 100 ? " full" : "");
     }
+    refreshLim(false);
   }   // big=敵の大技と自分のLv3だけ暗転
+
+  // ================= 12-12 リミット =================
+  // 攻撃を受けたとき（多め）と当てたときにたまる。戦闘が終わっても残る（この試作では端末に覚える）。満タンで種族ごとの大技1つ、出すときだけ暗転。
+  // ゲージの棒は足さず、ステータスのふちをだいだい色の線が1周してたまる。満タンでふちが光る。
+  var LIM_HURT = 90, LIM_HURT_MIN = 4, LIM_HIT = 1.5, HITBY = -1, LIM_NOW = false, limArm = null, limFx = null, limShown = ["", "", ""];
+  var RACE = ["human", "elf", "beast"];   // 試作の仮：アレン＝人間・ミラ＝エルフ・ソラ＝獣人
+  var LIMS = {
+    human: { name: "ブレイブブレード", desc: "前へ大きく切りはらう" },
+    elf:   { name: "精霊の光", desc: "見えている敵みんなに光の柱・仲間のHPを少し回復" },
+    beast: { name: "野生の咆哮", desc: "まわりを大きくなぎはらい、敵をしばらく動けなくする" },
+    dragon: { name: "竜の息吹", desc: "（まだ作っていない）" },
+    fairy: { name: "妖精の舞", desc: "（まだ作っていない）" }
+  };
+  function limInit() {   // CHARS ができてから呼ぶ
+    try { var limSv = JSON.parse(localStorage.getItem("bd2-limit") || "null"); if (limSv && limSv.length === 3) CHARS.forEach(function (C, k) { C.lim = Math.max(0, Math.min(100, Number(limSv[k]) || 0)); }); } catch (e) {}
+    CHARS.forEach(function (C) { if (typeof C.lim !== "number") C.lim = 0; });
+  }
+  function limSave() { try { localStorage.setItem("bd2-limit", JSON.stringify(CHARS.map(function (C) { return Math.round(C.lim); }))); } catch (e) {} }
+  function limAdd(ci, v) {
+    var C = CHARS[ci]; if (!C || C.down) return;
+    var was = C.lim; C.lim = Math.min(100, C.lim + v);
+    if (was < 100 && C.lim >= 100) note(C.name + "の リミットが たまった", "win");
+    if (Math.floor(was / 5) !== Math.floor(C.lim / 5)) limSave();
+  }
+  function stampBy(n0, ci) { for (var k = n0; k < arrows.length; k++) if (arrows[k].by == null) arrows[k].by = ci; }
+  function refreshLim(force) {
+    for (var i = 0; i < 3; i++) {
+      var C = CHARS[i], el = document.getElementById("c" + i), fr = el.querySelector(".lim");
+      if (!fr) { fr = document.createElement("i"); fr.className = "lim"; el.appendChild(fr); }
+      var full = C.lim >= 100 && !C.down, key = Math.floor(C.lim) + "|" + full + "|" + (limArm === i) + "|" + el.className.replace(/ ?lim\w+/g, "");
+      if (!force && limShown[i] === key) continue; limShown[i] = key;
+      fr.style.background = "conic-gradient(from 0deg, #ff7a2a " + Math.round(C.lim * 3.6) + "deg, rgba(255,255,255,0.06) 0deg)";
+      el.classList.toggle("limfull", full); el.classList.toggle("limarm", limArm === i);
+    }
+  }
+  function limTapSelf() {
+    var C = CHARS[ctrl];
+    if (C.lim < 100 || C.down) return;   // ふだんはタップしても何もおきない
+    if (!inBattle) { note("リミットは 戦闘中に使える", "info"); return; }
+    limArm = limArm === ctrl ? null : ctrl; skShown = ["", "", ""]; refreshSkillButtons(); refreshLim(true);
+  }
+  function limActor(ci) {
+    if (ci === ctrl) return { o: P, x: P.x, y: P.y, ax: P.ax, ay: P.ay };
+    for (var k = 0; k < allies.length; k++) if (allies[k].ci === ci) { var a = allies[k]; return { o: a, x: a.x, y: a.y, ax: a.aimx || 0, ay: a.aimy || 1, al: a }; }
+    return null;
+  }
+  function fireLimit(ci) {
+    var C = CHARS[ci], A = limActor(ci);
+    if (!A || C.lim < 100 || !inBattle || dark) return;
+    if (ci === ctrl) { P.sk = null; aimAt(); }
+    C.lim = 0; limSave(); limArm = null; skShown = ["", "", ""];
+    dark = { t: 0, max: DARK_T, name: LIMS[RACE[ci]].name, lv: 3, lim: true, ci: ci, ally: A.al || null, show: true };
+    note(C.name + "の " + LIMS[RACE[ci]].name, ci === ctrl ? "skill" : "ally");
+    refreshLim(true);
+  }
+  // 大技の中身（試作の仮。種族ごとに1つ。強さはあとで表で決める）
+  function doLimit(ci) {
+    var A = limActor(ci); if (!A) return;
+    var c = { x: A.x + 8, y: A.y + 4 }, ang = Math.atan2(A.ay, A.ax), r = RACE[ci];
+    LIM_NOW = true; HITBY = ci;
+    if (r === "human") {
+      startSwing(A.o, ang, 220, 0.35, 2.5);
+      effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 64, arc: 220, t: 0, max: 0.4, lv: 2 });
+      effects.push({ type: "slam", x: c.x + Math.cos(ang) * 30, y: c.y + Math.sin(ang) * 30 + 4, r: 56, t: 0, max: 0.45 });
+      swordHit(c, ang, 64, 220, 70, 2, 10); shake = 0.35;
+      limFx = { k: "human", t: 0, max: 0.6 };
+    } else if (r === "elf") {
+      var hitL = [];
+      TARGETS.forEach(function (t) { if (inactive(t)) return; var tc = tcenter(t); if (Math.abs(tc.x - c.x) < VW * 0.6 && Math.abs(tc.y - c.y) < VH * 0.6) hitL.push(t); });
+      limFx = { k: "elf", t: 0, max: 1.0, L: hitL.map(function (t) { return { t: t, x: tcenter(t).x, y: tcenter(t).y, done: false }; }) };
+      CHARS.forEach(function (C2) { if (!C2.down) C2.hp = Math.min(C2.hpMax, C2.hp + Math.ceil(C2.hpMax * 0.2)); }); refreshCards();
+    } else {
+      startSwing(A.o, ang, 720, 0.5, 1.6);
+      effects.push({ type: "slam", x: c.x, y: c.y + 4, r: 70, t: 0, max: 0.5 });
+      effects.push({ type: "slash", x: c.x, y: c.y, ang: 0, r: 56, arc: 360, t: 0, max: 0.4, lv: 2 });
+      TARGETS.forEach(function (t) { if (inactive(t)) return; var tc = tcenter(t), dx = tc.x - c.x, dy = tc.y - c.y; if (dx * dx + dy * dy <= 62 * 62 && hitTarget(t, 50, 2, null, "slash", Math.atan2(dy, dx))) { t.stun = Math.max(t.stun || 0, 2.0); t.wind = 0; } });
+      freeze = 8; shake = 0.4;
+      limFx = { k: "beast", t: 0, max: 0.6 };
+    }
+    LIM_NOW = false; HITBY = -1;
+  }
+  function updateLimFx(dt) {
+    if (!limFx) return;
+    limFx.t += dt;
+    if (limFx.k === "elf") limFx.L.forEach(function (q, k) {
+      if (!q.done && limFx.t >= 0.15 + k * 0.12) { q.done = true; LIM_NOW = true; HITBY = dark ? dark.ci : -1; elHit(q.t, "light"); hitTarget(q.t, 45, 2, "light", "magic", -Math.PI / 2); LIM_NOW = false; HITBY = -1; shake = 0.12; limFx.max = Math.max(limFx.max, limFx.t + 0.5); }
+    });
+    if (limFx.t >= limFx.max) limFx = null;
+  }
+  function drawLimFx() {
+    if (!limFx || limFx.k !== "elf") return;
+    limFx.L.forEach(function (q, k) {
+      var s = limFx.t - (0.15 + k * 0.12); if (s < -0.15 || s > 0.5) return;
+      var a = s < 0 ? (s + 0.15) / 0.15 * 0.4 : 1 - s / 0.5, w = s < 0 ? 2 : 10;
+      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = "#fff4a8"; ctx.fillRect(Math.round(q.x - w / 2), camY - 8, w, q.y - camY + 12); ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(q.x - w / 4), camY - 8, Math.max(1, w / 2), q.y - camY + 12); ctx.restore();
+    });
+  }
   P.sk = null; P.dash = null;
   var SKCOL = ["#ffd84a", "#ff8a3a", "#ff5a7a"];
 
   function skPress(i) {
     if (popOn()) { popUse(i); return; }
+    if (i === 0 && limArm !== null && !menuOpen) { if (!dark && !P.mot && !P.dash) fireLimit(ctrl); return; }   // 12-12 リミットの大技
     if (selfOn()) { selfPick(i); return; }
     if (AUTO && P.sk && !menuOpen && !dark && P.sk.i === i && P.sk.set === curSet) { P.sk = null; return; }   // 構え中に同じ技＝やめる
     if (AUTO && !menuOpen && !dark) { var dd = SKILLS[curSet][i]; if (dd && !(P.busy > 0) && !P.dash && !P.mot && skReady(i) && CHARS[ctrl].mp >= dd.mp) openSelfPop(i); else if (dd && CHARS[ctrl].mp < dd.mp) pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
@@ -1988,19 +2102,19 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   // 見せ場の暗転：白く光る → 背景だけ暗くなる → 技を出す人だけ動き、ほかは止まって見ている（聖剣3の見せ方）
   function updateShow() {
     var dt = 1 / 60; dark.t += dt;
-    if (!dark.started && dark.t >= 0.3) { dark.started = true; dark.after = 0; if (dark.order) orderSkill(dark.ally, dark.order, dark.lv); else doSkill(dark.set, dark.i, dark.lv); }
+    if (!dark.started && dark.t >= 0.3) { dark.started = true; dark.after = 0; if (dark.lim) doLimit(dark.ci); else if (dark.order) orderSkill(dark.ally, dark.order, dark.lv); else doSkill(dark.set, dark.i, dark.lv); }
     if (!dark.started) return;
     if (freeze > 0) { freeze--; return; }
     tickSwing(P, dt); if (dark.ally) tickSwing(dark.ally, dt);
-    updateMotion(); updateEffects(); updateElHits();
-    if (!P.mot && !arrows.length) { dark.after += dt; if (dark.after >= 0.4) dark = null; }
+    updateMotion(); updateEffects(); updateElHits(); if (dark.lim) updateLimFx(dt);
+    if (!P.mot && !arrows.length && !(dark.lim && limFx)) { dark.after += dt; if (dark.after >= 0.4) dark = null; }
   }
   // 足もとの横棒（11-13）：操作キャラだけ。硬直＝濃い青（へっていく）、クールダウン＝うすい青（たまっていく）。ボタンの青い待ちと同じ色
   function drawWaitBar() {
     if (!AUTO || !inBattle || dark) return;
     var c = pcenter(), w = big ? 22 : 16, x = Math.round(c.x - w / 2), y = P.y + (big ? 22 : 19), f, col;
     if (P.busy > 0 && P.busyMax > 0) { f = P.busy / P.busyMax; col = "#2a5ad8"; }
-    else if (!P.sk && P.gauge < AG1) { f = P.gauge / AG1; col = "#8cc4ff"; }
+    else if (!P.sk && P.gauge < AGMIN) { f = P.gauge / AGMIN; col = "#8cc4ff"; }
     else return;
     px(x - 1, y - 1, w + 2, 4, "#10101a");
     px(x, y, Math.max(1, Math.round(w * f)), 2, col);
@@ -2030,16 +2144,23 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   }
   function drawDarkName() {
     if (!dark) return;
-    var txt = dark.name + "  Lv" + dark.lv, w = txt.length * 9 + 24, W = VW;
-    px(W / 2 - w / 2, 14, w, 18, "rgba(10,8,20,0.85)"); px(W / 2 - w / 2, 14, w, 1, SKCOL[dark.lv - 1]); px(W / 2 - w / 2, 31, w, 1, SKCOL[dark.lv - 1]);
+    var txt = dark.lim ? dark.name : dark.name + "  Lv" + dark.lv, w = txt.length * (dark.lim ? 11 : 9) + 24, W = VW, lc = dark.lim ? "#ffe9a0" : SKCOL[dark.lv - 1];
+    px(W / 2 - w / 2, 14, w, 18, "rgba(10,8,20,0.85)"); px(W / 2 - w / 2, 14, w, 1, lc); px(W / 2 - w / 2, 31, w, 1, lc);
     ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.fillText(txt, W / 2, 27);
   }
   var skEls = [document.getElementById("sk0"), document.getElementById("sk1"), document.getElementById("sk2")], skShown = ["", "", ""];
   var skWasCd = [false, false, false];
   function refreshSkillButtons() {
     if (document.documentElement.className === "pop") return;   // 仲間用のボタンを出しているあいだは書きかえない
+    if (limArm !== null && (limArm !== ctrl || CHARS[ctrl].lim < 100 || !inBattle || CHARS[ctrl].down)) { limArm = null; skShown[0] = ""; refreshLim(true); }
     for (var i = 0; i < 3; i++) {
       var d = SKILLS[curSet][i], el = skEls[i];
+      if (i === 0 && limArm !== null) {   // 12-12 リミットの大技（いちばん上の技ボタンが変わる）
+        if (skShown[0] === "lim") continue; skShown[0] = "lim";
+        el.querySelector(".nm").textContent = LIMS[RACE[ctrl]].name; el.querySelector(".st").textContent = "リミット";
+        el.querySelector(".cd").style.background = "none"; el.querySelector(".sec").textContent = "";
+        el.className = "sk lim"; continue;
+      }
       if (!d) {
         if (skShown[i] === "empty") continue;
         skShown[i] = "empty";
@@ -3386,6 +3507,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     { name: "ソラ",   lv: 12, pal: ["#6a3a1c", "#40220e", "#7a4a9a", "#a070c8"], hpMax: 95,  mpMax: 40, wpns: ["bow", "sword"],   tac: "gan" }
   ];
   CHARS.forEach(function (C, i) { C.hp = C.hpMax; C.mp = C.mpMax;   /* 12-10：HP・MP 満タンで始める（前は 7割・5割5分などから） */ C.w = 0; C.ab = {}; C.down = false; C.poison = 0; C.ag = 50; });
+  limInit();   // 12-12 リミット（戦闘が終わっても残る）
   var RMAP = { sword: "sword", staff: "mage", bow: "archer" };
   function roleOf(ci) { var C = CHARS[ci]; return RMAP[C.wpns[C.w]]; }
   // 作戦：ねらう距離・攻撃の間かく
@@ -3439,7 +3561,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     return best;
   }
   // 仲間の技を出す（lv=ためた段階 1〜3。段階が上がるほど強く・広く）
-  function orderSkill(a, sk, lv) {
+  function orderSkill(a, sk, lv) { HITBY = a.ci; var n0 = arrows.length; orderSkill0(a, sk, lv); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
+  function orderSkill0(a, sk, lv) {
     lv = lv || 1;
     var m = [1, 1.5, 2.2][lv - 1], L = lv - 1;
     if (sk.k === "heal") { healArea(a.healHc != null ? a.healHc : lowestHp(), lv, 0.4); return; }
@@ -3503,13 +3626,15 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1a1420"; ctx.fillText(lab, c.x + 1, a.y - (big ? 17 : 9)); ctx.fillStyle = "#a8f0b0"; ctx.fillText(lab, c.x, a.y - (big ? 18 : 10));
   }
 
-  function allySkill(a) {
+  function allySkill(a) { HITBY = a.ci; var n0 = arrows.length; allySkill0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
+  function allySkill0(a) {
     var c = { x: a.x + 8, y: a.y + 4 }, r = roleOf(a.ci), ang = Math.atan2(a.aimy, a.aimx), k;
     if (r === "sword") { startSwing(a, ang, 360, 0.3, 1.6); effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 34, arc: 360, t: 0, max: 0.3, lv: 1 }); swordHit(c, ang, 34, 360, 18, 1, 4); }
     else if (r === "archer") { for (k = -1; k <= 1; k++) { var a2 = ang + k * 0.2; arrows.push({ x: c.x, y: c.y, vx: Math.cos(a2) * 240, vy: Math.sin(a2) * 240, dist: 0, max: 170, dmg: 10, lv: 1, pierce: false, hit: [] }); } }
     else arrows.push({ x: c.x, y: c.y, vx: a.aimx * 170, vy: a.aimy * 170, dist: 0, max: 200, dmg: 26, lv: 2, pierce: false, hit: [], fire: true });
   }
-  function allyAttack(a) {
+  function allyAttack(a) { HITBY = a.ci; var n0 = arrows.length; allyAttack0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
+  function allyAttack0(a) {
     var c = { x: a.x + 8, y: a.y + 4 }, r = roleOf(a.ci);
     if (r === "sword") {
       effects.push({ type: "slash", x: c.x, y: c.y, ang: Math.atan2(a.aimy, a.aimx), r: 22, arc: 110, t: 0, max: 0.16, lv: 0 }); startSwing(a, Math.atan2(a.aimy, a.aimx), 110, 0.2);
@@ -3834,6 +3959,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (pk) el.className += " " + pk;
       el.querySelector(".nmr span").textContent = pk && path[0] === "item" ? "HP" + C.hp + (C.poison > 0 ? " 毒" : "") : "Lv" + C.lv;
     }
+    if (typeof CHARS[0].lim === "number") refreshLim(true);   // 12-12 リミットの枠（className を書きなおしたので）
   }
   var mbEl = document.getElementById("menuBtn"), mbShown = "", atkShown = "", atkWasWait = false;
   // 攻撃ボタンの中に、輪と同じゲージ（自動ためのとき）
@@ -3850,26 +3976,24 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var ready = skd && skLevel() >= skMax();
     var sfr = skd ? Math.min(1, P.sk.t / (skd.lap * skMax())) : 0;
     var pz = !!peaceShown && !skd;   // 12-10：戦闘の外は「先制」。ための段階（点・色）は出さない
-    var key = pz ? "pz|" + (autoLv() === 0 ? Math.round(P.gauge * 20) : "r") : AUTO ? (skd ? "sk|" + skd.name + "|" + ready + "|" + (P.sk.held ? 1 : 0) + "|" + Math.round(sfr * 40) + "|" + skLevel() : Math.round(P.gauge * 20) + "|" + autoLv()) : "";
+    var key = pz ? "pz|" + (autoLv() === 0 ? Math.round(P.gauge * 20) : "r") : AUTO ? (skd ? "sk|" + skd.name + "|" + ready + "|" + (P.sk.held ? 1 : 0) + "|" + Math.round(sfr * 40) + "|" + skLevel() : Math.floor(Math.min(1, P.gauge / AGF) * 100) + "|" + autoLv()) : "";
     if (key === atkShown) return; atkShown = key;
     if (pz) {
       atkBtn.innerHTML = "先制";
-      var w0 = AUTO && autoLv() === 0, pr0 = Math.min(1, P.gauge / AG1);
+      var w0 = AUTO && autoLv() === 0, pr0 = Math.min(1, P.gauge / AGF);
       atkBtn.className = (atkBtn.className.indexOf("down") >= 0 ? "down " : "") + (w0 ? "wait" : "");
       atkBtn.style.background = w0 ? "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(pr0 * 100) + "%, #1c1a18 " + Math.round(pr0 * 100) + "%)" : "";
       return;
     }
-    atkBtn.innerHTML = skd ? "<span style='font-size:12px;line-height:1.1'>" + skd.name + "<br>" + (ready ? "出す" : P.sk.held ? "ため中…" : "たまったら出る") + "</span>" + lvDots(skLevel(), P.sk.tgt || skMax(), true) : "攻撃" + (AUTO ? lvDots(autoLv(), 3, false) : "");
+    atkBtn.innerHTML = skd ? "<span style='font-size:12px;line-height:1.1'>" + skd.name + "<br>" + (ready ? "出す" : P.sk.held ? "ため中…" : "たまったら出る") + "</span>" + lvDots(skLevel(), P.sk.tgt || skMax(), true) : "攻撃" + (AUTO ? "<span style='display:block;font-size:10px;line-height:1;margin-top:2px;color:" + (P.gauge >= AGF ? "#ffd84a" : "#9ac4ff") + "'>" + Math.floor(Math.min(1, P.gauge / AGF) * 100) + "%</span>" : "");
     if (skd) { atkBtn.className = atkBtn.className.indexOf("down") >= 0 ? "down" : ""; atkWasWait = false; var skc = ["rgba(255,216,74,0.5)", "rgba(255,138,58,0.55)", "rgba(255,90,122,0.6)"][(P.sk.tgt || skMax()) - 1]; atkBtn.style.background = ready ? ["#6a5414", "#7a4a14", "#7a2436"][(P.sk.tgt || skMax()) - 1] : "conic-gradient(" + skc + " " + Math.round(sfr * 360) + "deg, #3a2f24 0deg)"; return; }
     if (!AUTO) { atkBtn.style.background = ""; atkBtn.className = ""; return; }
-    var al = autoLv(), edges = [0, AG1, AG2, AG3], pr = al >= 3 ? 1 : (P.gauge - edges[al]) / (edges[al + 1] - edges[al]);
-    var col = ["", "rgba(255,216,74,0.4)", "rgba(255,138,58,0.55)", "rgba(255,90,122,0.6)"];   // ふつう＝黄・ため1＝橙・ため2＝赤（技の Lv1〜3 と同じ色）
-    // 1周目（次の攻撃まで）＝暗いボタンに下から上へ青がたまる（待ちは寒色）。2周目から＝ため（暖色）
-    var nowWait = al === 0;
+    // 12-12 聖剣式：100%まで＝暗いボタンに下から上へ青がたまる（途中でも押せる・弱い）。100%＝黄
+    var pr = Math.min(1, P.gauge / AGF), nowWait = pr < 1;
     atkBtn.className = (atkBtn.className.indexOf("down") >= 0 ? "down " : "") + (nowWait ? "wait" : (atkWasWait ? "ready" : (atkBtn.className.indexOf("ready") >= 0 ? "ready" : "")));
     atkWasWait = nowWait;
     if (nowWait) atkBtn.style.background = "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(pr * 100) + "%, #1c1a18 " + Math.round(pr * 100) + "%)";
-    else atkBtn.style.background = "conic-gradient(" + col[Math.min(3, al + 1)] + " " + Math.round(pr * 360) + "deg, " + col[al] + " 0deg)";
+    else atkBtn.style.background = "rgba(255,216,74,0.4)";
   }
   function refreshMenuBtn() { var t = "☰ メニュー"; if (t !== mbShown) { mbShown = t; mbEl.textContent = t; } }
   // タップ＝操作キャラを交代、長押し＝メニューの作戦を開く
@@ -3880,7 +4004,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     el.addEventListener("pointerup", function (e) { if (lp) { clearTimeout(lp); lp = null; } if (fired) return;
       if (isHealPick()) { if (!CHARS[i].down) { healTgt = i; refreshCards(); } return; }   // 回復の相手を変える
       if (menuOpen && path[0] === "pop") { if (i !== path[1] && i !== ctrl && !CHARS[i].down) openSkPop(i); else closeMenu(); return; }
-      if (menuOpen) { if (path[0] === "tac" && i !== ctrl && !CHARS[i].down) { path = ["tac", i]; renderMenu(); } else cardPick(i); } else if (i !== ctrl && !CHARS[i].down) openSkPop(i); else switchTo(i); });   // 戦闘中に仲間をタップ＝止まって技のリスト   // 戦闘中に仲間をタップ＝止まって技をえらぶ
+      if (menuOpen) { if (path[0] === "tac" && i !== ctrl && !CHARS[i].down) { path = ["tac", i]; renderMenu(); } else cardPick(i); } else if (i !== ctrl && !CHARS[i].down) openSkPop(i); else if (i === ctrl) limTapSelf(); else switchTo(i); });   // 12-12 自分のステータス：ふだんは反応しない。リミット満タンで光っている時だけ、タップで技ボタンが大技に   // 戦闘中に仲間をタップ＝止まって技のリスト   // 戦闘中に仲間をタップ＝止まって技をえらぶ
     el.addEventListener("pointercancel", function () { if (lp) { clearTimeout(lp); lp = null; } });
     el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   });
@@ -3944,6 +4068,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     } else {
       // 1. 技をえらぶ（技ボタン＝仲間の技、攻撃＝切りかえ、A/B＝仲間の技セット）
       for (j = 0; j < 3; j++) { var k2 = L[j]; setBtn(skEls[j], k2 ? k2.name : "", k2 ? (GAUGE && !gReady(ci) ? "ゲージまち" : "MP" + k2.mp + "〜") : "", !k2 || C.mp < k2.mp || !inBattle || (GAUGE && !gReady(ci))); }
+      if (C.lim >= 100 && inBattle) { setBtn(skEls[0], LIMS[RACE[ci]].name, "リミット", false); skEls[0].className = "sk lim"; }   // 12-12 仲間のリミット：いちばん上が大技に
       atkBtn.textContent = "切りかえ";
       document.getElementById("swap").innerHTML = (b ? "A/<span style='color:#6ccf7a'>B</span>" : "<span style='color:#6ccf7a'>A</span>/B") + "<br><small>" + C.name + "</small>";
     }
@@ -3956,6 +4081,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function popSwitch() { var oc = path[1]; if (path.length === 3) { path = ["pop", oc]; openSkPop(oc); return; } closeMenu(); switchTo(oc); }   // Lv えらび中は「もどる」
   function popUse(j) {
     var oc = path[1], L = orderList(oc), C = CHARS[oc];
+    if (path.length === 2 && j === 0 && C.lim >= 100 && inBattle) { closeMenu(); fireLimit(oc); return; }   // 12-12 仲間のリミットの大技
     if (path.length === 2) { if (L[j] && C.mp >= L[j].mp && inBattle && !(GAUGE && !gReady(oc))) { path = ["pop", oc, j]; openSkPop(oc); } return; }
     var sk = L[path[2]], lv = j + 1, al = null;
     if (C.mp < lvMp(sk, lv)) return;
@@ -4221,6 +4347,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     drawHealMark();
     drawSkillRing();
     drawEffects();
+    drawLimFx();
     drawWaitBar();
     drawItemFx(); flushRings();
     drawEncounter();
@@ -4606,6 +4733,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   });
   bindAll("button[data-icd]", function () { itemCDmax = Number(this.getAttribute("data-icd")); CHARS.forEach(function (C) { C.icd = 0; }); refreshButtons(); this.blur(); });
 
+  bindAll("button[data-limset]", function () { var v = Number(this.getAttribute("data-limset")); CHARS.forEach(function (C) { C.lim = v; }); limSave(); limArm = null; skShown = ["", "", ""]; refreshLim(true); this.blur(); });   // 12-12 リミットのためし
   bindAll("button[data-big]", function () { big = this.getAttribute("data-big") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("grid").addEventListener("click", function () { showGrid = !showGrid; refreshButtons(); this.blur(); });
   try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
