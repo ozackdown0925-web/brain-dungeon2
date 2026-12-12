@@ -280,6 +280,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-pb="0">ぜんぶ（前の形）</button>
       </div>
       <div class="grp">
+        <div class="lbl">地形をタイルで組む（12-12 道筋の表 B2。雪山・まわりが壁だけ）</div>
+        <button data-tl="0">直接描く（今の形）</button><button data-tl="4">タイルを並べる（模様4こ）</button><button data-tl="2">タイル（模様2こ）</button><button data-tl="1">タイル（模様1こ）</button>
+      </div>
+      <div class="grp">
         <div class="lbl">暗転の長さ（時間が止まる）</div>
         <button data-dk="0.5">短め</button>
         <button data-dk="1">ふつう</button>
@@ -3437,8 +3441,42 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     return { url: cv.toDataURL(), names: CK.map(function (k) { return k.nm; }) };
   };
   var roomCv = null;
+  // 12-12 B2：描いた部屋を16ドットのタイルに切り、同じ種類（まわり8マスの形。tools/cut-tiles.js と同じ分け方）のタイルを並べなおす
+  var TILEV = 0;
+  function tileKeyAt(M, r, c) {
+    function at(a, b) { return (a < 0 || a >= M.length || b < 0 || b >= M[0].length) ? "#" : (M[a].charAt(b) === "o" ? "." : M[a].charAt(b)); }
+    function rock(a, b) { return at(a, b) === "#"; }
+    function face(a, b) { if (!rock(a, b)) return 0; if (!rock(a + 1, b)) return 2; if (!rock(a + 2, b)) return 1; return 0; }
+    function top(a, b) { return rock(a, b) && !face(a, b); }
+    function blob(f) {
+      var n = f(r - 1, c), e = f(r, c + 1), so = f(r + 1, c), w = f(r, c - 1);
+      return [n, e, so, w, n && e && f(r - 1, c + 1), so && e && f(r + 1, c + 1), so && w && f(r + 1, c - 1), n && w && f(r - 1, c - 1)].map(function (x) { return x ? 1 : 0; }).join("");
+    }
+    var d = face(r, c);
+    if (d) return "F" + d + (face(r, c - 1) === d ? 1 : 0) + (face(r, c + 1) === d ? 1 : 0);
+    if (rock(r, c)) return "T" + blob(top);
+    return "G" + blob(rock);
+  }
+  function retile(src, K) {
+    var M = MAP, R = M.length, C = M[0].length, groups = {}, r, c, k, a, b;
+    function nearPillar(rr, cc) { for (a = -1; a <= 1; a++) for (b = -1; b <= 1; b++) { var q = M[rr + a]; if (q && q.charAt(cc + b) === "o") return true; } return false; }
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) {   // 柱のまわりはタイルの元にしない（柱は上に置く物なので）
+      k = tileKeyAt(M, r, c); if (!groups[k]) groups[k] = [];
+      if (!nearPillar(r, c)) groups[k].push([r, c]);
+    }
+    var out = document.createElement("canvas"); out.width = src.width; out.height = src.height;
+    var g = out.getContext("2d"); g.drawImage(src, 0, 0);
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) {
+      if (nearPillar(r, c)) continue;
+      var L = groups[tileKeyAt(M, r, c)]; if (!L || !L.length) continue;
+      var n = Math.min(K, L.length), pick = L[Math.floor(L.length * ((((r * 73856093) ^ (c * 19349663)) >>> 0) % n) / n)];
+      g.drawImage(src, pick[1] * T, pick[0] * T, T, T, c * T, r * T, T, T);
+    }
+    return out;
+  }
   function drawRoom() {
-    if (!roomCv) { roomCv = document.createElement("canvas"); roomCv.width = W; roomCv.height = H; var keep = ctx; ctx = roomCv.getContext("2d"); paintRoom(); ctx = keep; }
+    if (!roomCv) { roomCv = document.createElement("canvas"); roomCv.width = W; roomCv.height = H; var keep = ctx; ctx = roomCv.getContext("2d"); paintRoom(); ctx = keep;
+      if (TILEV && roomCols === 46 && TERRAIN === "mount3" && STAGE === "snowwall") roomCv = retile(roomCv, TILEV); }
     ctx.drawImage(roomCv, 0, 0);
     if (showGrid) {
       ctx.fillStyle = "rgba(255,255,255,0.18)";
@@ -4661,6 +4699,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-dr") === "1") === DROP_OLD ? "on" : "";
     bs = document.querySelectorAll("button[data-stg]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-stg") === STAGE ? "on" : "";
+    bs = document.querySelectorAll("button[data-tl]");
+    for (i = 0; i < bs.length; i++) bs[i].className = Number(bs[i].getAttribute("data-tl")) === TILEV ? "on" : "";
     bs = document.querySelectorAll("button[data-sd]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-sd") === "1") === SIDE_OLD ? "on" : "";
     bs = document.querySelectorAll("button[data-bo]");
@@ -4729,6 +4769,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-lk]", function () { atkLock = this.getAttribute("data-lk") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-rm]", function () { roomView = "orig"; origCols = Number(this.getAttribute("data-rm")); buildRoom(origCols); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-dr]", function () { DROP_OLD = this.getAttribute("data-dr") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
+  bindAll("button[data-tl]", function () { TILEV = Number(this.getAttribute("data-tl")); if (TILEV) { STAGE = "snowwall"; TERRAIN = "mount3"; buildRoom(46); } roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = "mount3"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-sd]", function () { SIDE_OLD = this.getAttribute("data-sd") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-bo]", function () { BORDER_OLD = this.getAttribute("data-bo") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
