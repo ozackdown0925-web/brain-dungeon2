@@ -1765,7 +1765,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       el.classList.toggle("limfull", full); el.classList.toggle("limarm", limReady(i));
       var lb = el.querySelector(".limbtn");
       if (!lb) { lb = document.createElement("span"); lb.className = "limbtn"; el.appendChild(lb); }
-      if (limReady(i)) lb.innerHTML = LIMS[RACE[i]].name + "<small>タップで大技</small>";
+      if (limReady(i)) {   // 文字の大きさはカードの幅に合わせる（スマホのせまいカードでもおさまるように）
+        var nm0 = LIMS[RACE[i]].name, cw = el.clientWidth - 10, fs = Math.max(8, Math.min(14, Math.floor(cw / nm0.length))), fs2 = Math.max(7, Math.min(10, Math.floor(cw / 6), Math.round(fs * 0.8)));
+        lb.innerHTML = "<span style='font-size:" + fs + "px;white-space:nowrap'>" + nm0 + "</span><small style='font-size:" + fs2 + "px;white-space:nowrap'>タップで大技</small>";
+      }
     }
   }
   function limTapSelf() {
