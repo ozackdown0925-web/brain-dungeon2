@@ -58,8 +58,7 @@ body.peace .sk, body.peace #swap { opacity: 0 !important; transform: scale(0.6);
 .card.limfull .lim { background: #ffe9a0 !important; }
 .card.limarm { background: #4a3a10; }
 @keyframes limglow { 0%, 100% { box-shadow: 0 0 3px 1px rgba(255,216,74,0.55); } 50% { box-shadow: 0 0 10px 3px rgba(255,216,74,0.95); } }
-.sk.lim { border-color: #ffd84a; background: #5a4410; animation: limglow 1s ease-in-out infinite; }
-.sk.lim .nm { color: #ffe9a0; font-size: 9px; letter-spacing: -0.5px; white-space: nowrap; }
+#atk.lim { border-color: #ffd84a; background: #5a4410 !important; color: #ffe9a0; animation: limglow 1s ease-in-out infinite; }
 .card .tag { flex: none; font-size: 10px; font-weight: 700; color: #fff; border-radius: 4px; padding: 3px 4px; }
 .card .bars { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .card .nmr { display: flex; justify-content: space-between; white-space: nowrap; }
@@ -519,7 +518,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     b: "<b>B マスに寄せる</b>：自由に動けるが、離すと半マス（8ドット）の線まで歩いて止まる。まっすぐ進むときは線にそろう。"
   };
   var ATK_HELP0 = "<br>攻撃（スペース）：長押しでため、離すと出る。<br>技（キーボード 1・2・3）：押すとリングが回り、1周で Lv1。押したままにすると2周目で Lv2・3周目で Lv3（★の数まで）。すぐ離しても1周してから出る。ため中に歩ける技（ボタンに「歩」）と、その場で止まる技がある。止まる技も向きは変えられる。<br>A/B（キーボード Q）：技のセット A と B を切りかえる（武器はそのまま）。<br>メニュー（キーボード M、Esc で1つもどる）：時間が止まる。道具→だれに、のように1つずつ選ぶ（右へ続く）。道具を使うとメニューがとじて、使う演出のあと効く。ステータスの長押しで、その人の作戦。";
-  var ATK_HELP_AUTO = "<br><b>聖剣式</b>（12-12）<br>攻撃（スペース）：攻撃したあと、足もとの輪と攻撃ボタンが青でたまっていく（ボタンに%）。100%（黄）で ふつうの威力。途中でも出せるが弱い（すぐ出すと2割、99%でも8割）。ため攻撃（Lv2・Lv3）はない。たまるあいだも、ふつうの速さで歩ける。<br>リミット（12-12）：攻撃を受けたとき（多め）と当てたときに、ステータスのふちのだいだい色の線がたまる。戦闘が終わっても残る。満タンでふちが光る。光った自分のステータスをタップ→いちばん上の技ボタンが種族の大技に変わり、押すと暗転して出る（もう1回タップでやめる）。仲間は、光っているときにステータスをタップすると、技のリストのいちばん上が大技になる。<br>技（キーボード 1・2・3）：押すと時間が止まり、技ボタンが Lv1・Lv2・Lv3（MP）に変わる（攻撃ボタン＝技の名前、A/B ボタン＝もどる）。Lv をえらぶと時間が動き、その Lv までたまる。足もとの輪と攻撃ボタンは、えらんだ Lv の色（Lv1 黄・Lv2 橙・Lv3 赤）で1周する。たまったら攻撃ボタン（「出す」に変わる）で出る。技を出したあとは、通常攻撃も1周待つ（キャラの行動のクールダウン）。戦闘中は、動けない間（濃い青）と待ち（うすい青）が足もとの横棒にも出る。たまる前に押すと、たまったところで出る。構えのあいだはゆっくり歩ける。同じ技ボタンをもう1回で構えをやめる。別の技ボタンで構えなおし。<br>A/B（キーボード Q）：技のセット A と B を切りかえる。<br>メニュー（キーボード M）：時間が止まる。";
+  var ATK_HELP_AUTO = "<br><b>聖剣式</b>（12-12）<br>攻撃（スペース）：攻撃したあと、足もとの輪と攻撃ボタンが青でたまっていく（ボタンに%）。100%（黄）で ふつうの威力。途中でも出せるが弱い（すぐ出すと2割、99%でも8割）。ため攻撃（Lv2・Lv3）はない。たまるあいだも、ふつうの速さで歩ける。<br>リミット（12-12）：攻撃を受けたとき（多め）と当てたときに、ステータスのふちのだいだい色の線がたまる。戦闘が終わっても残る。満タンでふちが光る。光った自分のステータスをタップ→時間が止まり、攻撃ボタンが種族の大技に変わる。押すと暗転して出る（もどる・もう1回タップでやめる）。仲間は、光っているときにステータスをタップすると、攻撃ボタン（ふだんは切りかえ）が大技になる。技ボタンはどちらも変わらない。<br>技（キーボード 1・2・3）：押すと時間が止まり、技ボタンが Lv1・Lv2・Lv3（MP）に変わる（攻撃ボタン＝技の名前、A/B ボタン＝もどる）。Lv をえらぶと時間が動き、その Lv までたまる。足もとの輪と攻撃ボタンは、えらんだ Lv の色（Lv1 黄・Lv2 橙・Lv3 赤）で1周する。たまったら攻撃ボタン（「出す」に変わる）で出る。技を出したあとは、通常攻撃も1周待つ（キャラの行動のクールダウン）。戦闘中は、動けない間（濃い青）と待ち（うすい青）が足もとの横棒にも出る。たまる前に押すと、たまったところで出る。構えのあいだはゆっくり歩ける。同じ技ボタンをもう1回で構えをやめる。別の技ボタンで構えなおし。<br>A/B（キーボード Q）：技のセット A と B を切りかえる。<br>メニュー（キーボード M）：時間が止まる。";
   var ATK_HELP = ATK_HELP0;
 
   // ---- プレイヤー ----
@@ -549,6 +548,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   atkBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); if (allyCh) return; if (popOn()) { if (path.length === 3) return; popSwitch(); return; } if (selfOn()) return; atkId = e.pointerId; try { atkBtn.setPointerCapture(e.pointerId); } catch (err) {} atkPress(); atkHeld = true; atkBtn.className = "down"; });
   // 自動ため：押した瞬間に1回だけ。輪が1周する少し前（0.2秒）に押したら、1周したところで出る（予約）
   function atkPress() {
+    if (limPopOn()) { closeMenu(); fireLimit(ctrl); return; }   // 12-12 止まっているあいだの攻撃ボタン＝大技
     if (!AUTO || menuOpen) return;
     if (P.sk) { P.sk.held = false; return; }   // 技の構え中に攻撃ボタン＝その Lv で出す（Lv1になる前なら Lv1 で出る）
     if (P.gauge >= AGMIN - 0.1) atkQ = 0.25;   // 12-12：100%前でも出せる（弱い）
@@ -1756,17 +1756,34 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (var i = 0; i < 3; i++) {
       var C = CHARS[i], el = document.getElementById("c" + i), fr = el.querySelector(".lim");
       if (!fr) { fr = document.createElement("i"); fr.className = "lim"; el.appendChild(fr); }
-      var full = C.lim >= 100 && !C.down, key = Math.floor(C.lim) + "|" + full + "|" + (limArm === i) + "|" + el.className.replace(/ ?lim\w+/g, "");
+      var full = C.lim >= 100 && !C.down, key = Math.floor(C.lim) + "|" + full + "|" + (limArm === i && limPopOn()) + "|" + el.className.replace(/ ?lim\w+/g, "");
       if (!force && limShown[i] === key) continue; limShown[i] = key;
       fr.style.background = "conic-gradient(from 0deg, #ff7a2a " + Math.round(C.lim * 3.6) + "deg, rgba(255,255,255,0.06) 0deg)";
-      el.classList.toggle("limfull", full); el.classList.toggle("limarm", limArm === i);
+      el.classList.toggle("limfull", full); el.classList.toggle("limarm", limArm === i && limPopOn());
     }
   }
   function limTapSelf() {
     var C = CHARS[ctrl];
     if (C.lim < 100 || C.down) return;   // ふだんはタップしても何もおきない
     if (!inBattle) { note("リミットは 戦闘中に使える", "info"); return; }
-    limArm = limArm === ctrl ? null : ctrl; skShown = ["", "", ""]; refreshSkillButtons(); refreshLim(true);
+    if (dark || itemFx || P.mot || P.dash) return;
+    openLimPop();
+  }
+  // 12-12 直し：光った自分のステータスをタップ＝時間が止まり、攻撃ボタンが大技に（技ボタンは仲間への指示に使うので変えない）。もどる・もう1回タップでやめる
+  function limPopOn() { return menuOpen && path[0] === "lim"; }
+  function openLimPop() {
+    menuOpen = true; usedItem = false; keys = {}; pad.x = 0; pad.y = 0; atkHeld = false; knob.style.transform = ""; P.sk = null;
+    bm.hidden = true; dim.hidden = true; path = ["lim"]; limArm = ctrl;
+    skEls.forEach(function (el) { el.disabled = true; el.className = "sk wait"; });
+    limAtkBtn(ctrl);
+    document.getElementById("swap").innerHTML = "もどる";
+    skShown = ["", "", ""];
+    document.documentElement.className = "pop";
+    refreshCards();
+  }
+  function limAtkBtn(ci) {
+    atkBtn.innerHTML = "<span style='font-size:10px;line-height:1.15;white-space:nowrap;letter-spacing:-0.5px'>" + LIMS[RACE[ci]].name + "<br><small>リミット</small></span>";
+    atkBtn.style.background = ""; atkBtn.className = "lim"; atkShown = "x";
   }
   function limActor(ci) {
     if (ci === ctrl) return { o: P, x: P.x, y: P.y, ax: P.ax, ay: P.ay };
@@ -1777,7 +1794,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var C = CHARS[ci], A = limActor(ci);
     if (!A || C.lim < 100 || !inBattle || dark) return;
     if (ci === ctrl) { P.sk = null; aimAt(); }
-    C.lim = 0; limSave(); limArm = null; skShown = ["", "", ""];
+    C.lim = 0; limSave(); limArm = null; skShown = ["", "", ""]; atkBtn.className = ""; atkShown = "x";
     dark = { t: 0, max: DARK_T, name: LIMS[RACE[ci]].name, lv: 3, lim: true, ci: ci, ally: A.al || null, show: true };
     note(C.name + "の " + LIMS[RACE[ci]].name, ci === ctrl ? "skill" : "ally");
     refreshLim(true);
@@ -1829,7 +1846,6 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
 
   function skPress(i) {
     if (popOn()) { popUse(i); return; }
-    if (i === 0 && limArm !== null && !menuOpen) { if (!dark && !P.mot && !P.dash) fireLimit(ctrl); return; }   // 12-12 リミットの大技
     if (selfOn()) { selfPick(i); return; }
     if (AUTO && P.sk && !menuOpen && !dark && P.sk.i === i && P.sk.set === curSet) { P.sk = null; return; }   // 構え中に同じ技＝やめる
     if (AUTO && !menuOpen && !dark) { var dd = SKILLS[curSet][i]; if (dd && !(P.busy > 0) && !P.dash && !P.mot && skReady(i) && CHARS[ctrl].mp >= dd.mp) openSelfPop(i); else if (dd && CHARS[ctrl].mp < dd.mp) pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
@@ -2152,15 +2168,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   var skWasCd = [false, false, false];
   function refreshSkillButtons() {
     if (document.documentElement.className === "pop") return;   // 仲間用のボタンを出しているあいだは書きかえない
-    if (limArm !== null && (limArm !== ctrl || CHARS[ctrl].lim < 100 || !inBattle || CHARS[ctrl].down)) { limArm = null; skShown[0] = ""; refreshLim(true); }
     for (var i = 0; i < 3; i++) {
       var d = SKILLS[curSet][i], el = skEls[i];
-      if (i === 0 && limArm !== null) {   // 12-12 リミットの大技（いちばん上の技ボタンが変わる）
-        if (skShown[0] === "lim") continue; skShown[0] = "lim";
-        el.querySelector(".nm").textContent = LIMS[RACE[ctrl]].name; el.querySelector(".st").textContent = "リミット";
-        el.querySelector(".cd").style.background = "none"; el.querySelector(".sec").textContent = "";
-        el.className = "sk lim"; continue;
-      }
       if (!d) {
         if (skShown[i] === "empty") continue;
         skShown[i] = "empty";
@@ -3585,7 +3594,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function allyLv() { var t = allyCh.t; return t >= ACYC * 3 ? 3 : t >= ACYC * 2 ? 2 : t >= ACYC ? 1 : 0; }
   function popRestore() {
     if (document.documentElement.className !== "pop") return;
-    document.documentElement.className = ""; atkBtn.textContent = "攻撃";
+    document.documentElement.className = ""; atkBtn.textContent = "攻撃"; atkBtn.className = ""; atkShown = "x"; limArm = null;
     skEls.forEach(function (el) { el.disabled = false; });
     syncWpn();
   }
@@ -4002,6 +4011,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     el.style.cursor = "pointer";
     el.addEventListener("pointerdown", function (e) { e.preventDefault(); fired = false; if (menuOpen) return; lp = setTimeout(function () { fired = true; lp = null; openMenu(i === ctrl ? ["tac"] : ["tac", i]); }, 450); });
     el.addEventListener("pointerup", function (e) { if (lp) { clearTimeout(lp); lp = null; } if (fired) return;
+      if (limPopOn()) { closeMenu(); if (i !== ctrl && !CHARS[i].down) openSkPop(i); return; }   // 12-12 大技えらび中：自分＝やめる、仲間＝その仲間の技えらびへ
       if (isHealPick()) { if (!CHARS[i].down) { healTgt = i; refreshCards(); } return; }   // 回復の相手を変える
       if (menuOpen && path[0] === "pop") { if (i !== path[1] && i !== ctrl && !CHARS[i].down) openSkPop(i); else closeMenu(); return; }
       if (menuOpen) { if (path[0] === "tac" && i !== ctrl && !CHARS[i].down) { path = ["tac", i]; renderMenu(); } else cardPick(i); } else if (i !== ctrl && !CHARS[i].down) openSkPop(i); else if (i === ctrl) limTapSelf(); else switchTo(i); });   // 12-12 自分のステータス：ふだんは反応しない。リミット満タンで光っている時だけ、タップで技ボタンが大技に   // 戦闘中に仲間をタップ＝止まって技のリスト   // 戦闘中に仲間をタップ＝止まって技をえらぶ
@@ -4068,20 +4078,19 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     } else {
       // 1. 技をえらぶ（技ボタン＝仲間の技、攻撃＝切りかえ、A/B＝仲間の技セット）
       for (j = 0; j < 3; j++) { var k2 = L[j]; setBtn(skEls[j], k2 ? k2.name : "", k2 ? (GAUGE && !gReady(ci) ? "ゲージまち" : "MP" + k2.mp + "〜") : "", !k2 || C.mp < k2.mp || !inBattle || (GAUGE && !gReady(ci))); }
-      if (C.lim >= 100 && inBattle) { setBtn(skEls[0], LIMS[RACE[ci]].name, "リミット", false); skEls[0].className = "sk lim"; }   // 12-12 仲間のリミット：いちばん上が大技に
-      atkBtn.textContent = "切りかえ";
+      if (C.lim >= 100 && inBattle) limAtkBtn(ci);   // 12-12 仲間のリミット：攻撃ボタン（ふだんは切りかえ）が大技に
+      if (!(C.lim >= 100 && inBattle)) atkBtn.textContent = "切りかえ";
       document.getElementById("swap").innerHTML = (b ? "A/<span style='color:#6ccf7a'>B</span>" : "<span style='color:#6ccf7a'>A</span>/B") + "<br><small>" + C.name + "</small>";
     }
-    skShown = ["", "", ""]; atkBtn.className = "";
+    skShown = ["", "", ""]; if (atkBtn.className !== "lim") atkBtn.className = "";
     document.documentElement.className = "pop";
     refreshCards();
   }
   function popOn() { return menuOpen && path[0] === "pop"; }
   function lvMp(sk, lv) { return Math.round(sk.mp * [1, 1.5, 2][lv - 1]); }   // Lv が高いほど MP を多く使う
-  function popSwitch() { var oc = path[1]; if (path.length === 3) { path = ["pop", oc]; openSkPop(oc); return; } closeMenu(); switchTo(oc); }   // Lv えらび中は「もどる」
+  function popSwitch() { var oc = path[1]; if (path.length === 2 && CHARS[oc].lim >= 100 && inBattle && !CHARS[oc].down) { closeMenu(); fireLimit(oc); return; }   /* 12-12 仲間の大技 */ if (path.length === 3) { path = ["pop", oc]; openSkPop(oc); return; } closeMenu(); switchTo(oc); }   // Lv えらび中は「もどる」
   function popUse(j) {
     var oc = path[1], L = orderList(oc), C = CHARS[oc];
-    if (path.length === 2 && j === 0 && C.lim >= 100 && inBattle) { closeMenu(); fireLimit(oc); return; }   // 12-12 仲間のリミットの大技
     if (path.length === 2) { if (L[j] && C.mp >= L[j].mp && inBattle && !(GAUGE && !gReady(oc))) { path = ["pop", oc, j]; openSkPop(oc); } return; }
     var sk = L[path[2]], lv = j + 1, al = null;
     if (C.mp < lvMp(sk, lv)) return;
@@ -4109,7 +4118,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     menuOpen = false; path = []; dim.hidden = true; dim.className = ""; bm.hidden = true; skp.hidden = true; refreshCards();
     usedItem = false;
   }
-  function back() { if (!path.length || path[0] === "pop" || path[0] === "self") closeMenu(); else { path.pop(); renderMenu(); } }
+  function back() { if (!path.length || path[0] === "pop" || path[0] === "self" || path[0] === "lim") closeMenu(); else { path.pop(); renderMenu(); } }
   function win(title, rows, opt) {
     opt = opt || {};
     var h = "<div class='win" + (opt.map ? " map" : "") + (opt.grid ? " wide" : "") + (opt.past ? " past" : "") + (opt.ask ? " ask" : "") + "'>" + (title ? "<div class='wt'>" + title + "</div>" : "");
@@ -4669,7 +4678,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   });
   bindAll("button[data-spd]", function () { spd = Number(this.getAttribute("data-spd")); refreshButtons(); this.blur(); });
   bindAll("button[data-lay]", function () { layout = this.getAttribute("data-lay"); refreshButtons(); fit(); this.blur(); });
-  document.getElementById("swap").addEventListener("click", function () { if (allyCh) return; if (selfOn()) { closeMenu(); this.blur(); return; } if (popOn() && path.length === 3) { path = ["pop", path[1]]; openSkPop(path[1]); this.blur(); return; } if (popOn()) { var C = CHARS[path[1]]; C.oset = C.oset === "B" ? "A" : "B"; openSkPop(path[1]); } else swapSet(); this.blur(); });
+  document.getElementById("swap").addEventListener("click", function () { if (allyCh) return; if (selfOn() || limPopOn()) { closeMenu(); this.blur(); return; } if (popOn() && path.length === 3) { path = ["pop", path[1]]; openSkPop(path[1]); this.blur(); return; } if (popOn()) { var C = CHARS[path[1]]; C.oset = C.oset === "B" ? "A" : "B"; openSkPop(path[1]); } else swapSet(); this.blur(); });
   // 仲間の技をえらんでいるとき、ボタンとステータス以外をタップしたら とじる
   document.addEventListener("pointerdown", function (e) {
     if (!popOn() && !selfOn()) return;
