@@ -58,7 +58,10 @@ body.peace .sk, body.peace #swap { opacity: 0 !important; transform: scale(0.6);
 .card.limfull .lim { background: #ffe9a0 !important; }
 .card.limarm { background: #4a3a10; }
 @keyframes limglow { 0%, 100% { box-shadow: 0 0 3px 1px rgba(255,216,74,0.55); } 50% { box-shadow: 0 0 10px 3px rgba(255,216,74,0.95); } }
-.card.limarm .nmr span { color: #ffe9a0; font-weight: 700; }
+/* 12-12 大技を待っているステータス：カードの上に技名のボタン（タップで出る） */
+.card .limbtn { position: absolute; inset: 3px; display: none; flex-direction: column; align-items: center; justify-content: center; border-radius: 6px; background: rgba(74,58,16,0.94); color: #ffe9a0; font-weight: 700; font-size: 14px; line-height: 1.15; z-index: 3; }
+.card .limbtn small { font-size: 10px; font-weight: 400; color: #e8d6a0; }
+.card.limarm .limbtn { display: flex; }
 .card .tag { flex: none; font-size: 10px; font-weight: 700; color: #fff; border-radius: 4px; padding: 3px 4px; }
 .card .bars { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .card .nmr { display: flex; justify-content: space-between; white-space: nowrap; }
@@ -518,7 +521,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     b: "<b>B マスに寄せる</b>：自由に動けるが、離すと半マス（8ドット）の線まで歩いて止まる。まっすぐ進むときは線にそろう。"
   };
   var ATK_HELP0 = "<br>攻撃（スペース）：長押しでため、離すと出る。<br>技（キーボード 1・2・3）：押すとリングが回り、1周で Lv1。押したままにすると2周目で Lv2・3周目で Lv3（★の数まで）。すぐ離しても1周してから出る。ため中に歩ける技（ボタンに「歩」）と、その場で止まる技がある。止まる技も向きは変えられる。<br>A/B（キーボード Q）：技のセット A と B を切りかえる（武器はそのまま）。<br>メニュー（キーボード M、Esc で1つもどる）：時間が止まる。道具→だれに、のように1つずつ選ぶ（右へ続く）。道具を使うとメニューがとじて、使う演出のあと効く。ステータスの長押しで、その人の作戦。";
-  var ATK_HELP_AUTO = "<br><b>聖剣式</b>（12-12）<br>攻撃（スペース）：攻撃したあと、足もとの輪と攻撃ボタンが青でたまっていく（ボタンに%）。100%（黄）で ふつうの威力。途中でも出せるが弱い（すぐ出すと2割、99%でも8割）。ため攻撃（Lv2・Lv3）はない。たまるあいだも、ふつうの速さで歩ける。<br>リミット（12-12）：攻撃を受けたとき（多め）と当てたときに、ステータスのふちのだいだい色の線がたまる。戦闘が終わっても残る。満タンでふちが光る。光ったステータスを1回タップ→時間が止まる。同じステータスをもう1回タップ→種族の大技が暗転して出る（自分も仲間も同じ。仲間は1回目で技えらびも開く）。やめるのは もどる・ほかの所のタップ。攻撃ボタン・技ボタンは変わらない。<br>技（キーボード 1・2・3）：押すと時間が止まり、技ボタンが Lv1・Lv2・Lv3（MP）に変わる（攻撃ボタン＝技の名前、A/B ボタン＝もどる）。Lv をえらぶと時間が動き、その Lv までたまる。足もとの輪と攻撃ボタンは、えらんだ Lv の色（Lv1 黄・Lv2 橙・Lv3 赤）で1周する。たまったら攻撃ボタン（「出す」に変わる）で出る。技を出したあとは、通常攻撃も1周待つ（キャラの行動のクールダウン）。戦闘中は、動けない間（濃い青）と待ち（うすい青）が足もとの横棒にも出る。たまる前に押すと、たまったところで出る。構えのあいだはゆっくり歩ける。同じ技ボタンをもう1回で構えをやめる。別の技ボタンで構えなおし。<br>A/B（キーボード Q）：技のセット A と B を切りかえる。<br>メニュー（キーボード M）：時間が止まる。";
+  var ATK_HELP_AUTO = "<br><b>聖剣式</b>（12-12）<br>攻撃（スペース）：攻撃したあと、足もとの輪と攻撃ボタンが青でたまっていく（ボタンに%）。100%（黄）で ふつうの威力。途中でも出せるが弱い（すぐ出すと2割、99%でも8割）。ため攻撃（Lv2・Lv3）はない。たまるあいだも、ふつうの速さで歩ける。<br>リミット（12-12）：攻撃を受けたとき（多め）と当てたときに、ステータスのふちのだいだい色の線がたまる。戦闘が終わっても残る。満タンでふちが光る。光ったステータスを1回タップ→時間が止まり、そのステータスの上に大技の名前が出る。名前をタップ→種族の大技が暗転して出る（自分も仲間も同じ。仲間は1回目で技えらびも開く）。やめるのは もどる・ほかの所のタップ。攻撃ボタン・技ボタンは変わらない。<br>技（キーボード 1・2・3）：押すと時間が止まり、技ボタンが Lv1・Lv2・Lv3（MP）に変わる（攻撃ボタン＝技の名前、A/B ボタン＝もどる）。Lv をえらぶと時間が動き、その Lv までたまる。足もとの輪と攻撃ボタンは、えらんだ Lv の色（Lv1 黄・Lv2 橙・Lv3 赤）で1周する。たまったら攻撃ボタン（「出す」に変わる）で出る。技を出したあとは、通常攻撃も1周待つ（キャラの行動のクールダウン）。戦闘中は、動けない間（濃い青）と待ち（うすい青）が足もとの横棒にも出る。たまる前に押すと、たまったところで出る。構えのあいだはゆっくり歩ける。同じ技ボタンをもう1回で構えをやめる。別の技ボタンで構えなおし。<br>A/B（キーボード Q）：技のセット A と B を切りかえる。<br>メニュー（キーボード M）：時間が止まる。";
   var ATK_HELP = ATK_HELP0;
 
   // ---- プレイヤー ----
@@ -1760,7 +1763,9 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (!force && limShown[i] === key) continue; limShown[i] = key;
       fr.style.background = "conic-gradient(from 0deg, #ff7a2a " + Math.round(C.lim * 3.6) + "deg, rgba(255,255,255,0.06) 0deg)";
       el.classList.toggle("limfull", full); el.classList.toggle("limarm", limReady(i));
-      if (limReady(i)) el.querySelector(".nmr span").textContent = "もう1回タップで大技";
+      var lb = el.querySelector(".limbtn");
+      if (!lb) { lb = document.createElement("span"); lb.className = "limbtn"; el.appendChild(lb); }
+      if (limReady(i)) lb.innerHTML = LIMS[RACE[i]].name + "<small>タップで大技</small>";
     }
   }
   function limTapSelf() {
@@ -1770,7 +1775,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (dark || itemFx || P.mot || P.dash) return;
     openLimPop();
   }
-  // 12-12 直し：光った自分のステータスを1回タップ＝時間が止まる。同じステータスをもう1回タップ＝大技（仲間も同じ。攻撃ボタン・技ボタンは変えない）。もどる・ほかの所のタップでやめる
+  // 12-12 直し：光った自分のステータスを1回タップ＝時間が止まり、そのステータスの上に技名が出る。技名をタップ＝大技（仲間も同じ。攻撃ボタン・技ボタンは変えない）。もどる・ほかの所のタップでやめる
   function limPopOn() { return menuOpen && path[0] === "lim"; }
   function openLimPop() {
     menuOpen = true; usedItem = false; keys = {}; pad.x = 0; pad.y = 0; atkHeld = false; knob.style.transform = ""; P.sk = null;
