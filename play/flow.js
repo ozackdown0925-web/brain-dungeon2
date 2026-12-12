@@ -16,6 +16,7 @@
     var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
     if (!s) s = {};
     if (!s.orbs) s.orbs = [];          // ["gold","bronze",...]（ためておける）
+    if (!s.orbs.length) s.orbs.push("bronze");   // 12-12 デバッグ：オーブが1つもなければ銅を1つ持たせる（神殿を通らずにダンジョンを試せる）
     if (s.gold == null) s.gold = 1250;
     if (s.talked == null) s.talked = false;
     if (s.cleared == null) s.cleared = false;
