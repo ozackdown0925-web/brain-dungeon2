@@ -284,6 +284,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-tl="0">直接描く（今の形）</button><button data-tl="4">タイルを並べる（模様4こ）</button><button data-tl="2">タイル（模様2こ）</button><button data-tl="1">タイル（模様1こ）</button>
       </div>
       <div class="grp">
+        <div class="lbl">平原の床（12-13：タイルにできる描き方。草と土はマスの角で決め、大きなむら・かげは重ねる層）</div>
+        <button data-pt="0">今の描き方</button><button data-pt="1">タイル＋重ねる層</button><button data-pt="2">タイルだけ（層なし）</button>
+      </div>
+      <div class="grp">
         <div class="lbl">暗転の長さ（時間が止まる）</div>
         <button data-dk="0.5">短め</button>
         <button data-dk="1">ふつう</button>
@@ -3067,6 +3071,29 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       }
       return { d1: Math.sqrt(b1), d2: Math.sqrt(b2), nx: bx, ny: by, id: bid };
     }
+    // 12-13 タイル用：くり返す（周期のある）ノイズとセル。n＝格子の数でくり返す
+    function vnP(xx, yy, n, sd) { var ix = Math.floor(xx), iy = Math.floor(yy), fx = xx - ix, fy = yy - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      function g(a, b) { return chash(((a % n) + n) % n, ((b % n) + n) % n, 500 + sd); }
+      return (g(ix, iy) * (1 - fx) + g(ix + 1, iy) * fx) * (1 - fy) + (g(ix, iy + 1) * (1 - fx) + g(ix + 1, iy + 1) * fx) * fy; }
+    function fbmP(xx, yy, n, sd) { return vnP(xx, yy, n, sd) * 0.6 + vnP(xx * 2, yy * 2, n * 2, sd + 1) * 0.3 + vnP(xx * 4, yy * 4, n * 4, sd + 2) * 0.1; }
+    function cellP(xx, yy, cw, chh, k, P) {
+      var nx0 = P / cw, ny0 = P / chh, gx = Math.floor(xx / cw), gy = Math.floor(yy / chh), b1 = 9, b2 = 9, bx = 0, by = 0;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        var ix = gx + dx, iy = gy + dy, hx0 = ((ix % nx0) + nx0) % nx0, hy0 = ((iy % ny0) + ny0) % ny0;
+        var cx = (ix + 0.15 + chash(hx0, hy0, k) * 0.7) * cw, cy = (iy + 0.15 + chash(hx0, hy0, k + 1) * 0.7) * chh;
+        var ex = (xx - cx) / cw, ey = (yy - cy) / chh, e = ex * ex + ey * ey;
+        if (e < b1) { b2 = b1; b1 = e; bx = ex; by = ey; } else if (e < b2) b2 = e;
+      }
+      return { d1: Math.sqrt(b1), d2: Math.sqrt(b2), nx: bx, ny: by };
+    }
+    // 草か土かはマスの角ごとに決め（地図の層）、角のあいだは なめらかにつなぎ、くり返すノイズでくねらせる
+    var TGC = {};
+    function tCorner(i, j) { var k0 = i + "," + j; if (TGC[k0] === undefined) { var px0 = i * 16, py0 = j * 16; TGC[k0] = fbm(px0 / 26 + 40, py0 / 20 + 40) - (pathD(px0, py0) < 14 ? 0.25 : 0) >= 0.5 ? 1 : 0; } return TGC[k0]; }
+    function tGrass(xx, yy) {
+      var i = xx >> 4, j = yy >> 4, fx = (xx & 15) / 16, fy = (yy & 15) / 16;
+      var b = (tCorner(i, j) * (1 - fx) + tCorner(i + 1, j) * fx) * (1 - fy) + (tCorner(i, j + 1) * (1 - fx) + tCorner(i + 1, j + 1) * fx) * fy;
+      return b + (fbmP((xx & 63) / 8, (yy & 63) / 8, 8, 21) - 0.5) * 0.7;
+    }
     // ===== 背景（12-08）：ステージごとに はるか下・遠くに見える景色 =====
     function mixc(c, h, a) { return [Math.round(c[0] + (h[0] - c[0]) * a), Math.round(c[1] + (h[1] - c[1]) * a), Math.round(c[2] + (h[2] - c[2]) * a)]; }
     var SKY = ["#dcecf8", "#b8d8f4", "#90c0ec", "#6ca4e0", "#4c88d4", "#3a6cc0"].map(hx);
@@ -3284,7 +3311,17 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         var sh = 0; for (i = 1; i <= 24; i++) if (rk(x - i, y - Math.round(i * 0.6))) { sh = i <= 16 ? 2 : 1; break; }
         for (i = 1; i <= 12; i++) if (rk(x, y - i)) { sh = Math.max(sh, i <= 6 ? 3 : 2); break; }
         var gz = fbm(x / 26 + 40, y / 20 + 40) - (pd < 14 ? 0.25 : 0);
-        if (gz < 0.5 && !SNOW) {   // じゃりの地面：小さな石のかたまり
+        if (PTILE && STAGE === "plain") {   // 12-13 タイルにできる床：模様は4マスごとにくり返す（タイル）、大きなむら・かげ・道は上から重ねる層
+          var X = x & 63, Y = y & 63, ov = PTILE === 2 ? 0 : 1, gzT = tGrass(x, y);
+          var gl0 = (fbm(x / 14 + 20, y / 12) - 0.5) * 0.5, ql0 = (fbm(x / 12 + 50, y / 10) - 0.5) * 0.6;
+          if (gzT < 0.5) {
+            var cgT = cellP(X + (fbmP(X / 4, Y / 4, 16, 3) - 0.5) * 5, Y + (fbmP(X / 4, Y / 4, 16, 7) - 0.5) * 4, 4, 4, 88, 64);
+            put(x, y, OL[dith(0.45 + ov * (gl0 + sh * 0.22 + (pd < 14 ? -0.1 : 0)) + (cgT.nx + cgT.ny) * 0.35 + (cgT.d2 - cgT.d1 < 0.08 ? 0.18 : 0), OL.length, x, y)]);
+          } else {
+            var cqT = cellP(X + (fbmP(X / 4, Y / 4, 16, 11) - 0.5) * 6, Y + (fbmP(X / 4, Y / 4, 16, 13) - 0.5) * 6, 4, 4, 95, 64);
+            put(x, y, MS[dith(0.4 + ov * (ql0 + sh * 0.24) + (cqT.nx + cqT.ny) * 0.45 + (cqT.d2 - cqT.d1 < 0.07 ? 0.25 : 0) + (gzT < 0.54 ? 0.15 : 0), MS.length, x, y)]);
+          }
+        } else if (gz < 0.5 && !SNOW) {   // じゃりの地面：小さな石のかたまり
           var cg = cell(x + (fbm(x / 5, y / 5) - 0.5) * 5, y + (fbm(x / 5 + 4, y / 5) - 0.5) * 4, 4 + chash(Math.floor(x / 16), Math.floor(y / 16), 3) * 3, 3 + chash(Math.floor(x / 16), Math.floor(y / 16), 4) * 2, 88);
           var gl = (fbm(x / 14 + 20, y / 12) - 0.5) * 0.5;   // 大きな明るさのむら
           put(x, y, OL[dith(0.45 + gl + (cg.nx + cg.ny) * 0.35 + (cg.d2 - cg.d1 < 0.08 ? 0.18 : 0) + sh * 0.22 + (pd < 14 ? -0.1 : 0), OL.length, x, y)]);
@@ -3442,7 +3479,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   };
   var roomCv = null;
   // 12-12 B2：描いた部屋を16ドットのタイルに切り、同じ種類（まわり8マスの形。tools/cut-tiles.js と同じ分け方）のタイルを並べなおす
-  var TILEV = 0;
+  var TILEV = 0, PTILE = 0;   // PTILE：12-13 平原の床をタイル＋重ねる層で描く（1）・層なし（2）
   function tileKeyAt(M, r, c) {
     function at(a, b) { return (a < 0 || a >= M.length || b < 0 || b >= M[0].length) ? "#" : (M[a].charAt(b) === "o" ? "." : M[a].charAt(b)); }
     function rock(a, b) { return at(a, b) === "#"; }
@@ -4699,6 +4736,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-dr") === "1") === DROP_OLD ? "on" : "";
     bs = document.querySelectorAll("button[data-stg]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-stg") === STAGE ? "on" : "";
+    bs = document.querySelectorAll("button[data-pt]");
+    for (i = 0; i < bs.length; i++) bs[i].className = Number(bs[i].getAttribute("data-pt")) === PTILE ? "on" : "";
     bs = document.querySelectorAll("button[data-tl]");
     for (i = 0; i < bs.length; i++) bs[i].className = Number(bs[i].getAttribute("data-tl")) === TILEV ? "on" : "";
     bs = document.querySelectorAll("button[data-sd]");
@@ -4769,6 +4808,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-lk]", function () { atkLock = this.getAttribute("data-lk") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-rm]", function () { roomView = "orig"; origCols = Number(this.getAttribute("data-rm")); buildRoom(origCols); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-dr]", function () { DROP_OLD = this.getAttribute("data-dr") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
+  bindAll("button[data-pt]", function () { PTILE = Number(this.getAttribute("data-pt")); if (PTILE) { STAGE = "plain"; TERRAIN = "mount3"; buildRoom(46); } roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-tl]", function () { TILEV = Number(this.getAttribute("data-tl")); if (TILEV) { STAGE = "snowwall"; TERRAIN = "mount3"; buildRoom(46); } roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = "mount3"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-sd]", function () { SIDE_OLD = this.getAttribute("data-sd") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
