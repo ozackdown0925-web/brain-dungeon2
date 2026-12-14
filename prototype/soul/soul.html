@@ -126,8 +126,11 @@ var PASSIVES = [
   ["余韻", "オーバードライブを出したあと、数秒HPが少しずつ回復する"],
   ["土壇場", "HPが3割より少ないとき、ドライブゲージが多くたまる"],
   ["くずしの魂", "ボスやネームドをブレイクさせると、ドライブゲージがたくさんたまる"]];
-var STATS = [["HP +5%", "最大HPが5%上がる"], ["物理攻撃 +3%", "物理攻撃が3%上がる"], ["物理防御 +3%", "物理防御が3%上がる"],
-  ["MP +5%", "最大MPが5%上がる"], ["筋力 +2", "筋力が2上がる"], ["体力 +2", "体力が2上がる"], ["魔力 +2", "魔力が2上がる"]];
+// 能力アップ（12-14 決定：永続・固定の値。種族ごとに得意な能力を多めに。数は仮）
+var STAT_VAL = { HP: 20, MP: 10, "筋力": 2, "体力": 2, "魔力": 2, "知力": 2 };
+var STATS = { human: ["HP", "筋力", "体力", "魔力", "知力", "MP", "HP"],
+  elf: ["MP", "魔力", "知力", "魔力", "HP", "知力", "MP"],
+  beast: ["HP", "筋力", "体力", "筋力", "HP", "体力", "MP"] };
 var RACES = {
   human: { name: "人間", drives: [["奥義・壱", "持っている武器の奥義が強くなる（1段目）"], ["奥義・弐", "持っている武器の奥義がさらに強くなる（2段目）"], ["奥義・参", "持っている武器の奥義が最大まで強くなる（3段目）"]],
     traits: [["器用", "武器の熟練度が少し上がりやすい"], ["不屈", "HPが0になる攻撃を、1回の冒険で1回だけ耐える"]] },
@@ -143,7 +146,8 @@ function nodeInfo(id) {
   if (k === "D") { return ["drive", r.drives[n][0], r.drives[n][1], DRIVE_COST[n]]; }
   if (k === "T") { return ["trait", r.traits[n][0], r.traits[n][1], COST.trait]; }
   if (k === "p") { return ["passive", PASSIVES[n][0], PASSIVES[n][1], COST.passive]; }
-  return ["stat", STATS[n][0], STATS[n][1], COST.stat];
+  var st = STATS[ch().race][n];
+  return ["stat", st + " +" + STAT_VAL[st], (st === "HP" || st === "MP" ? "最大" : "") + st + "が" + STAT_VAL[st] + "上がる。種族を変えても残る", COST.stat];
 }
 // 背景A：絵の丸の中心と半径（1024x576）
 var LAYOUT_A = {
@@ -334,9 +338,16 @@ function renderLists() {
   for (i = 0; i < pas.length; i++) { h += row(pas[i]); }
   h += '</div><div class="sec"><h3><span>種族の特性</span><span>' + countOpen(tr) + ' / 2</span></h3>';
   for (i = 0; i < tr.length; i++) { h += row(tr[i]); }
-  var got = [];
-  for (i = 0; i < st.length; i++) { if (isOpen(st[i])) { got.push(nodeInfo(st[i])[1]); } }
-  h += '</div><div class="sec"><h3><span>能力アップ</span><span>' + got.length + ' / 7</span></h3>' +
+  // 能力アップは永続なので、開いた分を能力ごとに合計して出す
+  var sum = {}, order = [], got = [];
+  for (i = 0; i < st.length; i++) {
+    if (!isOpen(st[i])) { continue; }
+    var nm = STATS[ch().race][parseInt(st[i].slice(1), 10) - 1];
+    if (!sum[nm]) { sum[nm] = 0; order.push(nm); }
+    sum[nm] += STAT_VAL[nm];
+  }
+  for (i = 0; i < order.length; i++) { got.push(order[i] + " +" + sum[order[i]]); }
+  h += '</div><div class="sec"><h3><span>能力アップ（永続）</span><span>' + countOpen(st) + ' / 7</span></h3>' +
     (got.length ? '<div class="stats">' + got.join("　") + '</div>' : '<div class="none">なし</div>') + '</div>';
   var top = lists.scrollTop;
   lists.innerHTML = h;
