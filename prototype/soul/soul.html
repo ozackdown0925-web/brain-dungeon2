@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>魂の脈流の試作</title>
-<meta name="claude:search" content="ゲームの育成画面の試作。紺色の石に刻まれた魔法陣の円を、ポイントを使って1つずつ開いていく盤。開いたマスは金に光り、となりのマスだけが青く開けられるようになる。背景は丸の絵と線の絵を切りかえられる。スフィア盤やスキルツリーのような画面。">
+<meta name="claude:search" content="ゲームの育成画面の試作。左に紺色の石に刻まれた魔法陣の盤、右に覚えたオーバードライブとパッシブの一覧。ポイントを使ってマスを1つずつ開いていく。スフィア盤やスキルツリーのような画面。">
 <style>
   html, body { margin: 0; height: 100%; background: #07090d; color: #e8e2d0; overflow: hidden;
     font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
     -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  #stage { position: absolute; left: 0; top: 0; background: url(bg2.jpg) center / 100% 100% no-repeat; }
+  #stage { position: absolute; left: 0; top: 0; background: #0b0d12; }
+  /* 左＝盤（1024x576 のうち左 640） */
+  #board { position: absolute; left: 0; top: 0; width: 62.5%; height: 100%; overflow: hidden;
+    background: url(bg2.jpg) center / auto 100% no-repeat; }
+  #board.bga { background: #0b0d12 url(bg.jpg) center / 100% auto no-repeat; }
   #lines { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
   .node { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); cursor: pointer;
     display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
@@ -36,55 +40,79 @@
 
   .bar { position: absolute; display: flex; align-items: center; background: rgba(6, 8, 12, 0.78);
     border: 1px solid rgba(200, 180, 130, 0.45); border-radius: calc(var(--u) * 6); }
-  #top { left: 2.2%; top: 3%; padding: calc(var(--u) * 6) calc(var(--u) * 12); gap: calc(var(--u) * 14); font-size: calc(var(--u) * 15); }
-  #top .title { color: #e9d9a8; font-size: calc(var(--u) * 17); letter-spacing: 0.08em; }
-  #race b { color: #fff; font-weight: normal; }
-  #pct { color: #ffd779; }
-  #sp { right: 2.2%; top: 3%; padding: calc(var(--u) * 6) calc(var(--u) * 14); font-size: calc(var(--u) * 17); color: #bfeaff; }
-  #sp b { font-size: calc(var(--u) * 22); color: #fff; margin-left: calc(var(--u) * 6); font-weight: normal; }
-  #chars { left: 50%; bottom: 3%; transform: translateX(-50%); padding: calc(var(--u) * 4); gap: calc(var(--u) * 4); }
-  #chars button, #tools button, #panel button { font-family: inherit; cursor: pointer; }
-  #chars button { background: transparent; color: #cfc6ae; border: 1px solid transparent; border-radius: calc(var(--u) * 4);
-    font-size: calc(var(--u) * 14); padding: calc(var(--u) * 5) calc(var(--u) * 12); }
-  #chars button.on { border-color: #e9d9a8; color: #fff; background: rgba(233, 217, 168, 0.12); }
-  #tools { right: 2.2%; bottom: 3%; padding: calc(var(--u) * 4); gap: calc(var(--u) * 4); }
-  #tools button { background: transparent; color: #8f8a7c; border: 1px solid rgba(150, 140, 120, 0.4); border-radius: calc(var(--u) * 4);
-    font-size: calc(var(--u) * 12); padding: calc(var(--u) * 4) calc(var(--u) * 8); }
-  #back { left: 2.2%; bottom: 3%; padding: calc(var(--u) * 5) calc(var(--u) * 12); font-size: calc(var(--u) * 14); color: #cfc6ae; text-decoration: none; }
-
-  #panel { position: absolute; top: 16%; width: 27%; display: none; background: rgba(8, 10, 16, 0.92);
-    border: 1px solid rgba(220, 195, 130, 0.6); border-radius: calc(var(--u) * 8); padding: calc(var(--u) * 14) calc(var(--u) * 16);
-    box-sizing: border-box; box-shadow: 0 0 calc(var(--u) * 20) rgba(0, 0, 0, 0.7); }
-  #panel.l { left: 2.2%; } #panel.r { right: 2.2%; }
-  #panel .kind { font-size: calc(var(--u) * 12); color: #a99f86; letter-spacing: 0.1em; }
-  #panel .name { font-size: calc(var(--u) * 20); color: #fff; margin: calc(var(--u) * 4) 0 calc(var(--u) * 8); }
-  #panel .desc { font-size: calc(var(--u) * 14); line-height: 1.6; color: #ddd5bf; min-height: calc(var(--u) * 46); }
-  #panel .cost { font-size: calc(var(--u) * 14); color: #bfeaff; margin: calc(var(--u) * 10) 0; }
-  #panel .why { font-size: calc(var(--u) * 12); color: #c99; min-height: calc(var(--u) * 16); }
-  #panel .btns { display: flex; gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 8); }
-  #panel button { flex: 1; font-size: calc(var(--u) * 15); padding: calc(var(--u) * 8) 0; border-radius: calc(var(--u) * 5);
-    border: 1px solid rgba(220, 195, 130, 0.6); background: rgba(233, 217, 168, 0.12); color: #fff; }
-  #panel button.go { background: rgba(80, 170, 220, 0.3); border-color: #7fd0ff; }
-  #panel button[disabled] { opacity: 0.35; }
-  #msg { position: absolute; left: 50%; top: 4.5%; transform: translateX(-50%); font-size: calc(var(--u) * 18); color: #fff3cf;
+  #tools { right: 2.5%; bottom: 3%; padding: calc(var(--u) * 4); gap: calc(var(--u) * 4); }
+  #tools button { font-family: inherit; cursor: pointer; background: transparent; color: #8f8a7c; border: 1px solid rgba(150, 140, 120, 0.4);
+    border-radius: calc(var(--u) * 4); font-size: calc(var(--u) * 11); padding: calc(var(--u) * 4) calc(var(--u) * 7); }
+  #back { left: 2.5%; bottom: 3%; padding: calc(var(--u) * 5) calc(var(--u) * 14); font-size: calc(var(--u) * 14); color: #cfc6ae; text-decoration: none; }
+  #msg { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); font-size: calc(var(--u) * 17); color: #fff3cf;
     text-shadow: 0 0 calc(var(--u) * 8) #c90; pointer-events: none; opacity: 0; transition: opacity 0.3s; white-space: nowrap; }
+
+  /* 右＝一覧 */
+  #side { position: absolute; left: 62.5%; top: 0; width: 37.5%; height: 100%; box-sizing: border-box;
+    padding: calc(var(--u) * 14) calc(var(--u) * 16) calc(var(--u) * 12); display: flex; flex-direction: column;
+    background: linear-gradient(90deg, rgba(5, 6, 9, 0.96), rgba(12, 13, 18, 0.98)); border-left: 1px solid rgba(200, 180, 130, 0.45); }
+  #side .title { color: #e9d9a8; font-size: calc(var(--u) * 17); letter-spacing: 0.1em; }
+  #chars { display: flex; gap: calc(var(--u) * 4); margin: calc(var(--u) * 8) 0; }
+  #chars button { flex: 1; font-family: inherit; cursor: pointer; background: transparent; color: #a8a08a; border: 1px solid rgba(150, 140, 120, 0.35);
+    border-radius: calc(var(--u) * 4); font-size: calc(var(--u) * 13); padding: calc(var(--u) * 5) 0; }
+  #chars button.on { border-color: #e9d9a8; color: #fff; background: rgba(233, 217, 168, 0.12); }
+  #who { display: flex; align-items: baseline; gap: calc(var(--u) * 10); font-size: calc(var(--u) * 14); padding-bottom: calc(var(--u) * 8);
+    border-bottom: 1px solid rgba(200, 180, 130, 0.3); }
+  #who #pct { color: #ffd779; }
+  #who #sp { margin-left: auto; color: #bfeaff; }
+  #who #sp b { font-size: calc(var(--u) * 20); color: #fff; font-weight: normal; margin-left: calc(var(--u) * 5); }
+  #lists { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: calc(var(--u) * 4); }
+  .sec { margin-top: calc(var(--u) * 8); }
+  .sec h3 { margin: 0 0 calc(var(--u) * 3); font-weight: normal; font-size: calc(var(--u) * 12); color: #a99f86; letter-spacing: 0.12em;
+    display: flex; justify-content: space-between; }
+  .row { display: flex; align-items: center; gap: calc(var(--u) * 8); font-size: calc(var(--u) * 14); padding: calc(var(--u) * 3) calc(var(--u) * 6);
+    border-radius: calc(var(--u) * 4); cursor: pointer; line-height: 1.35; }
+  .row .ic { width: calc(var(--u) * 14); text-align: center; color: #ffd779; }
+  .row .nm { flex: 1; }
+  .row .tag { font-size: calc(var(--u) * 11); color: #bfeaff; border: 1px solid rgba(110, 210, 255, 0.6); border-radius: calc(var(--u) * 3);
+    padding: 0 calc(var(--u) * 5); }
+  .row.off { color: rgba(200, 195, 180, 0.35); }
+  .row.off .ic { color: rgba(200, 195, 180, 0.3); }
+  .row.off .cost { font-size: calc(var(--u) * 11); }
+  .row.sel { background: rgba(233, 217, 168, 0.12); }
+  .row.drv { font-size: calc(var(--u) * 15); }
+  .none { font-size: calc(var(--u) * 12); color: rgba(200, 195, 180, 0.35); padding: calc(var(--u) * 2) calc(var(--u) * 6); }
+  .stats { font-size: calc(var(--u) * 13); color: #ddd5bf; padding: calc(var(--u) * 2) calc(var(--u) * 6); line-height: 1.6; }
+
+  #detail { display: none; border: 1px solid rgba(220, 195, 130, 0.6); border-radius: calc(var(--u) * 8); background: rgba(20, 18, 14, 0.9);
+    padding: calc(var(--u) * 10) calc(var(--u) * 12); margin-top: calc(var(--u) * 8); }
+  #detail .kind { font-size: calc(var(--u) * 11); color: #a99f86; letter-spacing: 0.1em; }
+  #detail .name { font-size: calc(var(--u) * 18); color: #fff; margin: calc(var(--u) * 2) 0 calc(var(--u) * 4); }
+  #detail .desc { font-size: calc(var(--u) * 13); line-height: 1.5; color: #ddd5bf; }
+  #detail .foot { display: flex; align-items: center; gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 8); }
+  #detail .cost { flex: 1; font-size: calc(var(--u) * 13); color: #bfeaff; }
+  #detail .why { font-size: calc(var(--u) * 11); color: #c99; }
+  #detail button { font-family: inherit; cursor: pointer; font-size: calc(var(--u) * 14); padding: calc(var(--u) * 6) calc(var(--u) * 14);
+    border-radius: calc(var(--u) * 5); border: 1px solid #7fd0ff; background: rgba(80, 170, 220, 0.3); color: #fff; }
+  #detail button.set { border-color: rgba(220, 195, 130, 0.7); background: rgba(233, 217, 168, 0.14); }
+  #detail button[disabled] { opacity: 0.35; }
 </style>
 </head>
 <body>
 <div id="stage">
-  <svg id="lines"></svg>
-  <div id="nodes"></div>
-  <div id="top" class="bar"><span class="title">魂の脈流</span><span id="race"></span><span id="pct"></span></div>
-  <div id="sp" class="bar">SP<b id="spv">0</b></div>
-  <div id="chars" class="bar"></div>
-  <div id="tools" class="bar"><button id="bgbtn">背景</button><button id="addsp">SP+10（試し）</button><button id="reset">はじめから</button></div>
-  <a id="back" class="bar" href="../../index.html">もどる</a>
-  <div id="panel"><div class="kind"></div><div class="name"></div><div class="desc"></div><div class="cost"></div><div class="why"></div>
-    <div class="btns"><button class="go">開く</button><button class="close">とじる</button></div></div>
-  <div id="msg"></div>
+  <div id="board">
+    <svg id="lines"></svg>
+    <div id="nodes"></div>
+    <div id="msg"></div>
+    <a id="back" class="bar" href="../../index.html">戻る</a>
+    <div id="tools" class="bar"><button id="bgbtn">背景</button><button id="addsp">SP+10（試し）</button><button id="reset">リセット</button></div>
+  </div>
+  <div id="side">
+    <div class="title">魂の脈流</div>
+    <div id="chars"></div>
+    <div id="who"><span id="race"></span><span id="pct"></span><span id="sp">SP<b id="spv">0</b></span></div>
+    <div id="lists"></div>
+    <div id="detail"><div class="kind"></div><div class="name"></div><div class="desc"></div>
+      <div class="foot"><span class="cost"></span><button class="go">開く</button></div><div class="why"></div></div>
+  </div>
 </div>
 <script>
-// 魂の脈流の試作（12-12）。数・中身はすべて仮
+// 魂の脈流の試作（12-12、12-14 に左＝盤・右＝一覧の形に）。数・中身はすべて仮
 // 決まり: SPで自分で開く・開いたマスのとなりだけ開ける・どこから開いてもよい・盤ぜんぶで80SP・SPはキャラに属する
 // 背景A＝丸の絵（絵の丸19こがマス。つなぎ方は全種族同じ）／背景B＝線の絵（マスをコードで描く。種族ごとに形とつなぎ方がちがう）
 var W = 1024, H = 576, CX = 512, CY = 288;
@@ -148,13 +176,16 @@ var BOARDS = {
 var SIZE_B = { common: 50, drive: 40, trait: 36, passive: 29, stat: 25 };
 var CHARS = [{ id: "allen", name: "アレン", race: "human" }, { id: "mira", name: "ミラ", race: "elf" }, { id: "sora", name: "ソラ", race: "beast" }];
 var TOTAL = 80, BGKEY = "bd2-soul-bg";
+var BW = 640, BH = 576, BCX = 320, BCY = 288;   // 左の盤の広さ（ステージの単位）
+var RING_S = [0, 120, 205, 290];                 // 左に収めるための輪の半径
 
 var bg = "b";
 try { if (localStorage.getItem(BGKEY) === "a") { bg = "a"; } } catch (e) {}
 var state = load();
 var cur = 0, selId = null;
-var stage = document.getElementById("stage"), nodesEl = document.getElementById("nodes"), svg = document.getElementById("lines");
-var panel = document.getElementById("panel");
+var stage = document.getElementById("stage"), board = document.getElementById("board");
+var nodesEl = document.getElementById("nodes"), svg = document.getElementById("lines");
+var detail = document.getElementById("detail"), lists = document.getElementById("lists");
 
 function key() { return bg === "a" ? "bd2-soul-a" : "bd2-soul-b"; }
 function load() {
@@ -169,13 +200,21 @@ function load() {
 function save() { try { localStorage.setItem(key(), JSON.stringify(state)); } catch (e) {} }
 function ch() { return CHARS[cur]; }
 function cs() { return state.chars[ch().id]; }
-// いまの盤の位置とつなぎ
+function equipped() { var e = cs().equip; return e && cs().open[e] ? e : "C"; }
+// いまの盤の位置とつなぎ（左の盤の中の座標）
 function layout() {
-  if (bg === "a") { return LAYOUT_A; }
-  var b = BOARDS[ch().race], pos = { C: [CX, CY, SIZE_B.common] };
-  for (var id in b.place) {
-    var rr = RING[b.place[id][0]], a = b.place[id][1] * Math.PI / 180;
-    pos[id] = [CX + Math.cos(a) * rr, CY + Math.sin(a) * rr * 0.76, SIZE_B[nodeInfo(id)[0]]];
+  var pos = {}, id;
+  if (bg === "a") {
+    // 丸の絵は横幅に合わせて小さく置く（640x360、上下の中央）
+    var k = BW / W, oy = (BH - H * k) / 2;
+    for (id in LAYOUT_A.pos) { var q = LAYOUT_A.pos[id]; pos[id] = [q[0] * k, oy + q[1] * k, q[2] * k]; }
+    return { pos: pos, edges: LAYOUT_A.edges };
+  }
+  var b = BOARDS[ch().race];
+  pos.C = [BCX, BCY, SIZE_B.common * 0.9];
+  for (id in b.place) {
+    var rr = RING_S[b.place[id][0]], a = b.place[id][1] * Math.PI / 180;
+    pos[id] = [BCX + Math.cos(a) * rr * 0.95, BCY + Math.sin(a) * rr * 0.85, SIZE_B[nodeInfo(id)[0]] * 0.9];
   }
   return { pos: pos, edges: b.edges };
 }
@@ -206,19 +245,19 @@ function fit() {
   stage.style.width = w + "px"; stage.style.height = h + "px";
   stage.style.left = ((vw - w) / 2) + "px"; stage.style.top = ((vh - h) / 2) + "px";
   stage.style.setProperty("--u", (w / W) + "px");
-  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.setAttribute("viewBox", "0 0 " + BW + " " + BH);
 }
 
 function build() {
   L = layout();
-  stage.style.backgroundImage = "url(" + (bg === "a" ? "bg.jpg" : "bg2.jpg") + ")";
+  board.className = bg === "a" ? "bga" : "";
   document.getElementById("bgbtn").textContent = bg === "a" ? "背景：丸の絵" : "背景：線の絵";
   nodesEl.innerHTML = "";
   for (var id in L.pos) {
     var p = L.pos[id], el = document.createElement("div");
     el.className = "node"; el.id = "n-" + id;
-    el.style.left = (p[0] / W * 100) + "%"; el.style.top = (p[1] / H * 100) + "%";
-    el.style.width = (p[2] * 2 / W * 100) + "%"; el.style.height = (p[2] * 2 / H * 100) + "%";
+    el.style.left = (p[0] / BW * 100) + "%"; el.style.top = (p[1] / BH * 100) + "%";
+    el.style.width = (p[2] * 2 / BW * 100) + "%"; el.style.height = (p[2] * 2 / BH * 100) + "%";
     el.innerHTML = '<div class="g"></div><div class="c"></div>';
     el.onclick = (function (k) { return function (e) { e.stopPropagation(); select(k); }; })(id);
     nodesEl.appendChild(el);
@@ -227,7 +266,7 @@ function build() {
   cb.innerHTML = "";
   for (var i = 0; i < CHARS.length; i++) {
     var b = document.createElement("button");
-    b.textContent = CHARS[i].name + "（" + RACES[CHARS[i].race].name + "）";
+    b.textContent = CHARS[i].name;
     b.onclick = (function (k) { return function (e) { e.stopPropagation(); cur = k; selId = null; build(); render(); }; })(i);
     cb.appendChild(b);
   }
@@ -252,13 +291,13 @@ function render() {
     if (id === selId) { cls += " sel"; }
     if (el.className.indexOf("flash") >= 0) { cls += " flash"; }
     el.className = cls;
-    var g = el.querySelector(".g"), co = el.querySelector(".c"), big = r > 35;
+    // 盤のマスは記号とSPだけ（名前は右の一覧に出す）
+    var g = el.querySelector(".g"), co = el.querySelector(".c");
     g.textContent = KIND[d[0]][1];
-    g.style.fontSize = "calc(var(--u) * " + Math.round(r * (big ? 0.5 : 0.62)) + ")";
-    co.textContent = isOpen(id) ? (big ? d[1] : "") : (d[3] + "SP");
-    co.style.fontSize = "calc(var(--u) * " + (big ? (isOpen(id) && d[1].length > 5 ? 11 : 13) : 11) + ")";
+    g.style.fontSize = "calc(var(--u) * " + Math.round(r * 0.6) + ")";
+    co.textContent = isOpen(id) ? "" : (d[3] + "SP");
+    co.style.fontSize = "calc(var(--u) * " + (r > 22 ? 11 : 9) + ")";
   }
-  // 線: 開いたマスどうし=金、開けられる所=青の点線、まだ遠い所=うすい線
   var s = "", e = L.edges;
   for (var i = 0; i < e.length; i++) {
     var oa = isOpen(e[i][0]), ob = isOpen(e[i][1]);
@@ -270,46 +309,86 @@ function render() {
   var btns = document.getElementById("chars").children;
   for (var j = 0; j < btns.length; j++) { btns[j].className = j === cur ? "on" : ""; }
   var pc = Math.round(spent() / TOTAL * 100);
-  document.getElementById("race").innerHTML = ch().name + "　<b>" + RACES[ch().race].name + "</b>";
+  document.getElementById("race").textContent = RACES[ch().race].name;
   document.getElementById("pct").textContent = pc >= 100 ? "完全覚醒" : pc + "%覚醒";
   document.getElementById("spv").textContent = sp;
-  renderPanel();
+  renderLists();
+  renderDetail();
 }
 
-function select(id) { selId = id; render(); }
+// 右の一覧: オーバードライブ・ドライブのパッシブ・種族の特性・能力アップ
+function row(id, extra) {
+  var d = nodeInfo(id), on = isOpen(id);
+  var h = '<div class="row' + (on ? "" : " off") + (id === selId ? " sel" : "") + (extra || "") + '" data-id="' + id + '">' +
+    '<span class="ic">' + KIND[d[0]][1] + '</span><span class="nm">' + d[1] + '</span>';
+  if (!on) { h += '<span class="cost">未習得</span>'; }
+  else if (id === equipped() && (d[0] === "drive" || d[0] === "common")) { h += '<span class="tag">セット中</span>'; }
+  return h + '</div>';
+}
+function countOpen(ids) { var n = 0; for (var i = 0; i < ids.length; i++) { if (isOpen(ids[i])) { n++; } } return n; }
+function renderLists() {
+  var drv = ["C", "D1", "D2", "D3"], pas = ["p1", "p2", "p3", "p4", "p5", "p6"], tr = ["T1", "T2"], st = ["s1", "s2", "s3", "s4", "s5", "s6", "s7"];
+  var h = '<div class="sec"><h3><span>オーバードライブ</span><span>' + countOpen(drv) + ' / 4</span></h3>';
+  for (var i = 0; i < drv.length; i++) { h += row(drv[i], " drv"); }
+  h += '</div><div class="sec"><h3><span>ドライブのパッシブ</span><span>' + countOpen(pas) + ' / 6</span></h3>';
+  for (i = 0; i < pas.length; i++) { h += row(pas[i]); }
+  h += '</div><div class="sec"><h3><span>種族の特性</span><span>' + countOpen(tr) + ' / 2</span></h3>';
+  for (i = 0; i < tr.length; i++) { h += row(tr[i]); }
+  var got = [];
+  for (i = 0; i < st.length; i++) { if (isOpen(st[i])) { got.push(nodeInfo(st[i])[1]); } }
+  h += '</div><div class="sec"><h3><span>能力アップ</span><span>' + got.length + ' / 7</span></h3>' +
+    (got.length ? '<div class="stats">' + got.join("　") + '</div>' : '<div class="none">なし</div>') + '</div>';
+  var top = lists.scrollTop;
+  lists.innerHTML = h;
+  lists.scrollTop = top;
+  var rows = lists.querySelectorAll(".row");
+  for (i = 0; i < rows.length; i++) {
+    rows[i].onclick = (function (k) { return function (e) { e.stopPropagation(); select(k); }; })(rows[i].getAttribute("data-id"));
+  }
+}
 
-function renderPanel() {
-  if (!selId) { panel.style.display = "none"; return; }
+function select(id) { selId = selId === id ? null : id; render(); }
+
+function renderDetail() {
+  if (!selId) { detail.style.display = "none"; return; }
   var d = nodeInfo(selId), c = cs();
-  panel.className = L.pos[selId][0] < W / 2 ? "r" : "l";
-  panel.style.display = "block";
-  panel.querySelector(".kind").textContent = KIND[d[0]][0];
-  panel.querySelector(".name").textContent = d[1];
-  panel.querySelector(".desc").textContent = d[2];
-  var go = panel.querySelector(".go"), why = panel.querySelector(".why"), cost = panel.querySelector(".cost");
+  detail.style.display = "block";
+  detail.querySelector(".kind").textContent = KIND[d[0]][0];
+  detail.querySelector(".name").textContent = d[1];
+  detail.querySelector(".desc").textContent = d[2];
+  var go = detail.querySelector(".go"), why = detail.querySelector(".why"), cost = detail.querySelector(".cost");
+  go.style.display = ""; go.className = "go";
   if (isOpen(selId)) {
-    cost.textContent = selId === "C" ? "魂の脈流が開いたときに覚えた" : "開いている";
-    why.textContent = ""; go.disabled = true; go.textContent = "開いている";
+    cost.textContent = "習得済み"; why.textContent = "";
+    if (d[0] === "drive" || d[0] === "common") {
+      go.className = "go set";
+      if (selId === equipped()) { go.textContent = "セット中"; go.disabled = true; }
+      else { go.textContent = "セットする"; go.disabled = false; }
+    } else { go.style.display = "none"; }
   } else {
-    cost.textContent = "開くのに " + d[3] + " SP";
+    cost.textContent = d[3] + " SP";
     go.textContent = "開く";
-    if (!reachable(selId)) { why.textContent = "となりのマスを先に開く"; go.disabled = true; }
-    else if (c.sp < d[3]) { why.textContent = "SPがたりない（あと " + (d[3] - c.sp) + "）"; go.disabled = true; }
+    if (!reachable(selId)) { why.textContent = "となりのマスが開いていません"; go.disabled = true; }
+    else if (c.sp < d[3]) { why.textContent = "SPが足りません（あと " + (d[3] - c.sp) + "）"; go.disabled = true; }
     else { why.textContent = ""; go.disabled = false; }
   }
 }
 
-function openSel() {
-  if (!selId || isOpen(selId) || !reachable(selId)) { return; }
+function onGo() {
+  if (!selId) { return; }
   var d = nodeInfo(selId), c = cs();
-  if (c.sp < d[3]) { return; }
+  if (isOpen(selId)) {
+    if (d[0] === "drive" || d[0] === "common") { c.equip = selId; save(); render(); showMsg("「" + d[1] + "」をセット"); }
+    return;
+  }
+  if (!reachable(selId) || c.sp < d[3]) { return; }
   c.sp -= d[3]; c.open[selId] = true; save();
   var el = document.getElementById("n-" + selId);
   el.className += " flash";
   setTimeout(function () { el.className = el.className.replace(" flash", ""); }, 750);
   render();
-  var m = d[0] === "drive" ? "オーバードライブ「" + d[1] + "」を覚えた" : "「" + d[1] + "」を開いた";
-  if (spent() >= TOTAL) { m = "完全覚醒！"; }
+  var m = d[0] === "drive" ? "オーバードライブ「" + d[1] + "」を習得" : "「" + d[1] + "」を習得";
+  if (spent() >= TOTAL) { m = "完全覚醒"; }
   showMsg(m);
 }
 var msgT = null;
@@ -319,10 +398,9 @@ function showMsg(t) {
   clearTimeout(msgT); msgT = setTimeout(function () { m.style.opacity = 0; }, 1600);
 }
 
-panel.onclick = function (e) { e.stopPropagation(); };
-panel.querySelector(".go").onclick = function () { openSel(); };
-panel.querySelector(".close").onclick = function () { selId = null; render(); };
-stage.onclick = function () { if (selId) { selId = null; render(); } };
+detail.onclick = function (e) { e.stopPropagation(); };
+detail.querySelector(".go").onclick = function () { onGo(); };
+board.onclick = function () { if (selId) { selId = null; render(); } };
 document.getElementById("addsp").onclick = function (e) { e.stopPropagation(); cs().sp += 10; save(); render(); };
 document.getElementById("reset").onclick = function (e) {
   e.stopPropagation();
