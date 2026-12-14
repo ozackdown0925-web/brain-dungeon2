@@ -116,7 +116,7 @@
 // 決まり: SPで自分で開く・開いたマスのとなりだけ開ける・どこから開いてもよい・盤ぜんぶで80SP・SPはキャラに属する
 // 背景A＝丸の絵（絵の丸19こがマス。つなぎ方は全種族同じ）／背景B＝線の絵（マスをコードで描く。種族ごとに形とつなぎ方がちがう）
 var W = 1024, H = 576, CX = 512, CY = 288;
-var KIND = { common: ["共通のオーバードライブ", "✦"], drive: ["オーバードライブ", "✦"], trait: ["種族の特性", "◈"], passive: ["ドライブのパッシブ", "◎"], stat: ["能力アップ", "＋"] };
+var KIND = { common: ["共通のオーバードライブ", "✦"], drive: ["オーバードライブ", "✦"], trait: ["種族の特性", "◈"], passive: ["ドライブスキル", "◎"], stat: ["能力アップ", "＋"] };
 var COST = { common: 0, trait: 6, passive: 3, stat: 2 }, DRIVE_COST = [8, 12, 16];
 var COMMON_DRIVE = ["魂の息吹", "自分のHPとMPを半分回復する。どの種族でも使える"];
 var PASSIVES = [
@@ -320,7 +320,7 @@ function render() {
   renderDetail();
 }
 
-// 右の一覧: オーバードライブ・ドライブのパッシブ・種族の特性・能力アップ
+// 右の一覧: オーバードライブ・ドライブスキル・種族の特性・能力アップ
 function row(id, extra) {
   var d = nodeInfo(id), on = isOpen(id);
   var h = '<div class="row' + (on ? "" : " off") + (id === selId ? " sel" : "") + (extra || "") + '" data-id="' + id + '">' +
@@ -334,7 +334,7 @@ function renderLists() {
   var drv = ["C", "D1", "D2", "D3"], pas = ["p1", "p2", "p3", "p4", "p5", "p6"], tr = ["T1", "T2"], st = ["s1", "s2", "s3", "s4", "s5", "s6", "s7"];
   var h = '<div class="sec"><h3><span>オーバードライブ</span><span>' + countOpen(drv) + ' / 4</span></h3>';
   for (var i = 0; i < drv.length; i++) { h += row(drv[i], " drv"); }
-  h += '</div><div class="sec"><h3><span>ドライブのパッシブ</span><span>' + countOpen(pas) + ' / 6</span></h3>';
+  h += '</div><div class="sec"><h3><span>ドライブスキル</span><span>' + countOpen(pas) + ' / 6</span></h3>';
   for (i = 0; i < pas.length; i++) { h += row(pas[i]); }
   h += '</div><div class="sec"><h3><span>種族の特性</span><span>' + countOpen(tr) + ' / 2</span></h3>';
   for (i = 0; i < tr.length; i++) { h += row(tr[i]); }
