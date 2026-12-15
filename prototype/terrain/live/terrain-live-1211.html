@@ -3222,6 +3222,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       else if (c1.d2 - c1.d1 < 0.2 && c1.nx + c1.ny > 0) v += 0.2;
       return P[dith(v, P.length, xx, yy)];
     }
+    // 12-16 雪山の小岩：岩がまるごと上の面にのる所だけ（ふちで切れると黒いかたまりに見えるため）
+    function rockIn(cx, cy) { for (var a3 = 0; a3 < 8; a3++) { var ax = Math.round(cx + Math.cos(a3 * Math.PI / 4) * 9), ay = Math.round(cy + Math.sin(a3 * Math.PI / 4) * 9); if (!rk(ax, ay) || DN[ay * Wp + ax] <= FH + 3) return false; } return true; }
     for (y = 0; y < Hp; y++) for (x = 0; x < Wp; x++) {
       var k = y * Wp + x;
       if (RM[k]) {
@@ -3242,9 +3244,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
           // 岩の上：草。岩はふちの近く（12ドット以内）にだけ、ところどころ丸い岩が顔を出す
           var rim = 99; for (i = 1; i <= 12; i++) if (!rk(x - i, y) || !rk(x + i, y) || !rk(x, y - i) || !rk(x, y + i + FH)) { rim = i; break; }
           var cb = CT ? cellP(x & 63, y & 63, 16, 16, 90, 64) : cell(x, y, 12, 10, 90);
-          if (rim <= 12 && cb.id < (CT ? 0.14 : SNOW ? 0.04 : 0.22) && cb.d1 < 0.45 && (!CT || chash(x >> 6, y >> 6, 92) < 0.3)) {   // タイル：小岩は4マスのかたまりごとに置く／置かない（置き物のタイル）
-            put(x, y, RK[dith(0.45 + (cb.nx + cb.ny) * 0.9 + cb.d1 * 0.6, RK.length, x, y)]);
-            if (cb.d1 > 0.38) put(x, y, RK[6]);
+          if (rim <= 12 && cb.id < (CT ? 0.14 : SNOW ? 0.04 : 0.22) && cb.d1 < 0.45 && (!CT || chash(x >> 6, y >> 6, 92) < 0.3) && (!SNOW || rockIn(x - cb.nx * (CT ? 16 : 12), y - cb.ny * (CT ? 16 : 10)))) {   // タイル：小岩は4マスのかたまりごとに置く／置かない（置き物のタイル）
+            var RKP = SNOW ? RD : RK;   // 12-16 雪山の小岩は崖と同じむらさきの岩（茶色は浮いて見えるため）
+            put(x, y, RKP[dith(0.45 + (cb.nx + cb.ny) * 0.9 + cb.d1 * 0.6, RKP.length, x, y)]);
+            if (cb.d1 > 0.38) put(x, y, RKP[SNOW ? 5 : 6]);
           } else if (SNOW) {   // 高台の上の雪：なめらか。ふちに近いほど少し暗い
             var st2 = CT ? cellP((x & 63) + (fbmP((x & 63) / 8, (y & 63) / 8, 8, 78) - 0.5) * 8, y & 63, 16, 8, 103, 64) : cell(x + (fbm(x / 7, y / 7) - 0.5) * 8, y, 11, 8, 103);
             put(x, y, MS[dith(0.0 + (CT && PTILE === 2 ? 0 : (fbm(x / 22 + 30, y / 16) - 0.5) * 0.4) + (st2.nx + st2.ny) * 0.16 + (rim <= 4 ? 0.18 : 0), MS.length, x, y)]);
