@@ -3223,7 +3223,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       return P[dith(v, P.length, xx, yy)];
     }
     // 12-16 雪山の小岩：岩がまるごと上の面にのる所だけ（ふちで切れると黒いかたまりに見えるため）
-    function rockIn(cx, cy) { for (var a3 = 0; a3 < 8; a3++) { var ax = Math.round(cx + Math.cos(a3 * Math.PI / 4) * 9), ay = Math.round(cy + Math.sin(a3 * Math.PI / 4) * 9); if (!rk(ax, ay) || DN[ay * Wp + ax] <= FH + 3) return false; } return true; }
+    function rockIn(cx, cy) { for (var a3 = 0; a3 < 8; a3++) { var ax = Math.round(cx + Math.cos(a3 * Math.PI / 4) * 9), ay = Math.round(cy + Math.sin(a3 * Math.PI / 4) * 9); if (!rk(ax, ay) || DN[ay * Wp + ax] <= FH + 3) return false; }
+      cx = Math.round(cx); cy = Math.round(cy); for (var i3 = 1; i3 <= 20; i3++) if (!rk(cx - i3, cy) || !rk(cx + i3, cy) || !rk(cx, cy - i3) || !rk(cx, cy + i3 + FH)) return true; return false; }   // ふちに近いかは岩のまん中で決める（ドットごとに決めると岩が途中で切れる）
     for (y = 0; y < Hp; y++) for (x = 0; x < Wp; x++) {
       var k = y * Wp + x;
       if (RM[k]) {
@@ -3244,7 +3245,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
           // 岩の上：草。岩はふちの近く（12ドット以内）にだけ、ところどころ丸い岩が顔を出す
           var rim = 99; for (i = 1; i <= 12; i++) if (!rk(x - i, y) || !rk(x + i, y) || !rk(x, y - i) || !rk(x, y + i + FH)) { rim = i; break; }
           var cb = CT ? cellP(x & 63, y & 63, 16, 16, 90, 64) : cell(x, y, 12, 10, 90);
-          if (rim <= 12 && cb.id < (CT ? 0.14 : SNOW ? 0.04 : 0.22) && cb.d1 < 0.45 && (!CT || chash(x >> 6, y >> 6, 92) < 0.3) && (!SNOW || rockIn(x - cb.nx * (CT ? 16 : 12), y - cb.ny * (CT ? 16 : 10)))) {   // タイル：小岩は4マスのかたまりごとに置く／置かない（置き物のタイル）
+          if ((SNOW || rim <= 12) && cb.id < (CT ? 0.14 : SNOW ? 0.04 : 0.22) && cb.d1 < 0.45 && (!CT || chash(Math.floor((x - cb.nx * 16) / 64), Math.floor((y - cb.ny * 16) / 64), 92) < 0.3) && (!SNOW || rockIn(x - cb.nx * (CT ? 16 : 12), y - cb.ny * (CT ? 16 : 10)))) {   // タイル：小岩は4マスのかたまりごとに置く／置かない（置き物のタイル。12-16 岩のまん中で決める＝かたまりの境で岩が半分に切れない）
             var RKP = SNOW ? RD : RK;   // 12-16 雪山の小岩は崖と同じむらさきの岩（茶色は浮いて見えるため）
             put(x, y, RKP[dith(0.45 + (cb.nx + cb.ny) * 0.9 + cb.d1 * 0.6, RKP.length, x, y)]);
             if (cb.d1 > 0.38) put(x, y, RKP[SNOW ? 5 : 6]);
