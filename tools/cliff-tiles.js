@@ -1,13 +1,14 @@
 // 雪山の崖の部屋を「タイル＋重ねる層」で描いた絵を、今の絵と見比べる道具（12-15、道筋の表 B2 のしめくくり）
-// 使い方: node tools/cliff-tiles.js [画像を出すフォルダ]
+// 使い方: node tools/cliff-tiles.js [ステージ snowwall/plain] [画像を出すフォルダ]（12-16 平原も）
 //   1) タイルだけ（重ねる層なし）の絵を16ドットのマスに切り、ドットまで同じマスをまとめて「ちがう絵が何枚あるか」を数える
 //      （上の面・崖の面・床 に分けて数える。柱 o のマスは上に別の絵をのせるので数えない）
 //   2) 今の描き方／タイル＋重ねる層 をならべた画像 cliff-tiles-snowwall.png を作る。Playwright を使う。
 "use strict";
 var fs = require("fs"), path = require("path"), os = require("os");
-var OUT = process.argv[2] || path.join(__dirname, "..", "tiles");
+var STG = process.argv[2] || "snowwall";
+var OUT = process.argv[3] || path.join(__dirname, "..", "tiles");
 var html = fs.readFileSync(path.join(__dirname, "..", "prototype", "terrain", "terrain.html"), "utf8");
-var hook = "window.__ct = function (m) { STAGE = \"snowwall\"; TERRAIN = \"mount3\"; PTILE = m; buildRoom(46); roomCv = null; var t0 = performance.now(); drawRoom(); return { img: roomCv.toDataURL(), map: MAP, ms: Math.round(performance.now() - t0) }; };\n  function drawRoom() {";
+var hook = "window.__ct = function (m) { STAGE = \"" + STG + "\"; TERRAIN = \"mount3\"; PTILE = m; buildRoom(46); roomCv = null; var t0 = performance.now(); drawRoom(); return { img: roomCv.toDataURL(), map: MAP, ms: Math.round(performance.now() - t0) }; };\n  function drawRoom() {";
 var tmp = path.join(os.tmpdir(), "cliff-tiles-src.html");
 fs.writeFileSync(tmp, html.replace("  function drawRoom() {", hook));
 (async function () {
@@ -24,14 +25,14 @@ fs.writeFileSync(tmp, html.replace("  function drawRoom() {", hook));
       var w = L[0].width, h = L[0].height, M = a.map, T = 16;
       function count(im) {
         var c2 = document.createElement("canvas"); c2.width = w; c2.height = h; var g2 = c2.getContext("2d"); g2.drawImage(im, 0, 0);
-        var G = { top: {}, face: {}, floor: {} }, N = { top: 0, face: 0, floor: 0 };
+        var G = { top: {}, face: {}, floor: {}, low: {} }, N = { top: 0, face: 0, floor: 0, low: 0 };
         for (var r = 0; r < M.length; r++) for (var c = 0; c < M[0].length; c++) {
           var ch = M[r].charAt(c); if (ch === "o") continue;
-          var kind = ch === "." ? "floor" : ((M[r + 1] && M[r + 1].charAt(c) !== "#") || (M[r + 2] && M[r + 2].charAt(c) !== "#") ? "face" : "top");
+          var kind = ch === "." ? "floor" : ch === "~" ? "low" : ((M[r + 1] && M[r + 1].charAt(c) !== "#") || (M[r + 2] && M[r + 2].charAt(c) !== "#") ? "face" : "top");
           var d = g2.getImageData(c * T, r * T, T, T).data, hh = 0; for (var i = 0; i < d.length; i++) hh = (hh * 31 + d[i]) >>> 0;
           G[kind][hh] = 1; N[kind]++;
         }
-        return { top: Object.keys(G.top).length, face: Object.keys(G.face).length, floor: Object.keys(G.floor).length, n: N };
+        return { top: Object.keys(G.top).length, face: Object.keys(G.face).length, floor: Object.keys(G.floor).length, low: Object.keys(G.low).length, n: N };
       }
       var u0 = count(L[0]), u2 = count(L[2]);
       var sx = 32, sy = 32, cw = 256, ch = 160, Z = 3, pad = 12, headH = 26;
@@ -50,8 +51,8 @@ fs.writeFileSync(tmp, html.replace("  function drawRoom() {", hook));
     });
   }, { i0: R0.img, i1: R1.img, i2: R2.img, map: R2.map });
   fs.mkdirSync(OUT, { recursive: true });
-  fs.writeFileSync(path.join(OUT, "cliff-tiles-snowwall.png"), Buffer.from(res.png.split(",")[1], "base64"));
-  function line(nm, u) { return nm + ": 上の面 " + u.top + "/" + u.n.top + "・崖の面 " + u.face + "/" + u.n.face + "・床 " + u.floor + "/" + u.n.floor + "（ちがう絵/マスの数）"; }
+  fs.writeFileSync(path.join(OUT, "cliff-tiles-" + STG + ".png"), Buffer.from(res.png.split(",")[1], "base64"));
+  function line(nm, u) { return nm + ": 上の面 " + u.top + "/" + u.n.top + "・崖の面 " + u.face + "/" + u.n.face + "・床 " + u.floor + "/" + u.n.floor + (u.n.low ? "・下の段 " + u.low + "/" + u.n.low : "") + "（ちがう絵/マスの数）"; }
   console.log(line("今の描き方", res.u0));
   console.log(line("タイルだけ", res.u2));
   console.log("描く時間 ms: 今 " + R0.ms + " / タイル+層 " + R1.ms + " / タイルだけ " + R2.ms);

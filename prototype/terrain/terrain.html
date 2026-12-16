@@ -284,7 +284,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-tl="0">直接描く（今の形）</button><button data-tl="4">タイルを並べる（模様4こ）</button><button data-tl="2">タイル（模様2こ）</button><button data-tl="1">タイル（模様1こ）</button>
       </div>
       <div class="grp">
-        <div class="lbl">床と崖の描き方（12-13 平原・12-14 雪山・12-15 雪山の崖の部屋は崖と上の面も：タイルにできる描き方。模様は4マスでくり返し、大きなむら・かげは重ねる層）</div>
+        <div class="lbl">床と崖の描き方（12-13 平原・12-14 雪山・12-15 雪山の崖の部屋・12-16 平原は崖と上の面も：タイルにできる描き方。模様は4マスでくり返し、大きなむら・かげは重ねる層）</div>
         <button data-pt="0">今の描き方</button><button data-pt="1">タイル＋重ねる層</button><button data-pt="2">タイルだけ（層なし）</button>
       </div>
       <div class="grp">
@@ -2900,7 +2900,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (STAGE === "plain") RD = ["#f6f2dc", "#d8d2b8", "#b4ae98", "#8c887e", "#64626e", "#42425a", "#26263e", "#121224"].map(hx);   // 平原：灰色の岩
     if (STAGE === "sea") RD = ["#fffce8", "#f0e4c0", "#d0c09a", "#a89878", "#7a6c64", "#4e4658", "#2a2840", "#141224"].map(hx);   // 海辺：白っぽい岩
     var SNOW = STAGE === "snow" || STAGE === "snowwall";
-    var CT = PTILE && STAGE === "snowwall";   // 12-15 崖もタイルにできる形（模様は64ドット＝4マスでくり返す）
+    var CT = PTILE && (STAGE === "snowwall" || STAGE === "plain"); CTG = !!CT;   // 12-16 平原も   // 12-15 崖もタイルにできる形（模様は64ドット＝4マスでくり返す）
     var MS = ["#c8e868", "#88bc38", "#5a8e26", "#36601c", "#1e3c16", "#0e2010"].map(hx);   // こけ・草
     var OL = ["#d8d4a0", "#b0aa78", "#88845a", "#625e40", "#403e2c", "#24241c"].map(hx);   // じゃりの地面
     var CL = ["#ffffff", "#e8f0fc", "#c4d4ec", "#98acd0"].map(hx);                       // 雲
@@ -2973,20 +2973,22 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     function span(cx, cy) { var t = cy, b = cy, f = fm(cx, cy); while (t > 0 && fm(cx, t - 1) === f && cy - t < 90) t--; while (b < Hp - 1 && fm(cx, b + 1) === f && b - cy < 90) b++; return [t, b]; }
     // 1) 大きいかたまりから。となり（左・上）と同じ種類はさける
     function place(gw, gh, kinds, k0, minS, maxS, onlyLow) {
-      var gx, gy, last = {}, cols = Math.ceil(Wp / gw) + 1;
+      if (CT) { gw = gw > 24 ? 32 : 16; gh = gh > 24 ? 32 : 16; }   // タイル：かたまりの置き場所も64ドットでくり返す
+      var gx, gy, last = {}, cols = Math.ceil(Wp / gw) + 1, pw = 64 / gw, ph = 64 / gh;
       for (gy = 0; gy * gh < Hp + gh; gy++) for (gx = 0; gx * gw < Wp + gw; gx++) {
-        var cx = Math.round((gx + 0.2 + chash(gx, gy, k0) * 0.6) * gw), cy = Math.round((gy + 0.2 + chash(gx, gy, k0 + 1) * 0.6) * gh);
+        var hgx = CT ? gx % pw : gx, hgy = CT ? gy % ph : gy;
+        var cx = Math.round((gx + 0.2 + chash(hgx, hgy, k0) * 0.6) * gw), cy = Math.round((gy + 0.2 + chash(hgx, hgy, k0 + 1) * 0.6) * gh);
         if (!fm(cx, cy)) continue;
         if (onlyLow && HH[cy * Wp + cx] > 9) continue;
         var sp = span(cx, cy), avail = sp[1] - sp[0] + 1;
         if (avail < 14) continue;
-        var ki = kinds[Math.floor(chash(gx, gy, k0 + 2) * kinds.length)], tries = 0;
+        var ki = kinds[Math.floor(chash(hgx, hgy, k0 + 2) * kinds.length)], tries = 0;
         while ((ki === last[(gy) * cols + gx - 1] || ki === last[(gy - 1) * cols + gx]) && tries++ < 6) ki = kinds[(kinds.indexOf(ki) + 1) % kinds.length];
         last[gy * cols + gx] = ki;
         var C = CK[ki], s = Math.max(minS, Math.min(maxS, avail * 0.92 / C.h));
         // たての位置：面の中におさまるように（少しはみ出すのはよい）
         var half = C.h * s / 2, ccy = Math.max(sp[0] + half * 0.8, Math.min(sp[1] - half * 0.8, cy));
-        STAMPS.push({ C: C, x: cx, y: ccy, s: s, f: chash(gx, gy, k0 + 3) < 0.5 ? -1 : 1, m: FM[cy * Wp + cx] });
+        STAMPS.push({ C: C, x: cx, y: ccy, s: s, f: chash(hgx, hgy, k0 + 3) < 0.5 ? -1 : 1, m: FM[cy * Wp + cx] });
       }
     }
     place(38, 30, [0, 1, 2, 4, 5, 6, 7], 300, 0.55, 1.15, false);
@@ -3031,8 +3033,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
           if (f0 === 2 && f1 === 0 && VM[y * Wp + nx0] && !PIT[y * Wp + nx0] && i === 1) {
             if (SNOW && SHEER) break;   // 切り立った岩：すそを広げない（柱のはしで まっすぐ下へ）
             // 下へ落ちる崖：けずらずに、下へいくほど すそが広がる（平面の下には かならず崖がある）
-            var tq = UP[k0], bz2 = Math.floor(x / 48) * 3.7 + sd * 13;
-            var g = Math.floor(Math.max(0, Math.min(14, (tq - 8) * 0.12)) * (0.5 + vn(bz2 + 20, y / 7)) + (vn(bz2 + 50, y / 3) - 0.5) * 3 * Math.min(1, tq / 20));
+            var tq = UP[k0], bz2 = Math.floor(x / 48) * 3.7 + sd * 13, bq = ((x >> 4) & 3) * 2 + (sd > 0 ? 1 : 0);
+            var g = Math.floor(Math.max(0, Math.min(14, (tq - 8) * 0.12)) * (0.5 + (CT ? vnP(bq, (y & 63) / 6.4, 10, 80) : vn(bz2 + 20, y / 7))) + ((CT ? vnP(bq, (y & 63) / 3.2, 20, 81) : vn(bz2 + 50, y / 3)) - 0.5) * 3 * Math.min(1, tq / 20));
             for (var gi = 0; gi < g; gi++) { var gx2 = nx0 + sd * gi; if (gx2 < 0 || gx2 >= Wp) break; var kg = y * Wp + gx2; if (FM[kg] || !VM[kg] || PIT[kg]) break; GRW.push([kg, tq, k0, gi, g]); }
           } else if (f0 === 1 && f1 === 0 && VM[y * Wp + nx0]) {
             // けずる深さは「はしの位置」と「行」だけで決める（となりの行となめらかにつながる。穴やとがった所を作らない）
@@ -3181,14 +3183,15 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     function bgPlain(xx, yy) {
       // 1段ひくい草原（同じ大きさで見える）。木が ところどころ、段のすぐ下は かげ
       var sh = 0; for (var q = 1; q <= 12; q++) if (isDrop(xx, yy - q) || isDrop(xx - Math.round(q * 0.6), yy - q)) { sh = q <= 5 ? 2 : 1; break; }
-      var tc = cell(xx, yy, 26, 20, 190);
-      if (tc.id < 0.3 && tc.d1 < 0.42 && treeOK(xx - tc.nx * 26, yy - tc.ny * 20)) {   // 木：丸い葉のかたまり（まるごと入る所だけ）
-        var lf = cell(xx, yy, 4, 4, 191);
-        return MS[dith(0.45 + (tc.nx + tc.ny) * 0.9 + (lf.nx + lf.ny) * 0.3 + (tc.d1 > 0.36 ? 0.4 : 0) + sh * 0.2, MS.length, xx, yy)];
+      var TW = CT ? 32 : 26, THh = CT ? 32 : 20, X9 = xx & 63, Y9 = yy & 63;
+      var tc = CT ? cellP(X9, Y9, 32, 32, 190, 64) : cell(xx, yy, 26, 20, 190);
+      if ((CT ? chash(Math.floor((xx - tc.nx * TW) / 32), Math.floor((yy - tc.ny * THh) / 32), 193) < 0.4 : tc.id < 0.3) && tc.d1 < (CT ? 0.36 : 0.42) && treeOK(xx - tc.nx * TW, yy - tc.ny * THh)) {   // タイル：木は置き物（あるか・ないかは木のまん中で決める）   // 木：丸い葉のかたまり（まるごと入る所だけ）
+        var lf = CT ? cellP(X9, Y9, 4, 4, 191, 64) : cell(xx, yy, 4, 4, 191);
+        return MS[dith(0.45 + (tc.nx + tc.ny) * (CT ? 1.1 : 0.9) + (lf.nx + lf.ny) * 0.3 + (tc.d1 > (CT ? 0.3 : 0.36) ? 0.4 : 0) + sh * 0.2, MS.length, xx, yy)];
       }
-      var tsh = false; { var tc2 = cell(xx - 5, yy - 4, 26, 20, 190); tsh = tc2.id < 0.3 && tc2.d1 < 0.42 && treeOK(xx - 5 - tc2.nx * 26, yy - 4 - tc2.ny * 20); }   // 木のかげ
-      var cq = cell(xx + (fbm(xx / 4, yy / 4) - 0.5) * 6, yy + (fbm(xx / 4 + 9, yy / 4) - 0.5) * 6, 4, 5, 95);
-      return MS[dith(0.5 + (fbm(xx / 12 + 50, yy / 10) - 0.5) * 0.5 + (cq.nx + cq.ny) * 0.4 + (cq.d2 - cq.d1 < 0.07 ? 0.2 : 0) + sh * 0.25 + (tsh ? 0.35 : 0), MS.length, xx, yy)];
+      var tsh = false; { var tc2 = CT ? cellP((xx - 5) & 63, (yy - 4) & 63, 32, 32, 190, 64) : cell(xx - 5, yy - 4, 26, 20, 190); tsh = (CT ? chash(Math.floor((xx - 5 - tc2.nx * TW) / 32), Math.floor((yy - 4 - tc2.ny * THh) / 32), 193) < 0.4 : tc2.id < 0.3) && tc2.d1 < (CT ? 0.36 : 0.42) && treeOK(xx - 5 - tc2.nx * TW, yy - 4 - tc2.ny * THh); }   // 木のかげ
+      var cq = CT ? cellP(X9 + (fbmP(X9 / 4, Y9 / 4, 16, 85) - 0.5) * 6, Y9 + (fbmP(X9 / 4, Y9 / 4, 16, 86) - 0.5) * 6, 4, 4, 95, 64) : cell(xx + (fbm(xx / 4, yy / 4) - 0.5) * 6, yy + (fbm(xx / 4 + 9, yy / 4) - 0.5) * 6, 4, 5, 95);
+      return MS[dith(0.5 + (CT && PTILE === 2 ? 0 : (fbm(xx / 12 + 50, yy / 10) - 0.5) * 0.5) + (cq.nx + cq.ny) * 0.4 + (cq.d2 - cq.d1 < 0.07 ? 0.2 : 0) + sh * 0.25 + (tsh ? 0.35 : 0), MS.length, xx, yy)];
     }
     function bgSea(xx, yy) {
       var sea = fbm(xx / 70, yy / 50), beach = fbm(xx / 60 + 30, yy / 45 + 10), col;
@@ -3253,9 +3256,9 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
             var st2 = CT ? cellP((x & 63) + (fbmP((x & 63) / 8, (y & 63) / 8, 8, 78) - 0.5) * 8, y & 63, 16, 8, 103, 64) : cell(x + (fbm(x / 7, y / 7) - 0.5) * 8, y, 11, 8, 103);
             put(x, y, MS[dith(0.0 + (CT && PTILE === 2 ? 0 : (fbm(x / 22 + 30, y / 16) - 0.5) * 0.4) + (st2.nx + st2.ny) * 0.16 + (rim <= 4 ? 0.18 : 0), MS.length, x, y)]);
           } else {
-            var blade = vn(x / 1.3, y / 2.6);
-            var ct = cell(x + (fbm(x / 4, y / 4 + 2) - 0.5) * 6, y + (fbm(x / 4 + 7, y / 4) - 0.5) * 6, 5, 5, 101);
-            put(x, y, MS[dith(0.5 + (BORDER_OLD ? 0 : 0.2) + (fbm(x / 12 + 30, y / 10) - 0.5) * 0.6 + (ct.nx + ct.ny) * 0.45 + (ct.d2 - ct.d1 < 0.07 ? 0.25 : 0) + (rim <= 4 ? 0.2 : 0), MS.length, x, y)]);
+            var X7 = x & 63, Y7 = y & 63;
+            var ct = CT ? cellP(X7 + (fbmP(X7 / 4, Y7 / 4, 16, 82) - 0.5) * 6, Y7 + (fbmP(X7 / 4, Y7 / 4, 16, 83) - 0.5) * 6, 4, 4, 101, 64) : cell(x + (fbm(x / 4, y / 4 + 2) - 0.5) * 6, y + (fbm(x / 4 + 7, y / 4) - 0.5) * 6, 5, 5, 101);
+            put(x, y, MS[dith(0.5 + (BORDER_OLD ? 0 : 0.2) + (CT && PTILE === 2 ? 0 : (fbm(x / 12 + 30, y / 10) - 0.5) * 0.6) + (ct.nx + ct.ny) * 0.45 + (ct.d2 - ct.d1 < 0.07 ? 0.25 : 0) + (rim <= 4 ? 0.2 : 0), MS.length, x, y)]);
           }
           if (!BORDER_OLD) {   // 高台の よこ・上のふち：岩のへり（左は明るく、右は暗く）で 高さを見せる
             var lw = 3 + Math.floor((CT ? vnP((x & 63) / 3.2, (y & 63) / 4, 20, 79) : vn(x / 3, y / 4 + 70)) * 3), sideL = 99, sideR = 99, sideT = 99;
@@ -3280,8 +3283,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
             else if (up <= 3 && vn(x / 2, 30) > 0.45) put(x, y, GR[3]);   // 草が少したれる
           } else {
             // 線は引かない。ふちの土がこぼれ、草が長さばらばらにたれる
-            var drip = UPG[k] !== 1 ? -9 : Math.floor(vn(x / 1.7, 30) * 7 - 2) + (chash(x, 3, 71) < 0.25 ? 2 : 0);
-            if (up <= drip) put(x, y, MS[dith(0.45 + up * 0.12 + (chash(x, y, 72) - 0.5) * 0.3, MS.length, x, y)]);
+            var X8 = CT ? x & 63 : x, Y8 = CT ? y & 63 : y, drip = UPG[k] !== 1 ? -9 : Math.floor((CT ? vnP(X8 / 1.6, 30, 40, 84) : vn(x / 1.7, 30)) * 7 - 2) + (chash(X8, 3, 71) < 0.25 ? 2 : 0);
+            if (up <= drip) put(x, y, MS[dith(0.45 + up * 0.12 + (chash(X8, Y8, 72) - 0.5) * 0.3, MS.length, x, y)]);
             else if (up <= drip + 2) put(x, y, OL[dith(0.6 + (up - drip) * 0.15, OL.length, x, y)]);
           }
           var fog = up - (FD + 4 - 10);
@@ -3355,13 +3358,13 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         else {
           // ふちは同じ色の線にしない：土のふちが ところどころ顔を出し、草はそのまま崖へたれる
           var ed = 9; for (i = 1; i <= 4; i++) if (vdI(x, y + i) || vdI(x - i, y) || vdI(x + i, y) || vdI(x, y - i)) { ed = i; break; }
-          var lipW = 1 + Math.floor(vn(x / 3 + 5, y / 3) * 3.2);
-          if (ed <= lipW && vn(x / 5 + 20, y / 5) > 0.42) put(x, y, OL[dith(0.35 + ed * 0.1 + (chash(x, y, 73) - 0.5) * 0.35, OL.length, x, y)]);
-          else if (ed === 1 && chash(x, y, 74) < 0.5) put(x, y, MS[dith(0.7, MS.length, x, y)]);
+          var XA = CT ? x & 63 : x, YA = CT ? y & 63 : y, lipW = 1 + Math.floor((CT ? vnP(XA / 3.2, YA / 3.2, 20, 87) : vn(x / 3 + 5, y / 3)) * 3.2);
+          if (ed <= lipW && (CT ? vnP(XA / 4, YA / 4, 16, 88) : vn(x / 5 + 20, y / 5)) > 0.42) put(x, y, OL[dith(0.35 + ed * 0.1 + (chash(XA, YA, 73) - 0.5) * 0.35, OL.length, x, y)]);
+          else if (ed === 1 && chash(XA, YA, 74) < 0.5) put(x, y, MS[dith(0.7, MS.length, x, y)]);
           // よこ・上が谷のときは 岩のへり（高台と同じ。左は明るく、右は暗く）。画面のはしでは出さない
-          var gw = 3 + Math.floor(vn(x / 3 + 30, y / 4 + 70) * 3), gL = 99, gR = 99, gT = 99;
+          var gw = 3 + Math.floor((CT ? vnP(XA / 3.2, YA / 4, 20, 89) : vn(x / 3 + 30, y / 4 + 70)) * 3), gL = 99, gR = 99, gT = 99;
           for (i = 1; i <= 5; i++) { if (gL === 99 && vdI(x - i, y)) gL = i; if (gR === 99 && vdI(x + i, y)) gR = i; if (gT === 99 && vdI(x, y - i)) gT = i; }
-          var lr = cell(x, y, 5, 4, 210), lt = (lr.nx + lr.ny) * 0.45 + (lr.d2 - lr.d1 < 0.1 ? 0.3 : 0);   // 小石が並んだへり
+          var lr = CT ? cellP(XA, YA, 4, 4, 210, 64) : cell(x, y, 5, 4, 210), lt = (lr.nx + lr.ny) * 0.45 + (lr.d2 - lr.d1 < 0.1 ? 0.3 : 0);   // 小石が並んだへり
           if (gR <= gw) put(x, y, RD[dith(0.6 + (gw - gR) * 0.06 + lt, RD.length, x, y)]);
           else if (gL <= gw) put(x, y, RD[dith(0.3 + (gL - 1) * 0.08 + lt, RD.length, x, y)]);
           else if (gT <= gw) put(x, y, RD[dith(0.42 + lt, RD.length, x, y)]);
@@ -3436,11 +3439,12 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     return h;
   }
   // ふつうの岩肌（すきまをうめる）：くり返しの小さなふくらみ
+  var CTG = false;   // 12-16 タイルにできる形で描いているとき（ふくらみも64ドットでくり返す）
   function fillH(x, y) {
-    var gx = Math.floor(x / 14), gy = Math.floor(y / 12), h = 0, dx, dy;
+    var GW = CTG ? 16 : 14, GH = CTG ? 16 : 12, gx = Math.floor(x / GW), gy = Math.floor(y / GH), h = 0, dx, dy;
     for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) {
-      var ix = gx + dx, iy = gy + dy, cx = (ix + 0.2 + chash(ix, iy, 201) * 0.6) * 14, cy = (iy + 0.2 + chash(ix, iy, 202) * 0.6) * 12;
-      var v = bumpH([cx, cy, 9 + chash(ix, iy, 203) * 4, 8 + chash(ix, iy, 204) * 4, 5 + chash(ix, iy, 205) * 3], x, y);
+      var ix = gx + dx, iy = gy + dy, hx = CTG ? ix & 3 : ix, hy = CTG ? iy & 3 : iy, cx = (ix + 0.2 + chash(hx, hy, 201) * 0.6) * GW, cy = (iy + 0.2 + chash(hx, hy, 202) * 0.6) * GH;
+      var v = bumpH([cx, cy, 9 + chash(hx, hy, 203) * 4, 8 + chash(hx, hy, 204) * 4, 5 + chash(hx, hy, 205) * 3], x, y);
       if (v > 0) h = smax(h, v, 3);
     }
     return h;
