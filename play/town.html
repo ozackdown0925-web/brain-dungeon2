@@ -55,6 +55,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 .mlv{margin-left:auto;font-size:12px;color:var(--sub)}
 #mlist{z-index:2}
 #ovMap .side{left:12px;right:auto;bottom:12px}
+.dt{padding:4px 6px}.dt b{font-size:17px}.dt p{margin:4px 0;font-size:13px;color:var(--sub)}
 /* 12-11 iPad の Safari で地図の上のボタンとポップアップが絵の下にかくれたので、前に出す */
 #ovMap .mt,#ovMap .temple,#ovMap .back,#ovMap #mlist,#ovMap #wbar{z-index:2;-webkit-transform:translateZ(0);transform:translateZ(0)}
 #ovMap .side{z-index:3;-webkit-transform:translateZ(0);transform:translateZ(0)}
@@ -164,23 +165,48 @@ function spots(){
  if(talked)N.push({x:470,y:318,k:'boss',n:cleared?'霧の主の砦':'？？？',st:cleared?'★':'🔒',lv:8,lock:!cleared});
  return N;}
 var EDGES=[['エルム村','新緑の樹海'],['エルム村','瘴気の森'],['エルム村','原生の秘境'],['原生の秘境','？？？'],['原生の秘境','霧の主の砦']];
-var blinkOn=true;setInterval(function(){blinkOn=!blinkOn;if(mapMode==='region'&&$('ovMap').className.indexOf('on')>=0&&selName)drawMap();},450);
+var ringA=0;
+(function anim(){ringA+=0.06;if(mapMode==='region'&&selName&&$('ovMap').className.indexOf('on')>=0)drawMap();requestAnimationFrame(anim);})();
+// 霧（12-17 ユーザー: もっと見えにくく。行ける所のまわりだけ霧がない）。まだらの濃い霧を1回だけ作る
+var FOG=null;
+function makeFog(){
+ FOG=document.createElement('canvas');FOG.width=300;FOG.height=200;var f=FOG.getContext('2d');
+ var t=document.createElement('canvas');t.width=30;t.height=20;var tq=t.getContext('2d');
+ var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+ for(var y=0;y<20;y++)for(var x=0;x<30;x++){var v=Math.round(218+rnd()*30);tq.fillStyle='rgb('+v+','+v+','+(v-2)+')';tq.fillRect(x,y,1,1);}
+ f.imageSmoothingEnabled=true;f.drawImage(t,0,0,300,200);
+ // 細かいむら（4ドットごと）を重ねて、ドットらしく
+ for(var i=0;i<900;i++){var x2=Math.floor(rnd()*75)*4,y2=Math.floor(rnd()*50)*4;f.fillStyle=rnd()<.5?'rgba(255,255,255,.35)':'rgba(200,200,205,.25)';f.fillRect(x2,y2,4,4);}
+}
+function drawFog(g,N){
+ if(!FOG)makeFog();
+ var o=document.createElement('canvas');o.width=300;o.height=200;var q=o.getContext('2d');
+ q.globalAlpha=.96;q.drawImage(FOG,0,0);q.globalAlpha=1;
+ // 行ける所のまわりは霧をぬく（段をつけて、ドットらしく）
+ q.globalCompositeOperation='destination-out';
+ N.forEach(function(n){if(n.lock)return;var x=n.x/2,y=n.y/2;
+  [[30,.35],[25,.6],[20,1]].forEach(function(t){q.fillStyle='rgba(0,0,0,'+t[1]+')';q.beginPath();q.arc(x,y,t[0],0,7);q.fill();});});
+ if(cleared){q.fillStyle='#000';q.beginPath();q.arc(235,159,revealT*380,0,7);q.fill();}
+ q.globalCompositeOperation='source-over';
+ g.drawImage(o,0,0,600,400);
+}
 function drawMap(){
  var g=$('map').getContext('2d');g.imageSmoothingEnabled=false;
  if(mapMode==='world'){drawWorld(g);return;}
  var N=spots();
  g.fillStyle='#faf7ee';g.fillRect(0,0,600,400);
  if(REGIMG.complete)g.drawImage(REGIMG,0,0,600,400);
- // 霧が晴れるまでは白い霧（地図はうっすら）。ボスをたおすと、ボスの所から晴れていく
- g.save();g.beginPath();g.rect(0,0,600,400);if(cleared){g.moveTo(470+revealT*760,318);g.arc(470,318,revealT*760,0,Math.PI*2,true);g.closePath();}g.fillStyle='rgba(250,247,238,.82)';g.fill('evenodd');g.restore();
- var byN={};N.forEach(function(n){byN[n.n]=n;});
- g.strokeStyle='rgba(250,236,200,.9)';g.lineWidth=2;g.setLineDash([4,4]);
- EDGES.forEach(function(e){var a=byN[e[0]],b=byN[e[1]];if(a&&b){g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();}});g.setLineDash([]);
+ drawFog(g,N);
  N.forEach(function(n){
-  var sel=n.n===selName;
-  if(sel&&blinkOn){g.fillStyle='rgba(255,210,58,.35)';g.fillRect(n.x-22,n.y-22,44,44);g.strokeStyle='#ffd23a';g.lineWidth=3;g.strokeRect(n.x-22,n.y-22,44,44);}
   g.fillStyle='rgba(20,16,30,.35)';g.fillRect(n.x-12,n.y+14,26,4);
   if(n.lock){g.save();g.globalAlpha=.5;}pix(g,n.x-16,n.y-16,2,n.k);if(n.lock)g.restore();
+  if(n.n===selName){
+   // 選んだ所: まわりを回る輪（点線の輪がくるくる回る）
+   g.save();g.translate(n.x,n.y);g.rotate(ringA);
+   g.lineWidth=4;g.strokeStyle='rgba(40,24,0,.6)';g.setLineDash([9,7]);g.beginPath();g.arc(0,0,27,0,Math.PI*2);g.stroke();
+   g.lineWidth=3;g.strokeStyle='#ffd23a';g.beginPath();g.arc(0,0,27,0,Math.PI*2);g.stroke();
+   g.restore();g.setLineDash([]);
+  }
  });
  $('mt').innerHTML=cleared?'🗺 フォレストヴェール':'🗺 フォレストヴェール（霧の中）';
 }
@@ -199,7 +225,7 @@ function drawWorld(g){
  });
 }
 function setMode(m){
- mapMode=m;selName=null;$('side').style.display='none';
+ mapMode=m;selName=null;detail=false;$('side').style.display='none';
  var c=$('map');
  if(m==='world'){c.width=820;c.height=400;c.style.width='820px';$('mlist').style.display='none';$('wbar').style.display='block';$('mt').style.display='none';}
  else{c.width=600;c.height=400;c.style.width='600px';$('mlist').style.display='flex';$('wbar').style.display='none';$('mt').style.display='block';mlistHtml();}
@@ -207,24 +233,45 @@ function setMode(m){
 }
 function openMap(){$('ovMap').className='ov on';setMode('region');}
 // 地方の一覧（右）。行を選ぶと地図の駒が光り、下に出発の箱が出る
+var detail=false;
 function mlistHtml(){
- var N=spots(),h='<div class="lh">'+(cleared?'フォレストヴェール':'フォレストヴェール（霧の中）')+'</div>';
+ var N=spots(),h;
+ if(detail){var n=null;for(var i=0;i<N.length;i++)if(N[i].n===selName)n=N[i];
+  if(n){$('mlist').innerHTML=detailHtml(n);return;}}
+ h='<div class="lh">'+(cleared?'フォレストヴェール':'フォレストヴェール（霧の中）')+'</div>';
  N.forEach(function(n){
   var on=n.n===selName?' style="border-color:#f2c14e;background:#2b2a22"':'';
   var badge=n.town?'':(n.st=='NEW'?'<span class="badge">NEW</span>':n.st=='★'?'<span class="mlv">Lv'+n.lv+' <b style="color:#f2c14e">★</b></span>':'<span class="mlv">🔒</span>');
   h+='<div class="it"'+on+' onclick="pick(\''+n.n+'\')">'+n.n+badge+'</div>';
  });
+ if(selName)h+='<div class="lh" style="margin-top:4px">もう一度タップで くわしく</div>';
  h+='<div class="sp"></div>';
  h+='<div class="it" onclick="toTemple()" style="border-color:#9fd3ff;color:#cfe8ff">霧の神殿へ</div>';
  h+='<div class="it" onclick="setMode(\'world\')">🌐 全体マップ</div>';
  h+='<div class="it" onclick="closeOv()">◀ 村に戻る</div>';
  $('mlist').innerHTML=h;
 }
+// くわしく: ダンジョンの説明とオーブの一覧（右の一覧の所に出す。地図には重ねない）
+function detailHtml(n){
+ var h='<div class="lh">くわしく</div><div class="dt"><b>'+n.n+'</b>';
+ if(n.lock){h+='<p>霧が濃く、まだ近づけない。</p></div>';}
+ else{
+  h+='<p>推奨 Lv'+n.lv+(n.st=='★'?'　<span style="color:#f2c14e">★ クリア</span>':n.st=='NEW'?'　<span style="color:#ff6b6b">NEW</span>':'')+'</p></div>';
+  if(orbs>0){h+='<div class="lh">使うオーブ</div>';
+   var cnt={gold:0,silver:0,bronze:0};S.orbs.forEach(function(o){cnt[o]++;});
+   ['gold','silver','bronze'].forEach(function(k){if(!cnt[k])return;var o=BD.ORB[k];
+    h+='<div class="it" style="border-color:'+o.col+';color:'+o.col+'" onclick="startDungeon(\''+n.n+'\',\''+k+'\')">● '+o.name+' ×'+cnt[k]+'<span class="mlv">'+(5+o.add)+'分</span></div>';});}
+  else h+='<div class="dt"><p>オーブがない。霧の神殿の光の祭壇で入手できる。</p></div><div class="it" onclick="toTemple()" style="border-color:#9fd3ff;color:#cfe8ff">霧の神殿へ</div>';
+ }
+ h+='<div class="sp"></div><div class="it" onclick="detail=false;mlistHtml()">◀ 一覧にもどる</div>';
+ return h;
+}
 function pick(name){
  var N=spots(),n=null;for(var i=0;i<N.length;i++)if(N[i].n===name)n=N[i];
  if(!n)return;
- if(n.town){closeOv();return;}
- selName=n.n;blinkOn=true;drawMap();mlistHtml();side(n);
+ if(n.town){if(selName===n.n){closeOv();return;}selName=n.n;detail=false;drawMap();mlistHtml();return;}
+ if(selName===n.n){detail=true;mlistHtml();return;}   // もう一度タップ → くわしく
+ selName=n.n;detail=false;drawMap();mlistHtml();
 }
 // 全体マップは地方をタップ（地方は大きいので重ならない）
 var lastTap=0;
