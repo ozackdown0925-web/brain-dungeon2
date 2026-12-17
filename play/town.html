@@ -160,17 +160,17 @@ function nextTalk(first){
 /* 地図（12-17）: 全体マップは全画面の絵で、地方をタップ。地方の拡大図は左に SFC 風のドット絵の地図、右に一覧（街の画面と同じ）。
    拡大図の駒はタップしない（前作で駒が重なって押しにくかったため）。一覧の行を選ぶと地図の駒が光る。
    拡大図の絵は全体マップの絵から切り出してコードで描きなおしたもの（project-files world/maps-1217/tools/ct.py） */
-var WORLDIMG=new Image();WORLDIMG.src='img/world.jpg';
+var WORLDIMG=new Image();WORLDIMG.src='img/world.png';
 var REGIMG=new Image();REGIMG.src='img/region1.png';
 var cleared=S.cleared,revealT=1,selName=null,mapMode='region';
-// 全体マップの絵（1349×736）での地方の場所
+// 全体マップの絵（1296×690。ドット絵 v8、tools/worldmap/ctw.py）での地方の場所
 var REGIONS=[
- {n:'フォレストヴェール',x:370,y:185,w:300,h:200,open:1},
- {n:'？？？',x:330,y:430,w:560,h:270},
- {n:'？？？',x:340,y:40,w:400,h:150},
- {n:'？？？',x:90,y:160,w:230,h:320},
- {n:'？？？',x:975,y:235,w:310,h:340},
- {n:'？？？',x:760,y:120,w:300,h:200}];
+ {n:'フォレストヴェール',x:342,y:161,w:300,h:200,open:1},
+ {n:'？？？',x:302,y:406,w:560,h:270},
+ {n:'？？？',x:312,y:16,w:400,h:150},
+ {n:'？？？',x:62,y:136,w:230,h:320},
+ {n:'？？？',x:947,y:211,w:310,h:340},
+ {n:'？？？',x:732,y:96,w:300,h:200}];
 function pix(g,x,y,S,kind){var o=document.createElement('canvas');o.width=16;o.height=16;var q=o.getContext('2d');
  function r(a,b,w,h,c){q.fillStyle=c;q.fillRect(a,b,w,h);}
  if(kind=='town'){r(1,8,6,6,'#e8d8b0');r(0,6,8,3,'#b03a2a');r(1,5,6,1,'#d0503a');r(3,10,2,4,'#6a3a1a');r(9,7,6,7,'#e8d8b0');r(8,5,8,3,'#3a5ab0');r(9,4,6,1,'#5a7ad0');r(11,10,2,4,'#6a3a1a');r(13,9,1,1,'#ffe066');}
@@ -289,8 +289,8 @@ function drawMap(){
 }
 function drawWorld(g){
  // 全画面（820×400）に全体マップの絵。開いていない地方は霧（白くかすむ）
- var sc=820/1349,oy=(400-736*sc)/2;
- g.drawImage(WORLDIMG,0,oy,820,736*sc);
+ var sc=820/1296,oy=(400-690*sc)/2;
+ g.drawImage(WORLDIMG,0,oy,820,690*sc);
  REGIONS.forEach(function(r){
   var x=r.x*sc,y=r.y*sc+oy,w=r.w*sc,h=r.h*sc;
   if(!r.open){g.fillStyle='rgba(250,247,238,.55)';g.fillRect(x,y,w,h);}
@@ -382,7 +382,7 @@ function mapTap(cx,cy){
  var now=Date.now();if(now-lastTap<350)return;lastTap=now;
  if(mapMode!=='world')return;   // 拡大図の駒はタップしない（一覧で選ぶ）
  var c=$('map'),r=c.getBoundingClientRect(),x=(cx-r.left)*820/r.width,y=(cy-r.top)*400/r.height;
- var sc=820/1349,oy=(400-736*sc)/2;
+ var sc=820/1296,oy=(400-690*sc)/2;
  for(var i=0;i<REGIONS.length;i++){var R=REGIONS[i];
   if(x>=R.x*sc&&x<=(R.x+R.w)*sc&&y>=R.y*sc+oy&&y<=(R.y+R.h)*sc+oy){
    if(R.open){setMode('region');return;}
