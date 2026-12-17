@@ -284,7 +284,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-tl="0">直接描く（今の形）</button><button data-tl="4">タイルを並べる（模様4こ）</button><button data-tl="2">タイル（模様2こ）</button><button data-tl="1">タイル（模様1こ）</button>
       </div>
       <div class="grp">
-        <div class="lbl">床と崖の描き方（12-13 平原・12-14 雪山・12-15 雪山の崖の部屋・12-16 平原は崖と上の面も：タイルにできる描き方。模様は4マスでくり返し、大きなむら・かげは重ねる層）</div>
+        <div class="lbl">床と崖の描き方（12-13 平原・12-14 雪山・12-15 雪山の崖の部屋・12-16 平原・12-17 山・海辺は崖と上の面も：タイルにできる描き方。模様は4マスでくり返し、大きなむら・かげは重ねる層）</div>
         <button data-pt="0">今の描き方</button><button data-pt="1">タイル＋重ねる層</button><button data-pt="2">タイルだけ（層なし）</button>
       </div>
       <div class="grp">
@@ -2900,7 +2900,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (STAGE === "plain") RD = ["#f6f2dc", "#d8d2b8", "#b4ae98", "#8c887e", "#64626e", "#42425a", "#26263e", "#121224"].map(hx);   // 平原：灰色の岩
     if (STAGE === "sea") RD = ["#fffce8", "#f0e4c0", "#d0c09a", "#a89878", "#7a6c64", "#4e4658", "#2a2840", "#141224"].map(hx);   // 海辺：白っぽい岩
     var SNOW = STAGE === "snow" || STAGE === "snowwall";
-    var CT = PTILE && (STAGE === "snowwall" || STAGE === "plain"); CTG = !!CT;   // 12-16 平原も   // 12-15 崖もタイルにできる形（模様は64ドット＝4マスでくり返す）
+    var CT = PTILE && (STAGE === "snowwall" || STAGE === "plain" || STAGE === "mount" || STAGE === "sea"); CTG = !!CT;   // 12-16 平原も、12-17 山・海辺も（はるか下の景色は遠景の層で、タイルにしない）   // 12-15 崖もタイルにできる形（模様は64ドット＝4マスでくり返す）
     var MS = ["#c8e868", "#88bc38", "#5a8e26", "#36601c", "#1e3c16", "#0e2010"].map(hx);   // こけ・草
     var OL = ["#d8d4a0", "#b0aa78", "#88845a", "#625e40", "#403e2c", "#24241c"].map(hx);   // じゃりの地面
     var CL = ["#ffffff", "#e8f0fc", "#c4d4ec", "#98acd0"].map(hx);                       // 雲
@@ -2954,7 +2954,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         if (!VM[y * Wp + x] || UP[y * Wp + x] !== 1 || !UPG[y * Wp + x]) continue;
         var y2 = y; while (y2 < Hp && VM[y2 * Wp + x]) y2++;
         if (y2 >= Hp) continue;                    // 画面の下まで続く谷
-        var L = y2 - y, fl = Math.max(20, Math.floor(L * 0.5 + (vn(x / 9, 5) - 0.5) * 10));
+        var L = y2 - y, fl = Math.max(20, Math.floor(L * 0.5 + ((CT ? vnP((x & 63) / 6.4, 5, 10, 90) : vn(x / 9, 5)) - 0.5) * 10));
         for (var yy2 = y + fl; yy2 < y2; yy2++) { UPG[yy2 * Wp + x] = 0; PIT[yy2 * Wp + x] = 1 + Math.min(200, yy2 - y - fl); }
       }
     }
@@ -3327,7 +3327,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
           var swT = Math.sin(x * 3 * WQ + Math.sin(y * 2 * WQ + x * WQ) * 2.4 + y * 6 * WQ);
           var sl0 = (fbm(x / 20 + 50, y / 14) - 0.5) * 0.5;
           put(x, y, MS[dith(0.38 + ovs * (sl0 + sh * 0.2 + (pd < 12 ? 0.14 : pd < 16 ? 0.07 : 0)) + (sqT.nx + sqT.ny) * 0.22 + (sqT.d2 - sqT.d1 < 0.06 ? 0.12 : 0) + (swT > 0.85 ? 0.16 : swT > 0.6 ? 0.06 : 0), MS.length, x, y)]);
-        } else if (PTILE && STAGE === "plain") {   // 12-13 タイルにできる床：模様は4マスごとにくり返す（タイル）、大きなむら・かげ・道は上から重ねる層
+        } else if (PTILE && (STAGE === "plain" || STAGE === "mount" || STAGE === "sea")) {   // 12-13 タイルにできる床：模様は4マスごとにくり返す（タイル）、大きなむら・かげ・道は上から重ねる層
           var X = x & 63, Y = y & 63, ov = PTILE === 2 ? 0 : 1, gzT = tGrass(x, y);
           var gl0 = (fbm(x / 14 + 20, y / 12) - 0.5) * 0.5, ql0 = (fbm(x / 12 + 50, y / 10) - 0.5) * 0.6;
           if (gzT < 0.5) {
@@ -4826,7 +4826,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-lk]", function () { atkLock = this.getAttribute("data-lk") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-rm]", function () { roomView = "orig"; origCols = Number(this.getAttribute("data-rm")); buildRoom(origCols); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-dr]", function () { DROP_OLD = this.getAttribute("data-dr") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
-  bindAll("button[data-pt]", function () { PTILE = Number(this.getAttribute("data-pt")); if (PTILE && STAGE !== "snow" && STAGE !== "snowwall") { STAGE = "plain"; TERRAIN = "mount3"; buildRoom(46); } roomCv = null; refreshButtons(); fit(); this.blur(); });
+  bindAll("button[data-pt]", function () { PTILE = Number(this.getAttribute("data-pt")); if (PTILE && (TERRAIN !== "mount3" || STAGE === "cloud")) { if (STAGE === "cloud") STAGE = "plain"; TERRAIN = "mount3"; buildRoom(46); } /* 12-17 雪山・平原・山・海辺はそのまま */ roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-tl]", function () { TILEV = Number(this.getAttribute("data-tl")); if (TILEV) { STAGE = "snowwall"; TERRAIN = "mount3"; buildRoom(46); } roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = "mount3"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-sd]", function () { SIDE_OLD = this.getAttribute("data-sd") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
