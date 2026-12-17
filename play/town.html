@@ -98,7 +98,6 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
     <canvas id="map" width="600" height="400"></canvas>
     <div class="mt" id="mt">🗺 フォレストヴェール</div>
     <div class="list" id="mlist"></div>
-    <div id="fogsw" onclick="fogMode=fogMode==='block'?'cloud':'block';this.innerHTML='霧：'+(fogMode==='block'?'ブロック':'前の形');drawMap();" style="position:absolute;left:12px;top:52px;z-index:2;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid #3a4160;background:rgba(18,20,28,.8);color:#a3a8bd;cursor:pointer;-webkit-transform:translateZ(0);transform:translateZ(0)">霧：ブロック</div>
     <div id="wbar" style="display:none;position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none"><div class="mt" style="left:12px">🌐 全体マップ　<span style="font-size:12px;color:#a3a8bd">地方をタップ</span></div><div class="back" style="pointer-events:auto" onclick="setMode('region')">◀ 地方の地図へ</div></div>
     <div class="box side" id="side" style="display:none"></div>
     <div id="ovDet"></div>
@@ -305,8 +304,8 @@ function drawWorld(g){
 function setMode(m){
  mapMode=m;selName=null;detail=false;$('side').style.display='none';
  var c=$('map');
- if(m==='world'){c.width=820;c.height=400;c.style.width='820px';$('mlist').style.display='none';$('wbar').style.display='block';$('mt').style.display='none';$('fogsw').style.display='none';}
- else{c.width=600;c.height=400;c.style.width='600px';$('mlist').style.display='flex';$('wbar').style.display='none';$('mt').style.display='block';$('fogsw').style.display='block';mlistHtml();}
+ if(m==='world'){c.width=820;c.height=400;c.style.width='820px';$('mlist').style.display='none';$('wbar').style.display='block';$('mt').style.display='none';}
+ else{c.width=600;c.height=400;c.style.width='600px';$('mlist').style.display='flex';$('wbar').style.display='none';$('mt').style.display='block';mlistHtml();}
  drawMap();
 }
 function openMap(){$('ovMap').className='ov on';setMode('region');}
