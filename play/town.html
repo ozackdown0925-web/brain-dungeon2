@@ -181,11 +181,22 @@ function makeFog(){
 function drawFog(g,N){
  if(!FOG)makeFog();
  var o=document.createElement('canvas');o.width=300;o.height=200;var q=o.getContext('2d');
- q.globalAlpha=.96;q.drawImage(FOG,0,0);q.globalAlpha=1;
- // 行ける所のまわりは霧をぬく（段をつけて、ドットらしく）
+ q.globalAlpha=.78;q.drawImage(FOG,0,0);q.globalAlpha=1;   // うっすら全体が見える霧
+ // 行ける所のまわりは霧が晴れる。まるではなく、雲のふちのようにでこぼこで、外ほどうすく残る
  q.globalCompositeOperation='destination-out';
- N.forEach(function(n){if(n.lock)return;var x=n.x/2,y=n.y/2;
-  [[30,.35],[25,.6],[20,1]].forEach(function(t){q.fillStyle='rgba(0,0,0,'+t[1]+')';q.beginPath();q.arc(x,y,t[0],0,7);q.fill();});});
+ N.forEach(function(n,idx){if(n.lock)return;var cx=n.x/2,cy=n.y/2;
+  var sd=idx*977+13;function rr(){sd=(sd*16807)%2147483647;return sd/2147483647;}
+  var K=[2+Math.floor(rr()*3),5+Math.floor(rr()*3)],P=[rr()*6.3,rr()*6.3],J=[];for(var k=0;k<40;k++)J.push(rr());
+  [[34,.22],[29,.4],[24,.7],[19,1]].forEach(function(t){
+   q.fillStyle='rgba(0,0,0,'+t[1]+')';q.beginPath();
+   for(var k=0;k<40;k++){var a=k/40*Math.PI*2,r=t[0]*(1+.22*Math.sin(a*K[0]+P[0])+.12*Math.sin(a*K[1]+P[1])+(J[k]-.5)*.18);
+    var x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.85;if(k)q.lineTo(x,y);else q.moveTo(x,y);}
+   q.closePath();q.fill();});
+  // ふちに小さな霧のかたまりを少し残す
+  q.globalCompositeOperation='source-over';q.globalAlpha=.5;
+  q.fillStyle='rgb(238,237,232)';for(var k=0;k<7;k++){var a=rr()*6.3,r=17+rr()*9,bx=cx+Math.cos(a)*r,by=cy+Math.sin(a)*r*.85;for(var m=0;m<3;m++){q.beginPath();q.ellipse(bx+(rr()-.5)*6,by+(rr()-.5)*3,3+rr()*3,2+rr()*1.5,0,0,7);q.fill();}}
+  q.globalAlpha=1;q.globalCompositeOperation='destination-out';
+ });
  if(cleared){q.fillStyle='#000';q.beginPath();q.arc(235,159,revealT*380,0,7);q.fill();}
  q.globalCompositeOperation='source-over';
  g.drawImage(o,0,0,600,400);
@@ -198,8 +209,9 @@ function drawMap(){
  if(REGIMG.complete)g.drawImage(REGIMG,0,0,600,400);
  drawFog(g,N);
  N.forEach(function(n){
-  g.fillStyle='rgba(20,16,30,.35)';g.fillRect(n.x-12,n.y+14,26,4);
-  if(n.lock){g.save();g.globalAlpha=.5;}pix(g,n.x-16,n.y-16,2,n.k);if(n.lock)g.restore();
+  if(n.lock)return;   // 霧にかくれている所は駒を出さない
+  g.fillStyle='rgba(20,16,30,.35)';g.fillRect(n.x-12,n.y+14,26,4);   // 霧にかくれている所は駒を出さない
+  pix(g,n.x-16,n.y-16,2,n.k);
   if(n.n===selName){
    // 選んだ所: まわりを回る輪（点線の輪がくるくる回る）
    g.save();g.translate(n.x,n.y);g.rotate(ringA);
