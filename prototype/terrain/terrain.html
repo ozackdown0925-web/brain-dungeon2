@@ -3194,6 +3194,16 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       return MS[dith(0.5 + (CT && PTILE === 2 ? 0 : (fbm(xx / 12 + 50, yy / 10) - 0.5) * 0.5) + (cq.nx + cq.ny) * 0.4 + (cq.d2 - cq.d1 < 0.07 ? 0.2 : 0) + sh * 0.25 + (tsh ? 0.35 : 0), MS.length, xx, yy)];
     }
     function bgSea(xx, yy) {
+      if (DLAND) {   // 12-18 崖のふもと（陸）から沖へ：砂浜 → 浅瀬 → だんだん深く（あなたの案）
+        var dl = DLAND[yy * Wp + xx], nz = fbm(xx / 18 + 30, yy / 14 + 10) - 0.5, dd = dl + nz * 22;
+        var sandW = 5 + (fbm(xx / 24 + 70, yy / 20) - 0.3) * 14;   // 砂浜のはば（ところどころ広い）
+        if (dd < sandW) return mixc(SA[dith(dd < 2 ? 0.9 : 0.25 + fbm(xx / 6, yy / 6) * 0.5, SA.length, xx, yy)], HZP, 0.18);
+        if (dd < sandW + 2) return mixc(SE[0], HZP, 0.18);   // 波うちぎわの白い泡
+        var sv2 = (dd - sandW) / 90 + nz * 0.15;
+        var wv2 = Math.sin(xx * 0.22 + Math.sin(yy * 0.3) * 1.5 + yy * 0.5 + fbm(xx / 20, yy / 20) * 6);
+        if (wv2 > 0.9) sv2 -= 0.3; else if (wv2 > 0.75) sv2 -= 0.12;
+        return mixc(SE[dith(sv2, SE.length, xx, yy)], HZP, 0.18);
+      }
       var sea = fbm(xx / 70, yy / 50), beach = fbm(xx / 60 + 30, yy / 45 + 10), col;
       if (beach > 0.66) {
         col = SA[dith((beach - 0.66) * 4 < 0.3 ? 0.9 : 0.2 + fbm(xx / 6, yy / 6) * 0.5, SA.length, xx, yy)];
@@ -3224,6 +3234,16 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (c1.d2 - c1.d1 < 0.09) v = 0.93 + tf * 0.07;          // 岩と岩のすきま（こいかげ）
       else if (c1.d2 - c1.d1 < 0.2 && c1.nx + c1.ny > 0) v += 0.2;
       return P[dith(v, P.length, xx, yy)];
+    }
+    // 12-18 海辺：陸（崖・地面）からの近さ。浅瀬は陸のそばに、沖ほど深く
+    var DLAND = null;
+    if (STAGE === "sea" && !SEA_OLD) {
+      DLAND = new Float32Array(Wp * Hp);
+      for (i = 0; i < Wp * Hp; i++) DLAND[i] = (!VM[i] || FM[i]) ? 0 : 1e9;
+      for (y = 0; y < Hp; y++) for (x = 0; x < Wp; x++) { var kd = y * Wp + x, vd0 = DLAND[kd];
+        if (x > 0) vd0 = Math.min(vd0, DLAND[kd - 1] + 1); if (y > 0) { vd0 = Math.min(vd0, DLAND[kd - Wp] + 1); if (x > 0) vd0 = Math.min(vd0, DLAND[kd - Wp - 1] + 1.41); if (x < Wp - 1) vd0 = Math.min(vd0, DLAND[kd - Wp + 1] + 1.41); } DLAND[kd] = vd0; }
+      for (y = Hp - 1; y >= 0; y--) for (x = Wp - 1; x >= 0; x--) { var ke = y * Wp + x, ve = DLAND[ke];
+        if (x < Wp - 1) ve = Math.min(ve, DLAND[ke + 1] + 1); if (y < Hp - 1) { ve = Math.min(ve, DLAND[ke + Wp] + 1); if (x < Wp - 1) ve = Math.min(ve, DLAND[ke + Wp + 1] + 1.41); if (x > 0) ve = Math.min(ve, DLAND[ke + Wp - 1] + 1.41); } DLAND[ke] = ve; }
     }
     // 12-16 雪山の小岩：岩がまるごと上の面にのる所だけ（ふちで切れると黒いかたまりに見えるため）
     function rockIn(cx, cy) { for (var a3 = 0; a3 < 8; a3++) { var ax = Math.round(cx + Math.cos(a3 * Math.PI / 4) * 9), ay = Math.round(cy + Math.sin(a3 * Math.PI / 4) * 9); if (!rk(ax, ay) || DN[ay * Wp + ax] <= FH + 3) return false; }
@@ -3439,6 +3459,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     return h;
   }
   // ふつうの岩肌（すきまをうめる）：くり返しの小さなふくらみ
+  var SEA_OLD = false;   // 12-18 true＝前の海（浅瀬が点々とある）
   var BG_TREES = false;   // 12-16 下の草原の木はなし（キャラの頭身と合わないため。木は森の部品 C1 で作る）
   var CTG = false;   // 12-16 タイルにできる形で描いているとき（ふくらみも64ドットでくり返す）
   function fillH(x, y) {
