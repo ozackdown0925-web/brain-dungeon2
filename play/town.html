@@ -98,6 +98,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
     <canvas id="map" width="600" height="400"></canvas>
     <div class="mt" id="mt">🗺 フォレストヴェール</div>
     <div class="list" id="mlist"></div>
+    <div id="fogsw" onclick="fogMode=fogMode==='block'?'cloud':'block';this.innerHTML='霧：'+(fogMode==='block'?'ブロック':'前の形');drawMap();" style="position:absolute;left:12px;top:52px;z-index:2;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid #3a4160;background:rgba(18,20,28,.8);color:#a3a8bd;cursor:pointer;-webkit-transform:translateZ(0);transform:translateZ(0)">霧：ブロック</div>
     <div id="wbar" style="display:none;position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none"><div class="mt" style="left:12px">🌐 全体マップ　<span style="font-size:12px;color:#a3a8bd">地方をタップ</span></div><div class="back" style="pointer-events:auto" onclick="setMode('region')">◀ 地方の地図へ</div></div>
     <div class="box side" id="side" style="display:none"></div>
     <div id="ovDet"></div>
@@ -198,7 +199,44 @@ function makeFog(){
  // 細かいむら（4ドットごと）を重ねて、ドットらしく
  for(var i=0;i<900;i++){var x2=Math.floor(rnd()*75)*4,y2=Math.floor(rnd()*50)*4;f.fillStyle=rnd()<.5?'rgba(255,255,255,.35)':'rgba(200,200,205,.25)';f.fillRect(x2,y2,4,4);}
 }
+// 12-17 ブロック式の霧: 16ドット四方の霧のブロックを並べ、行ける所のまわり2×2ブロックを晴らす。
+// ふちは「晴れたブロックからの近さ」とでこぼこで決めるので、四角ではなく雲のふちのようになる
+var fogMode='block',FB=16,FBC=19,FBR=13,fogKey='',FOGB=null;
+function fh(x,y){var n=(x*374761393+y*668265263)|0;n=(n^(n>>>13))*1274126177|0;return ((n^(n>>>16))>>>0)/4294967296;}
+function vnoise(x,y,p){var X=Math.floor(x/p),Y=Math.floor(y/p),fx=x/p-X,fy=y/p-Y;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+ var a=fh(X,Y),b=fh(X+1,Y),c=fh(X,Y+1),d=fh(X+1,Y+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy;}
+function fogOpen(N){
+ var O=[],r,c;for(r=0;r<FBR;r++){O.push([]);for(c=0;c<FBC;c++)O[r].push(false);}
+ N.forEach(function(n){if(n.lock)return;var c0=Math.round(n.x/2/FB)-1,r0=Math.round(n.y/2/FB)-1;
+  for(var rr=r0;rr<=r0+1;rr++)for(var cc=c0;cc<=c0+1;cc++)if(rr>=0&&rr<FBR&&cc>=0&&cc<FBC)O[rr][cc]=true;});
+ if(cleared)for(r=0;r<FBR;r++)for(c=0;c<FBC;c++){var dx=(c+.5)*FB-117,dy=(r+.5)*FB-80;if(Math.sqrt(dx*dx+dy*dy)<revealT*230)O[r][c]=true;}
+ return O;}
+function drawFogBlocks(g,N){
+ var O=fogOpen(N),key=JSON.stringify(O);
+ if(key!==fogKey){fogKey=key;
+  FOGB=document.createElement('canvas');FOGB.width=300;FOGB.height=200;var q=FOGB.getContext('2d'),im=q.createImageData(300,200),D=im.data;
+  for(var y=0;y<200;y++)for(var x=0;x<300;x++){
+   var br=Math.floor(y/FB),bc=Math.floor(x/FB),i=(y*300+x)*4;
+   if(br<FBR&&bc<FBC&&O[br][bc])continue;
+   // いちばん近い晴れたブロックまでの距離
+   var d=99;for(var rr=br-1;rr<=br+1;rr++)for(var cc=bc-1;cc<=bc+1;cc++){
+    if(rr<0||rr>=FBR||cc<0||cc>=FBC||!O[rr][cc])continue;
+    var ex=Math.max(cc*FB-x,0,x-(cc*FB+FB-1)),ey=Math.max(rr*FB-y,0,y-(rr*FB+FB-1));var dd=Math.sqrt(ex*ex+ey*ey);if(dd<d)d=dd;}
+   var bump=1+vnoise(x,y,5)*4+vnoise(x+50,y,2)*1.5;
+   if(d<=bump)continue;                       // でこぼこのふちの内側は晴れ
+   var R,G,B,A=232;
+   var t=vnoise(x,y,9)+(vnoise(x,y,3)-.5)*.5,ck=(x+y)&1;
+   if(d<=bump+1.6){R=255;G=255;B=255;A=242;}            // ふちの明るい所
+   else if(d<=bump+3&&((x+y)&1)){R=246;G=246;B=250;A=238;}
+   else if(t>.62&&ck||t>.75){R=242;G=243;B=247;}       // 明るいむら
+   else if(t<.3&&ck||t<.18){R=206;G=210;B=222;}        // かげのむら(青むらさきより)
+   else{R=226;G=228;B=235;}
+   D[i]=R;D[i+1]=G;D[i+2]=B;D[i+3]=A;}
+  q.putImageData(im,0,0);}
+ g.drawImage(FOGB,0,0,600,400);
+}
 function drawFog(g,N){
+ if(fogMode==='block'){drawFogBlocks(g,N);return;}
  if(!FOG)makeFog();
  var o=document.createElement('canvas');o.width=300;o.height=200;var q=o.getContext('2d');
  q.globalAlpha=.9;q.drawImage(FOG,0,0);q.globalAlpha=1;   // ほんとにうっすら見えるくらいの霧(12-17)
@@ -259,8 +297,8 @@ function drawWorld(g){
 function setMode(m){
  mapMode=m;selName=null;detail=false;$('side').style.display='none';
  var c=$('map');
- if(m==='world'){c.width=820;c.height=400;c.style.width='820px';$('mlist').style.display='none';$('wbar').style.display='block';$('mt').style.display='none';}
- else{c.width=600;c.height=400;c.style.width='600px';$('mlist').style.display='flex';$('wbar').style.display='none';$('mt').style.display='block';mlistHtml();}
+ if(m==='world'){c.width=820;c.height=400;c.style.width='820px';$('mlist').style.display='none';$('wbar').style.display='block';$('mt').style.display='none';$('fogsw').style.display='none';}
+ else{c.width=600;c.height=400;c.style.width='600px';$('mlist').style.display='flex';$('wbar').style.display='none';$('mt').style.display='block';$('fogsw').style.display='block';mlistHtml();}
  drawMap();
 }
 function openMap(){$('ovMap').className='ov on';setMode('region');}
