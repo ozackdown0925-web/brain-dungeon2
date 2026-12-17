@@ -232,9 +232,9 @@ function drawFogBlocks(g,N){
    if(d<=bump)continue;
    var R,G,B,A=232;
    var t=vnoise(x,y,9)+(vnoise(x,y,3)-.5)*.5,ck=(x+y)&1;
-   if(d<=bump+1.6){R=255;G=255;B=255;A=242;}
-   else if(d<=bump+3&&ck){R=246;G=246;B=250;A=238;}
-   else if(t>.62&&ck||t>.75){R=242;G=243;B=247;}
+   var e=d-bump;   // ふちからの深さ。ふちの10ドットは だんだん薄く(ドットがまばらに+すけて)境目をぼかす
+   if(e<10){var f=e/10;if(fh(x*7+3,y*5+1)>f*1.05+.08)continue;A=Math.round(232*(.3+.7*f));}
+   if(t>.62&&ck||t>.75){R=242;G=243;B=247;}
    else if(t<.3&&ck||t<.18){R=206;G=210;B=222;}
    else{R=226;G=228;B=235;}
    // 薄くなっているとちゅうは、ドットが市松に少しずつぬける(スーファミ風)
