@@ -56,6 +56,25 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 #mlist{z-index:2}
 #ovMap .side{left:12px;right:auto;bottom:12px}
 .dt{padding:4px 6px}.dt b{font-size:17px}.dt p{margin:4px 0;font-size:13px;color:var(--sub)}
+/* 12-17 ダンジョンのくわしい画面(右の一覧で2回タップ → 画面いっぱいに出す) */
+#ovDet{position:absolute;left:0;top:0;right:0;bottom:0;background:#12141c;z-index:6;display:none;-webkit-transform:translateZ(0);transform:translateZ(0)}
+#ovDet.on{display:block}
+.dl{position:absolute;left:14px;top:12px;width:390px;bottom:12px;overflow:hidden}
+.dl h2{margin:0 0 2px;font-size:22px}.dl .sub{font-size:13px;color:var(--sub)}
+.dl .desc{margin:8px 0;font-size:14px;line-height:1.6;background:#1a1d29;border:2px solid var(--line);border-radius:10px;padding:8px 12px}
+.dl table{border-collapse:collapse;font-size:13px;width:100%}
+.dl td{padding:3px 6px;border-bottom:1px solid var(--line);vertical-align:top}.dl td:first-child{color:var(--sub);white-space:nowrap;width:86px}
+.kari{font-size:11px;color:#7d8296}
+.dr{position:absolute;left:418px;top:12px;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+.ocard{border:2px solid var(--line2);border-radius:10px;background:var(--panel2);padding:6px 10px;cursor:pointer}
+.ocard.sel{background:#2b2a22;box-shadow:0 0 0 2px #f2c14e inset}
+.ocard .on1{display:flex;align-items:center;font-size:15px;font-weight:bold}.ocard .on1 span{margin-left:auto;font-size:13px}
+.blz{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.blz i{font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px;border:1px solid var(--line2);color:var(--sub)}
+.blz i.l1{color:#d08a52;border-color:#6b4a33}.blz i.l2{color:#d8dde8;border-color:#6b7080}.blz i.l3{color:#f2c14e;border-color:#8a7330}
+.olist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px}
+.dbtns{display:flex;gap:8px}.dbtns .it{flex:1;justify-content:center}
+.it.dis{opacity:.4}
 /* 12-11 iPad の Safari で地図の上のボタンとポップアップが絵の下にかくれたので、前に出す */
 #ovMap .mt,#ovMap .temple,#ovMap .back,#ovMap #mlist,#ovMap #wbar{z-index:2;-webkit-transform:translateZ(0);transform:translateZ(0)}
 #ovMap .side{z-index:3;-webkit-transform:translateZ(0);transform:translateZ(0)}
@@ -81,6 +100,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
     <div class="list" id="mlist"></div>
     <div id="wbar" style="display:none;position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none"><div class="mt" style="left:12px">🌐 全体マップ　<span style="font-size:12px;color:#a3a8bd">地方をタップ</span></div><div class="back" style="pointer-events:auto" onclick="setMode('region')">◀ 地方の地図へ</div></div>
     <div class="box side" id="side" style="display:none"></div>
+    <div id="ovDet"></div>
   </div>
 
   <div class="note" id="note"></div>
@@ -181,7 +201,7 @@ function makeFog(){
 function drawFog(g,N){
  if(!FOG)makeFog();
  var o=document.createElement('canvas');o.width=300;o.height=200;var q=o.getContext('2d');
- q.globalAlpha=.78;q.drawImage(FOG,0,0);q.globalAlpha=1;   // うっすら全体が見える霧
+ q.globalAlpha=.9;q.drawImage(FOG,0,0);q.globalAlpha=1;   // ほんとにうっすら見えるくらいの霧(12-17)
  // 行ける所のまわりは霧が晴れる。まるではなく、雲のふちのようにでこぼこで、外ほどうすく残る
  q.globalCompositeOperation='destination-out';
  N.forEach(function(n,idx){if(n.lock)return;var cx=n.x/2,cy=n.y/2;
@@ -249,7 +269,7 @@ var detail=false;
 function mlistHtml(){
  var N=spots(),h;
  if(detail){var n=null;for(var i=0;i<N.length;i++)if(N[i].n===selName)n=N[i];
-  if(n){$('mlist').innerHTML=detailHtml(n);return;}}
+  if(n&&!n.lock){openDetail(n);}}
  h='<div class="lh">'+(cleared?'フォレストヴェール':'フォレストヴェール（霧の中）')+'</div>';
  N.forEach(function(n){
   var on=n.n===selName?' style="border-color:#f2c14e;background:#2b2a22"':'';
@@ -263,26 +283,52 @@ function mlistHtml(){
  h+='<div class="it" onclick="closeOv()">◀ 村に戻る</div>';
  $('mlist').innerHTML=h;
 }
-// くわしく: ダンジョンの説明とオーブの一覧（右の一覧の所に出す。地図には重ねない）
-function detailHtml(n){
- var h='<div class="lh">くわしく</div><div class="dt"><b>'+n.n+'</b>';
- if(n.lock){h+='<p>霧が濃く、まだ近づけない。</p></div>';}
- else{
-  h+='<p>推奨 Lv'+n.lv+(n.st=='★'?'　<span style="color:#f2c14e">★ クリア</span>':n.st=='NEW'?'　<span style="color:#ff6b6b">NEW</span>':'')+'</p></div>';
-  if(orbs>0){h+='<div class="lh">使うオーブ</div>';
-   var cnt={gold:0,silver:0,bronze:0};S.orbs.forEach(function(o){cnt[o]++;});
-   ['gold','silver','bronze'].forEach(function(k){if(!cnt[k])return;var o=BD.ORB[k];
-    h+='<div class="it" style="border-color:'+o.col+';color:'+o.col+'" onclick="startDungeon(\''+n.n+'\',\''+k+'\')">● '+o.name+' ×'+cnt[k]+'<span class="mlv">'+(5+o.add)+'分</span></div>';});}
-  else h+='<div class="dt"><p>オーブがない。霧の神殿の光の祭壇で入手できる。</p></div><div class="it" onclick="toTemple()" style="border-color:#9fd3ff;color:#cfe8ff">霧の神殿へ</div>';
- }
- h+='<div class="sp"></div><div class="it" onclick="detail=false;mlistHtml()">◀ 一覧にもどる</div>';
- return h;
+// 12-17 くわしく: 右の一覧で2回タップ → 画面いっぱいに説明とオーブ(効果つき)を出す
+// ダンジョンの説明・出る敵・効く属性は試作の仮(あとで企画用シート「ダンジョン」から入れる)
+var DINFO={
+ '新緑の樹海':{f:8,d:'村の西に広がる明るい森。木々のあいだに古い小道が残り、霧の中でも迷いにくい。はじめての冒険にちょうどよい。',en:'森ウサギ・大バチ・つたの魔物',at:'火（植物の敵）',it:'薬草・木の実・どうの原石'},
+ '瘴気の森':{f:8,d:'北の丘の向こう、むらさきの霧がただよう森。毒の沼が多く、足もとに気をつけて進む必要がある。',en:'毒ガエル・沼の大ムカデ・きのこの魔物',at:'風（毒の敵）・光',it:'毒消し草・沼の泥・どうの原石'},
+ '原生の秘境':{f:10,d:'湖のほとりの、人がほとんど入らない森。崩れた石の柱が立ち、だれかが古い時代に住んでいたらしい。',en:'湖のトカゲ・石の番人・大グモ',at:'雷？（調査中）',it:'湖の水晶・古い石板のかけら'},
+ '霧の主の砦':{f:10,d:'霧を生み出している幹部の根城。霧が晴れ、ようやく姿をあらわした。',en:'幹部の手下たち',at:'？？？',it:'鍛冶の書・幹部の宝'}
+};
+// オーブの加護(光の祭壇の4教科。仮決め: 算数=物攻物防・国語=魔攻魔防 +3/6/10%、理科=ゴールド素材宝箱・社会=経験値熟練度 +5/10/15%)
+var BLESS=[['算数','物攻・物防',[0,3,6,10]],['国語','魔攻・魔防',[0,3,6,10]],['理科','ゴールド・素材・宝箱',[0,5,10,15]],['社会','経験値・熟練度',[0,5,10,15]]];
+var BL_SAMPLE={gold:[[3,3,2,3],[3,2,3,3]],silver:[[2,1,2,2],[1,2,2,3],[2,2,1,1]],bronze:[[1,0,1,1],[0,1,1,2],[1,1,0,0]]};
+function orbBless(k,i){var a=BL_SAMPLE[k];return a[i%a.length];}   // 試作: 祭壇の正解率はまだ記録していないので見本
+var selOrb=-1,detName=null;
+function orderOrbs(){var r=[],R={gold:0,silver:1,bronze:2};S.orbs.forEach(function(k,i){r.push(i);});r.sort(function(a,b){return R[S.orbs[a]]-R[S.orbs[b]]||a-b;});return r;}   // 金→銀→銅の順に見せる
+function openDetail(n){detName=n.n;selOrb=orderOrbs().length?orderOrbs()[0]:-1;$('ovDet').className='on';detRender();}
+function closeDetail(){$('ovDet').className='';detail=false;mlistHtml();}
+function detRender(){
+ var N=spots(),n=null;for(var i=0;i<N.length;i++)if(N[i].n===detName)n=N[i];if(!n)return;
+ var I=DINFO[n.n]||{f:'？',d:'',en:'？？？',at:'？？？',it:'？？？'};
+ var st=n.st=='★'?'<span style="color:#f2c14e">★ クリア</span>':n.st=='NEW'?'<span style="color:#ff6b6b">NEW</span>':'まだ入っていない';
+ var h='<div class="dl"><h2>'+n.n+'</h2><div class="sub">フォレストヴェール　推奨 Lv'+n.lv+'　全'+I.f+'階　'+st+'</div>';
+ h+='<div class="desc">'+I.d+'</div><table>';
+ h+='<tr><td>攻略状況</td><td>'+(n.st=='★'?'すべての階をクリア':n.st=='NEW'?'まだ入っていない':'—')+'</td></tr>';
+ h+='<tr><td>出る敵</td><td>'+I.en+'</td></tr><tr><td>効く属性</td><td>'+I.at+'</td></tr><tr><td>手に入る物</td><td>'+I.it+'</td></tr>';
+ h+='</table><div class="kari" style="margin-top:6px">※ 説明・敵・属性・手に入る物は試作の仮です</div></div>';
+ h+='<div class="dr"><div class="lh">使うオーブを選ぶ（探索時間 5分＋オーブ）</div><div class="olist">';
+ if(!S.orbs.length)h+='<div class="dt"><p>オーブがない。霧の神殿の光の祭壇で入手できる。</p></div>';
+ var seen={gold:0,silver:0,bronze:0};
+ orderOrbs().forEach(function(i){var k=S.orbs[i],o=BD.ORB[k],b=orbBless(k,seen[k]++);
+  h+='<div class="ocard'+(i===selOrb?' sel':'')+'" style="border-color:'+o.col+'" onclick="selOrb='+i+';detRender()"><div class="on1" style="color:'+o.col+'">● '+o.name+'<span style="color:'+o.col+'">探索 '+(5+o.add)+'分</span></div><div class="blz">';
+  BLESS.forEach(function(B,j){var L=b[j];h+='<i class="l'+L+'">'+B[1]+(L?' +'+B[2][L]+'%':' なし')+'</i>';});
+  h+='</div></div>';});
+ h+='</div><div class="kari">加護の数字は仮。祭壇の各教科の正解率で決まる</div><div class="dbtns">';
+ h+='<div class="it" onclick="closeDetail()">◀ もどる</div>';
+ if(S.orbs.length)h+='<div class="it go'+(selOrb<0?' dis':'')+'" onclick="if(selOrb>=0)startDungeonAt(\''+n.n+'\',selOrb)">出発</div>';
+ else h+='<div class="it" onclick="toTemple()" style="border-color:#9fd3ff;color:#cfe8ff">霧の神殿へ</div>';
+ h+='</div></div>';
+ $('ovDet').innerHTML=h;
 }
+function startDungeonAt(name,i){var k=S.orbs[i];if(!k)return;S.orbs.splice(i,1);BD.save(S);
+ location.href='dungeon.html?d='+encodeURIComponent(name)+'&o='+k;}
 function pick(name){
  var N=spots(),n=null;for(var i=0;i<N.length;i++)if(N[i].n===name)n=N[i];
  if(!n)return;
  if(n.town){if(selName===n.n){closeOv();return;}selName=n.n;detail=false;drawMap();mlistHtml();return;}
- if(selName===n.n){detail=true;mlistHtml();return;}   // もう一度タップ → くわしく
+ if(selName===n.n){if(n.lock){var nb=$('note');nb.innerHTML='霧が濃く、まだ近づけない。';nb.style.display='block';setTimeout(function(){nb.style.display='none';},1300);return;}detail=true;mlistHtml();return;}   // もう一度タップ → 画面いっぱいに くわしく
  selName=n.n;detail=false;drawMap();mlistHtml();
 }
 // 全体マップは地方をタップ（地方は大きいので重ならない）
