@@ -25,14 +25,15 @@ var ROOMS = [
   { id: "K", r: 0, c: 3, kind: "stone", seed: 121 },
   { id: "L", r: 0, c: 4, kind: "beyond", seed: 132 }
 ];
-var EDGES = [["A", "B"], ["B", "C"], ["B", "D"], ["D", "E"], ["E", "F"], ["D", "G"], ["G", "H"], ["H", "I"], ["G", "J"], ["J", "K"], ["K", "L"], ["E", "J"]];
+// 3つ目＝土の道があるか（12-18 あなた：道で分かるつながりと、道がなくてもつながる部屋。宝箱の部屋は道なしで見つけにくく）
+var EDGES = [["A", "B", 1], ["B", "C", 0], ["B", "D", 1], ["D", "E", 1], ["E", "F", 1], ["D", "G", 1], ["G", "H", 1], ["H", "I", 0], ["G", "J", 1], ["J", "K", 1], ["K", "L", 0], ["E", "J", 0]];
 
 function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-var byId = {}; ROOMS.forEach(function (R, i) { R.i = i; R.doors = {}; byId[R.id] = R; });
+var byId = {}; ROOMS.forEach(function (R, i) { R.i = i; R.doors = {}; R.road = {}; byId[R.id] = R; });
 EDGES.forEach(function (e) {
   var a = byId[e[0]], b = byId[e[1]];
-  if (a.r === b.r) { var L = a.c < b.c ? a : b, Rr = a.c < b.c ? b : a; L.doors.r = Rr.i; Rr.doors.l = L.i; }
-  else { var U = a.r < b.r ? a : b, D = a.r < b.r ? b : a; U.doors.b = D.i; D.doors.t = U.i; }
+  if (a.r === b.r) { var L = a.c < b.c ? a : b, Rr = a.c < b.c ? b : a; L.doors.r = Rr.i; Rr.doors.l = L.i; L.road.r = Rr.road.l = !!e[2]; }
+  else { var U = a.r < b.r ? a : b, D = a.r < b.r ? b : a; U.doors.b = D.i; D.doors.t = U.i; U.road.b = D.road.t = !!e[2]; }
 });
 // 出入り口（となりの部屋と同じ位置）：上下は 列21〜24、左右は 行10〜13
 var DOOR = { t: { c0: 21, c1: 24, r0: 0, r1: 3, in: [22, 4] }, b: { c0: 21, c1: 24, r0: 21, r1: 24, in: [22, 19] },
@@ -66,12 +67,16 @@ function makeRoom(R, tryN) {
     }
   }
   // 出入り口：外まで開ける（入口の部屋は下を森の外への道にする）
-  var sides = Object.keys(R.doors); if (R.kind === "start") sides.push("b");
+  var sides = Object.keys(R.doors); if (R.kind === "start") { sides.push("b"); R.road.b = true; }   // 入口の部屋の下は森の外への道
   var ports = [];
   sides.forEach(function (s) {
     var d = DOOR[s];
     for (r = d.r0; r <= d.r1; r++) for (c = d.c0; c <= d.c1; c++) M[r][c] = ".";
-    ports.push({ s: s, c: d.in[0], r: d.in[1] });
+    ports.push({ s: s, c: d.in[0], r: d.in[1], road: !!R.road[s] });
+    if (R.road[s]) {   // 道は出入り口のはしまで（となりの部屋の道とつながる）
+      if (s === "t" || s === "b") for (r = d.r0; r <= d.r1; r++) { M[r][22] = ","; M[r][23] = ","; }
+      else for (c = d.c0; c <= d.c1; c++) { M[11][c] = ","; M[12][c] = ","; }
+    }
   });
   // ひろば（3〜5こ）
   var nb = R.kind === "lake" ? 2 : 4 + Math.floor(rnd() * 3), spots = [];   // ひろばは4〜6こ（歩ける所が部屋のおよそ半分になるように）
@@ -82,20 +87,30 @@ function makeRoom(R, tryN) {
   }
   if (R.kind === "lake") { spots.push([28, 13]); blob(28, 13, 11, 7, "."); }
   // 出入り口とひろばを道でつなぐ（くねくね。はば4、まん中は土の道）
-  var pts = ports.map(function (p) { return [p.c, p.r]; }).concat(spots), con = [0], rest = [];
+  var pts = ports.map(function (p) { return [p.c, p.r]; }).concat(spots), con = [0], rest = [], links = [];
   for (i = 1; i < pts.length; i++) rest.push(i);
   while (rest.length) {
     var best = null;
     con.forEach(function (a) { rest.forEach(function (b) { var dd = Math.abs(pts[a][0] - pts[b][0]) + Math.abs(pts[a][1] - pts[b][1]); if (!best || dd < best[2]) best = [a, b, dd]; }); });
-    var A = pts[best[0]], B = pts[best[1]], x = A[0], y = A[1], wob = rnd() * 6;
+    links.push([best[0], best[1], rnd() * 6]);
+    con.push(best[1]); rest.splice(rest.indexOf(best[1]), 1);
+  }
+  // 土の道をつける つながり：道のある出入り口どうしを結ぶ道すじ（1つだけなら、部屋のまん中に近いひろばまで）
+  var roadIx = []; ports.forEach(function (p, k) { if (p.road) roadIx.push(k); });
+  if (roadIx.length === 1 && spots.length) { var cen = 0; spots.forEach(function (q, k) { if (Math.abs(q[0] - 23) + Math.abs(q[1] - 12) < Math.abs(spots[cen][0] - 23) + Math.abs(spots[cen][1] - 12)) cen = k; }); roadIx.push(ports.length + cen); }
+  var dirt = {};
+  function treePath(a0, b0) { var prev = {}, q = [a0]; prev[a0] = -1; while (q.length) { var u = q.shift(); if (u === b0) break; links.forEach(function (L2) { var v = L2[0] === u ? L2[1] : L2[1] === u ? L2[0] : null; if (v != null && prev[v] == null) { prev[v] = u; q.push(v); } }); }
+    for (var v2 = b0; prev[v2] !== -1 && prev[v2] != null; v2 = prev[v2]) { dirt[v2 + "-" + prev[v2]] = dirt[prev[v2] + "-" + v2] = 1; } }
+  for (var ri = 0; ri < roadIx.length; ri++) for (var rj = ri + 1; rj < roadIx.length; rj++) treePath(roadIx[ri], roadIx[rj]);
+  links.forEach(function (L3) {
+    var A = pts[L3[0]], B = pts[L3[1]], wob = L3[2], isDirt = dirt[L3[0] + "-" + L3[1]];
     var steps = Math.abs(B[0] - A[0]) + Math.abs(B[1] - A[1]);
     for (var k = 0; k <= steps * 2; k++) {
       var f = k / (steps * 2 || 1), px = A[0] + (B[0] - A[0]) * f, py = A[1] + (B[1] - A[1]) * f + Math.sin(f * Math.PI * 2 + wob) * 1.5 * (1 - Math.abs(f * 2 - 1));
       for (var a = -2; a <= 2; a++) for (var b = -2; b <= 1; b++) carve(Math.round(px) + a, Math.round(py) + b, ".");
-      if (R.kind !== "lake" || rnd() < 1) { carve(Math.round(px), Math.round(py), ","); carve(Math.round(px) + 1, Math.round(py), ","); }
+      if (isDirt) { carve(Math.round(px), Math.round(py), ","); carve(Math.round(px) + 1, Math.round(py), ","); }
     }
-    con.push(best[1]); rest.splice(rest.indexOf(best[1]), 1);
-  }
+  });
   // 湖
   if (R.kind === "lake") {
     for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) {
