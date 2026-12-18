@@ -4008,7 +4008,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     function rnd(a, b) { return chash(a, b, seed * 31 + 7); }
     var x, y, i;
     // 幹：根もとが少し広がる。左が光・右がかげ。たてに木の皮のすじ
-    for (y = 44; y <= TRFY; y++) {
+    var ROOTY = GRASS_THICK === 1 ? TRFY - 3 : TRFY;   // 12-18 根を描くときは、幹のまっすぐな所を少し上で止める
+    for (y = 44; y <= ROOTY; y++) {
       var wdt = 5 + (y > TRFY - 5 ? (y - (TRFY - 5)) : 0), lx = TRFX - wdt, rx = TRFX + wdt - 1;
       for (x = lx; x <= rx; x++) {
         var f = (x - lx) / Math.max(1, rx - lx), k = f < 0.25 ? 0 : f < 0.55 ? 1 : f < 0.85 ? 2 : 3;
@@ -4016,6 +4017,30 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         if (y > TRFY - 2) k = Math.min(4, k + 1);   // 根もとは地面にしずむ
         put(x, y, BK[k]);
       }
+    }
+    if (GRASS_THICK === 1) {   // 12-18 根：左右と手前に3〜4本、地面をはうように細くなって草にもぐる（根もとが横一直線にならない）
+      var roots = [[-1, 7 + rnd(9, 1) * 4, 2 + rnd(9, 2) * 2], [1, 6 + rnd(9, 3) * 5, 1 + rnd(9, 4) * 2], [-0.35, 3 + rnd(9, 5) * 2, 4], [0.45, 2 + rnd(9, 6) * 2, 4]];
+      if (rnd(9, 7) < 0.5) roots.pop();
+      for (i = 0; i < roots.length; i++) {
+        var sd = roots[i][0], len = roots[i][1], dn = roots[i][2], x0 = TRFX - 0.5 + sd * 3, y0 = TRFY - 4;
+        var L = Math.ceil(Math.max(len * Math.abs(sd), dn) + 4);
+        for (var st = 0; st <= L * 2; st++) {
+          var tt = st / (L * 2), px = x0 + sd * (len * Math.abs(sd) + 2) * tt, py = y0 + (dn + 3) * Math.sqrt(tt) + Math.sin(tt * 5 + seed) * 0.6;
+          var th = 3.2 * (1 - tt) + 0.6;
+          for (var yy = Math.round(py - th / 2); yy <= Math.round(py + th / 2); yy++) for (var xx = Math.round(px - th / 2); xx <= Math.round(px + th / 2); xx++) {
+            if (xx < 0 || xx >= TRW || yy < 0 || yy >= TRH) continue;
+            var ty = (yy - (py - th / 2)) / Math.max(1, th), k2 = ty < 0.34 ? 1 : ty < 0.75 ? 2 : 3;   // 上が明るく下がかげ
+            if (sd > 0.2) k2 = Math.min(4, k2 + 1);   // 右の根は かげの側
+            if (tt > 0.8) k2 = Math.min(4, k2 + 1);   // 先は土にしずむ
+            put(xx, yy, BK[k2]);
+          }
+        }
+      }
+      // 幹と根のつなぎ目：まん中が少しへこんだ山なりのすそ
+      for (x = TRFX - 6; x <= TRFX + 5; x++) { var f2 = (x - (TRFX - 6)) / 11, by2 = TRFY - 3 + Math.round(Math.sin(f2 * Math.PI) * 2); for (y = TRFY - 3; y <= by2; y++) put(x, y, BK[f2 < 0.25 ? 1 : f2 < 0.6 ? 2 : 3]); }
+      // 根もとに草の葉を少しかぶせる（地面から生えて見えるように）
+      var GB = ["#a8ce54", "#86b442", "#66943a"].map(hx);
+      for (i = 0; i < 9; i++) { var gx = TRFX - 11 + Math.floor(rnd(i, 21) * 22), gy = TRFY - 1 + Math.floor(rnd(i, 22) * 4), gh = 2 + Math.floor(rnd(i, 23) * 2); for (var q = 0; q < gh; q++) if (gy - q < TRH) put(gx, gy - q, GB[q === gh - 1 ? 0 : 1 + (i & 1)]); }
     }
     // 葉：丸いかたまりを奥（上）から手前（下）に重ねる。光は左上から
     var R = 24 + Math.floor(rnd(1, 1) * 4), cx = TRFX + Math.round((rnd(2, 2) - 0.5) * 4), cy = 32;
@@ -4110,16 +4135,22 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         var e = ((x - sx0) * (x - sx0)) / (rx * rx) + ((y - sy0) * (y - sy0)) / (ry * ry) + (chash(x >> 1, y >> 1, 77) - 0.5) * 0.25;
         if (e < 1) SH[y * Wp + x] = Math.max(SH[y * Wp + x], e < 0.75 ? 2 : 1);
       }
+      if (GRASS_THICK === 1) for (y = t.y - 4; y <= t.y + 5; y++) for (x = t.x - 14; x <= t.x + 16; x++) {   // 12-18 根もとの接地かげ（木が浮かないように）
+        if (x < 0 || y < 0 || x >= Wp || y >= Hp) continue;
+        var e2 = ((x - t.x - 1) * (x - t.x - 1)) / 196 + ((y - t.y - 1) * (y - t.y - 1)) / 16 + (chash(x >> 1, y, 78) - 0.5) * 0.3;
+        if (e2 < 1) SH[y * Wp + x] = Math.max(SH[y * Wp + x], e2 < 0.45 ? 4 : 3);
+      }
     });
     var GI = new Uint8Array(Wp * Hp), PP = new Uint8Array(Wp * Hp);   // 12-18 草の段（雑草の葉を描くとき使う）・道
     for (y = 0; y < Hp; y++) for (x = 0; x < Wp; x++) {
       var c = Math.floor(x / T), r = Math.floor(y / T), s = ch(c, r);
       var fw = frac(x, y, "#"), fp = frac(x, y, ",");
-      if (s === "#" && fw > 0.7) { put(x, y, GR[6]); GI[y * Wp + x] = 9; continue; }   // 森の中：まっ暗な木の下
+      if (s === "#" && fw > 0.7 && GRASS_THICK !== 1) { put(x, y, GR[6]); GI[y * Wp + x] = 9; continue; }   // 森の中：まっ暗な木の下
+      var fwn = fw + (vn2(x / 7, y / 6, 24) - 0.5) * 0.45;   // 12-18 雑草のとき：森の下の暗さは四角くならないよう、ゆらしてトーンでなじませる   // 森の中：まっ暗な木の下
       // 草：大きなむら（明るい草・ふつう・暗い草）を段で、さかいはトーン
       var n = vn2(x / 40, y / 32, 21) * 0.7 + vn2(x / 13, y / 11, 22) * 0.3;
       var v = 1.6 + (n - 0.5) * 2.4;
-      v += fw * 2.2;                                            // 森のふちは暗い（木の下のかげ）
+      v += GRASS_THICK === 1 ? Math.max(0, fwn) * 2.2 + Math.max(0, fwn - 0.45) * 6 : fw * 2.2;   // 森のふちは暗い（木の下のかげ）
       if (FOREST_SHADE) v += SH[y * Wp + x] * (GRASS_THICK === 1 ? 0.65 : 0.9);   // 木のかげ（雑草のときは少しやわらかく、葉が根もとにかかるように）
       var gi = Math.max(0, Math.min(6, tone(v, x, y)));
       var col = GR[gi];
