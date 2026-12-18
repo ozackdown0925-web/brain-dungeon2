@@ -311,6 +311,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-tsee="1">葉をうすくする（どこにいるか分かる）</button><button data-tsee="0">うすくしない（かくれる）</button>
       </div>
       <div class="grp">
+        <div class="lbl">森（12-18）：木の通れない高さ（幹から上へ）</div>
+        <button data-tblk="1">1マス（幹だけ）</button><button data-tblk="2">2マス</button><button data-tblk="3">3マス</button>
+      </div>
+      <div class="grp">
         <div class="lbl">山の崖の下（12-08）</div>
         <button data-dr="0">下までずっと崖</button><button data-dr="1">前の形（とちゅうで霧にとける）</button>
       </div>
@@ -507,7 +511,9 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function solidTile(c, r) {
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
     var ch = MAP[r].charAt(c);
-    return ch === "#" || ch === "o" || ch === "~" || ch === "T";   // T＝木の幹（12-18 森）  ~＝谷（落ちるので通れない）
+    if (ch === "#" || ch === "o" || ch === "~" || ch === "T") return true;   // T＝木の幹（12-18 森）  ~＝谷（落ちるので通れない）
+    if (TERRAIN === "forest" && roomCols === 46) for (var k = 1; k < TREE_BLK; k++) { var q = MAP[r + k]; if (!q) break; var c2 = q.charAt(c); if (c2 === "#" || c2 === "T") return true; }   // 12-18 木の上の葉の所も通れない（葉のうしろに深く入りこまない）
+    return false;
   }
   // 当たり判定：16x16 のマスの中の、足もとの 12x12
   function blocked(x, y) {
@@ -782,6 +788,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       if (!onMount) ROOM = 0;
       MAP = TERRAIN === "forest" ? FOREST.slice() : TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : onMount ? (ROOM === 1 ? MOUNT2 : MOUNT).slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide();
       if (ROOM === 1) { mkSquads([[8, 7, 1], [19, 11, 3, false], [39, 11, 1], [34, 14, 3, true], [9, 15, 1]]); startC = 34; startR = roomFrom >= 0 ? 2 : 8; }
+      else if (TERRAIN === "forest") { mkSquads([[12, 16, 5, false], [26, 4, 3, true, 2], [39, 12, 2, false, 1], [8, 4, 1], [33, 20, 1]]); startC = 21; startR = 12; }   // 12-18 森：木の上の通れない所をさける
       else { mkSquads([[12, 16, 5, false], [26, 6, 3, true, 2], [39, 12, 2, false, 1], [8, 4, 1], [33, 20, 1]]); startC = roomFrom >= 0 ? 34 : 21; startR = roomFrom >= 0 ? 21 : 12; }
       roomFrom = -1;
       if (TERRAIN === "forest") TREES = forestTrees();   // 12-18 森の木（置き物）
@@ -3631,6 +3638,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     "##################################........####",
     "##############################################"
   ];
+  var TREE_DEEP = true;   // 12-18 森のかたまりの上のふちの木を1マス奥に植える
+  var TREE_BLK = 2;   // 12-18 木の通れない高さ（マス）。幹の1マス＋その上
   var TREES = [], treeImgs = null, TREE_SEE = true, FOREST_SHADE = true;   // TREE_SEE＝葉のうしろにいる操作キャラのところだけ葉をうすく
   var TRW = 64, TRH = 80, TRFX = 32, TRFY = 74;   // 木の絵の大きさと、幹の根もと（足もと）の位置
   function forestOn() { return roomCols === 46 && TERRAIN === "forest"; }
@@ -3701,6 +3710,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       var grid = (r % 2 === 0) && ((c + (r % 4 === 0 ? 0 : 1)) % 2 === 0);   // 森のかたまりは2マスおきに互いちがい（すきまを作らない）
       var edgeB = at(c, r + 1) !== "#", edgeT = at(c, r - 1) !== "#", edgeS = at(c - 1, r) !== "#" || at(c + 1, r) !== "#";
       var near = false; for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) if (used[(c + b) + "," + (r + a)]) near = true;
+      if (TREE_DEEP && edgeT && at(c, r + 1) === "#" && (grid || !near)) { add(c, r + 1, 0, Math.round((chash(c, r, 3) - 0.5) * 6), 0); continue; }   // 12-18 森の上のふちの木は1マス奥に（葉が外へはみ出しすぎない）
       if (grid || ((edgeB || edgeT || edgeS) && !near && chash(c, r, 5) < 0.75)) add(c, r, edgeB || edgeT || edgeS ? 0 : 1, Math.round((chash(c, r, 3) - 0.5) * 6), edgeB ? 0 : Math.round((chash(c, r, 4) - 0.5) * 4));
     }
     return list;
@@ -4974,6 +4984,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-lk") === "1") === atkLock ? "on" : "";
     bs = document.querySelectorAll("button[data-rm]");
     for (i = 0; i < bs.length; i++) bs[i].className = roomView === "orig" && Number(bs[i].getAttribute("data-rm")) === roomCols ? "on" : "";
+    bs = document.querySelectorAll("button[data-tblk]");
+    for (i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-tblk") === TREE_BLK ? "on" : "";
     bs = document.querySelectorAll("button[data-tsee]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-tsee") === "1") === TREE_SEE ? "on" : "";
     bs = document.querySelectorAll("button[data-dr]");
@@ -5054,6 +5066,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-dr]", function () { DROP_OLD = this.getAttribute("data-dr") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-pt]", function () { PTILE = Number(this.getAttribute("data-pt")); if (PTILE && (TERRAIN !== "mount3" || STAGE === "cloud")) { if (STAGE === "cloud") STAGE = "plain"; TERRAIN = "mount3"; buildRoom(46); } /* 12-17 雪山・平原・山・海辺はそのまま */ roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-tl]", function () { TILEV = Number(this.getAttribute("data-tl")); if (TILEV) { STAGE = "snowwall"; TERRAIN = "mount3"; buildRoom(46); } roomCv = null; refreshButtons(); fit(); this.blur(); });
+  bindAll("button[data-tblk]", function () { TREE_BLK = +this.getAttribute("data-tblk"); refreshButtons(); this.blur(); });
   bindAll("button[data-tsee]", function () { TREE_SEE = this.getAttribute("data-tsee") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = STAGE === "forest" ? "forest" : "mount3"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-sd]", function () { SIDE_OLD = this.getAttribute("data-sd") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
