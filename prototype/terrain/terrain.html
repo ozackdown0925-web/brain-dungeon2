@@ -316,6 +316,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-tblk="1">1マス（幹だけ）</button><button data-tblk="2">2マス</button><button data-tblk="3">3マス</button>
       </div>
       <div class="grp">
+        <div class="lbl">森（12-18）：草</div>
+        <button data-gthick="1">茂った草（小さなかたまり）</button><button data-gthick="0">前の形（芝生のようになめらか）</button>
+      </div>
+      <div class="grp">
         <div class="lbl">山の崖の下（12-08）</div>
         <button data-dr="0">下までずっと崖</button><button data-dr="1">前の形（とちゅうで霧にとける）</button>
       </div>
@@ -3977,6 +3981,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   };
   // FOREST_FLOOR ここまで
   var WATER = null;   // 12-18 湖の水面（4コマ）
+  var GRASS_THICK = true;   // 12-18 森の草を茂った感じに（false＝前の形：芝生のようになめらか）
   // 12-18 森の1階：いまの部屋・入ってきた側・行った部屋・開けた宝箱・導きの石
   var FROOM = 0, FENTER = "", FVISIT = {}, FCHEST = {}, FSTONE = false;
   var FDOOR_IN = { t: [22, 3], b: [22, 20], l: [3, 11], r: [41, 11] };   // 出入り口から入ったときに立つ所
@@ -4071,7 +4076,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var Wp = COLS * T, Hp = ROWS * T, x, y;
     var img = ctx.createImageData(Wp, Hp), D = img.data;
     function hx(s) { return [parseInt(s.substr(1, 2), 16), parseInt(s.substr(3, 2), 16), parseInt(s.substr(5, 2), 16)]; }
-    var GR = ["#b4dc68", "#8cc04c", "#6aa23c", "#4c8030", "#346024", "#20401a", "#0e2410"].map(hx);   // 草（明→暗）
+    var GR = ["#cce272", "#a8ce54", "#86b442", "#66943a", "#4a722c", "#2e4c1e", "#16290e"].map(hx);   // 草（明→暗）。12-18 木の葉より少し黄色よりにして見分ける
     var DT = ["#ecd49a", "#d0b074", "#ac8a54", "#82663c", "#5a4428", "#3a2a1a"].map(hx);            // 土の道
     var FL = [hx("#fff4f0"), hx("#ffd84a"), hx("#f08ab0")];                                          // 小さな花
     var BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -4080,6 +4085,16 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     function ch(cc, rr) { if (cc < 0 || rr < 0 || cc >= COLS || rr >= ROWS) return "#"; return MAP[rr].charAt(cc); }
     function vn2(xx, yy, sd) { var ix = Math.floor(xx), iy = Math.floor(yy), fx = xx - ix, fy = yy - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
       return (chash(ix, iy, sd) * (1 - fx) + chash(ix + 1, iy, sd) * fx) * (1 - fy) + (chash(ix, iy + 1, sd) * (1 - fx) + chash(ix + 1, iy + 1, sd) * fx) * fy; }
+    function grassClump(xx, yy) {   // いちばん近い草のかたまりの中心（5×4ドットのます目に1つ、少しずらす）
+      var bx = Math.floor(xx / 4), by = Math.floor(yy / 4), best = 1e9, ox = 0, oy = 0;
+      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+        var gx2 = (bx + a) * 4 + 0.5 + chash(bx + a, by + b, 301) * 3 + ((by + b) & 1) * 2, gy2 = (by + b) * 4 + 0.5 + chash(bx + a, by + b, 302) * 3;
+        var d = (xx - gx2) * (xx - gx2) * 1.6 + (yy - gy2) * (yy - gy2) * 0.55;   // たてに長い（草の葉のたば）
+        if (d < best) { best = d; ox = xx - gx2; oy = yy - gy2; }
+      }
+      return { d: Math.sqrt(best), ox: ox, oy: oy };
+    }
+    function fp_at(xx, yy) { return frac(xx, yy, ","); }
     // 道（,）と森（#）の近さ（ドット）：マスの中心からのなめらかな値
     function frac(xx, yy, w) { var gx = xx / T - 0.5, gy = yy / T - 0.5, cx = Math.floor(gx), cy = Math.floor(gy), fx = gx - cx, fy = gy - cy;
       function m(a, b) { var s = ch(a, b); return s === w ? 1 : 0; }
@@ -4104,9 +4119,13 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       v += fw * 2.2;                                            // 森のふちは暗い（木の下のかげ）
       if (FOREST_SHADE) v += SH[y * Wp + x] * 0.9;               // 木のかげ
       var gi = Math.max(0, Math.min(6, tone(v, x, y)));
+      if (GRASS_THICK) {   // 12-18 茂った草：小さな草のかたまり（4〜5ドット）をすきまなく。かたまりごとに左上が明るく、すきまは暗い（平原の草と同じ考え）
+        var gq = grassClump(x, y), dg = gq.d < 2.4 ? (gq.ox * 0.7 + gq.oy * 0.7) / 2.4 : 1.2;
+        gi = Math.max(0, Math.min(6, gi + (dg < -0.4 ? -1 : 0) + (gq.d >= 2.4 && gq.oy > 0 ? 1 : 0)));
+      }
       var col = GR[gi];
       // 草の葉先（ところどころ明るい点）
-      if (gi <= 3 && chash(x, y, 31) < 0.035 && chash(x >> 2, y >> 2, 32) < 0.5) col = GR[Math.max(0, gi - 1)];
+      if (!GRASS_THICK && gi <= 3 && chash(x, y, 31) < 0.035 && chash(x >> 2, y >> 2, 32) < 0.5) col = GR[Math.max(0, gi - 1)];
       // 土の道：まん中ほど明るく、ふちは草とトーンでまざる
       if (fp > 0.3) {
         var pn = fp + (vn2(x / 6, y / 6, 41) - 0.5) * 0.35;
@@ -4130,6 +4149,28 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       } else {   // 草むら（左が明るい3本の葉）
         put(bx, by + 2, GR[1]); put(bx, by + 1, GR[1]); put(bx + 1, by, GR[2]); put(bx + 1, by + 1, GR[2]); put(bx + 1, by + 2, GR[3]); put(bx + 2, by + 1, GR[3]); put(bx + 2, by + 2, GR[4]); put(bx + 3, by + 2, GR[4]);
         put(bx, by + 3, GR[5]); put(bx + 1, by + 3, GR[5]); put(bx + 2, by + 3, GR[5]);
+      }
+    }
+    // 12-18 茂った草：のびた草のたば（葉先が明るく、根もとにかげ）を歩ける所にたくさん。ところどころ かたまって草むらに
+    if (GRASS_THICK) {
+      var tuft = function (bx, by, n, sd) {
+        for (var j = 0; j < n; j++) {
+          var hgt = 3 + Math.floor(chash(bx + j, by, sd) * 4), lean = j < n / 2 - 0.5 ? -1 : j > n / 2 - 0.5 ? 1 : 0, x0 = bx + j * 2 - n;
+          for (var yy = 0; yy < hgt; yy++) { var xx = x0 + (yy >= hgt - 2 ? lean : 0), cc = yy >= hgt - 1 ? GR[0] : yy >= hgt - 3 ? GR[1] : GR[2];
+            if (xx >= 0 && xx < Wp && by - yy >= 0) put(xx, by - yy, j % 2 ? GR[Math.min(6, 2 + (yy < 2 ? 1 : 0))] : cc); }
+        }
+        for (var k = -n; k <= n; k++) if (bx + k >= 0 && bx + k < Wp && by + 1 < Hp) put(bx + k, by + 1, GR[4]);   // 根もとのかげ
+      };
+      for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) {
+        if (ch(c, r) !== ".") continue;
+        var nearP = false; for (var a2 = -1; a2 <= 1; a2++) for (var b2 = -1; b2 <= 1; b2++) if (ch(c + b2, r + a2) === ",") nearP = true;
+        var nt = chash(c >> 1, r >> 1, 401) < 0.3 ? 4 : chash(c, r, 402) < 0.55 ? 1 : 0;   // 草むら（2×2マスで4たば）か、ばらばらに1たば
+        if (nearP) nt = Math.min(nt, 1);
+        for (var q = 0; q < nt; q++) {
+          var tx = c * T + 3 + Math.floor(chash(c, r, 410 + q) * 10), ty = r * T + 5 + Math.floor(chash(c, r, 420 + q) * 9);
+          if (fp_at(tx, ty) > 0.45) continue;   // 土の道の上には生やさない
+          tuft(tx, ty, 3 + Math.floor(chash(c, r, 430 + q) * 3), 440 + q);
+        }
       }
     }
     // ===== 12-18 湖（w）：岸の土手・浅瀬→深い所（陸からの近さ）・動く水面（4コマ）・はす・あし =====
@@ -5479,6 +5520,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-lk") === "1") === atkLock ? "on" : "";
     bs = document.querySelectorAll("button[data-rm]");
     for (i = 0; i < bs.length; i++) bs[i].className = roomView === "orig" && Number(bs[i].getAttribute("data-rm")) === roomCols ? "on" : "";
+    bs = document.querySelectorAll("button[data-gthick]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-gthick") === "1") === GRASS_THICK ? "on" : "";
     bs = document.querySelectorAll("button[data-tblk]");
     for (i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-tblk") === TREE_BLK ? "on" : "";
     bs = document.querySelectorAll("button[data-hide]");
@@ -5563,6 +5606,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-dr]", function () { DROP_OLD = this.getAttribute("data-dr") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-pt]", function () { PTILE = Number(this.getAttribute("data-pt")); if (PTILE && (TERRAIN !== "mount3" || STAGE === "cloud")) { if (STAGE === "cloud") STAGE = "plain"; TERRAIN = "mount3"; buildRoom(46); } /* 12-17 雪山・平原・山・海辺はそのまま */ roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-tl]", function () { TILEV = Number(this.getAttribute("data-tl")); if (TILEV) { STAGE = "snowwall"; TERRAIN = "mount3"; buildRoom(46); } roomCv = null; refreshButtons(); fit(); this.blur(); });
+  bindAll("button[data-gthick]", function () { GRASS_THICK = this.getAttribute("data-gthick") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-tblk]", function () { TREE_BLK = +this.getAttribute("data-tblk"); refreshButtons(); this.blur(); });
   bindAll("button[data-hide]", function () { HIDE_SHOW = this.getAttribute("data-hide"); refreshButtons(); this.blur(); });
   bindAll("button[data-hideb]", function () { HIDE_BATTLE = this.getAttribute("data-hideb") === "1"; refreshButtons(); this.blur(); });
