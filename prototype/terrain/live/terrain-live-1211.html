@@ -304,7 +304,16 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       </div>
       <div class="grp">
         <div class="lbl">ステージ（12-08：大きな岩のかたまりの版。背景と岩の色が変わる。部屋の形は同じ）</div>
-        <button data-stg="mount">山（下は谷の森と霧・上に山脈）</button><button data-stg="snowwall">雪山・まわりが壁（12-08 新しい描き方）</button><button data-stg="snow">雪山・まわりが崖（12-08 新しい描き方）</button><button data-stg="plain">平原（1段ひくい草原）</button><button data-stg="sea">海辺（雲なし）</button><button data-stg="cloud">前の形（海と雲）</button>
+        <button data-stg="mount">山（下は谷の森と霧・上に山脈）</button><button data-stg="snowwall">雪山・まわりが壁（12-08 新しい描き方）</button><button data-stg="snow">雪山・まわりが崖（12-08 新しい描き方）</button><button data-stg="plain">平原（1段ひくい草原）</button><button data-stg="sea">海辺（雲なし）</button><button data-stg="cloud">前の形（海と雲）</button><button data-stg="forest">森（12-18 エリア1 湖畔の森：木の葉のうしろを通れる）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">森（12-18）：葉のうしろにいるキャラ・敵（味方は白・敵は赤）</div>
+        <button data-hide="line">ふちの線だけ</button><button data-hide="sil">シルエット</button><button data-hide="ghost">前の形（操作キャラをうすく重ねる）</button><button data-hide="none">見せない（かくれる）</button>
+        <br><button data-hideb="0">いつも</button><button data-hideb="1">戦闘中だけ</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">森（12-18）：木の通れない高さ（幹から上へ）</div>
+        <button data-tblk="1">1マス（幹だけ）</button><button data-tblk="2">2マス</button><button data-tblk="3">3マス</button>
       </div>
       <div class="grp">
         <div class="lbl">山の崖の下（12-08）</div>
@@ -499,11 +508,13 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   }
 
   // 矢や見通しをさえぎるのは 岩と柱だけ（谷の上は飛んでいく）
-  function wallTile(c, r) { if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true; var ch = MAP[r].charAt(c); return ch === "#" || ch === "o"; }
+  function wallTile(c, r) { if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true; var ch = MAP[r].charAt(c); return ch === "#" || ch === "o" || ch === "T"; }
   function solidTile(c, r) {
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
     var ch = MAP[r].charAt(c);
-    return ch === "#" || ch === "o" || ch === "~";   // ~＝谷（落ちるので通れない）
+    if (ch === "#" || ch === "o" || ch === "~" || ch === "T" || ch === "w") return true;   // T＝木の幹・w＝湖（12-18 森）  ~＝谷（落ちるので通れない）
+    if (TERRAIN === "forest" && roomCols === 46) for (var k = 1; k < TREE_BLK; k++) { var q = MAP[r + k]; if (!q) break; var c2 = q.charAt(c); if (c2 === "#" || c2 === "T") return true; }   // 12-18 木の上の葉の所も通れない（葉のうしろに深く入りこまない）
+    return false;
   }
   // 当たり判定：16x16 のマスの中の、足もとの 12x12
   function blocked(x, y) {
@@ -768,7 +779,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   function inactive(t) { return t.down > 0 || t.hid || t.gone; }
   function buildRoom(cols) {
     var rows = cols === 48 ? 27 : cols === 46 ? 25 : cols === 30 ? 17 : cols === 26 ? 15 : 12;
-    roomCols = cols; COLS = cols; ROWS = rows; W = cols * T; H = rows * T; roomCv = null; wideNow = false; WIDE_T = 0;
+    roomCols = cols; COLS = cols; ROWS = rows; W = cols * T; H = rows * T; roomCv = null; wideNow = false; WIDE_T = 0; TREES = [];
     VW = Math.min(480, W); VH = Math.min(272, H);
     if (cols === 46) { if (roomView === "fit") { VW = W; VH = H; } else { VW = 480; VH = 261; } }   // 部屋全体を1画面 ／ 同じ比率の窓をカメラが追う
     cv.width = VW; cv.height = VH;
@@ -776,10 +787,12 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     else if (cols === 46) {
       onMount = !(TERRAIN === "mount3" && STAGE === "snowwall") && (TERRAIN === "mount" || TERRAIN === "mount2" || TERRAIN === "mount3");
       if (!onMount) ROOM = 0;
-      MAP = TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : onMount ? (ROOM === 1 ? MOUNT2 : MOUNT).slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide();
+      MAP = TERRAIN === "forest" ? FOREST.slice() : TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : onMount ? (ROOM === 1 ? MOUNT2 : MOUNT).slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide();
       if (ROOM === 1) { mkSquads([[8, 7, 1], [19, 11, 3, false], [39, 11, 1], [34, 14, 3, true], [9, 15, 1]]); startC = 34; startR = roomFrom >= 0 ? 2 : 8; }
+      else if (TERRAIN === "forest") { mkSquads([[12, 16, 5, false], [26, 4, 3, true, 2], [39, 12, 2, false, 1], [8, 4, 1], [33, 20, 1]]); startC = 21; startR = 12; }   // 12-18 森：木の上の通れない所をさける
       else { mkSquads([[12, 16, 5, false], [26, 6, 3, true, 2], [39, 12, 2, false, 1], [8, 4, 1], [33, 20, 1]]); startC = roomFrom >= 0 ? 34 : 21; startR = roomFrom >= 0 ? 21 : 12; }
       roomFrom = -1;
+      if (TERRAIN === "forest") TREES = forestTrees();   // 12-18 森の木（置き物）
     }
     else if (cols === 30) { MAP = MAP0; mkSquads([[8, 11, 5, false], [17, 4, 3, true, 2], [26, 8, 2, false, 1]]); /* 大スライムの部隊と右の部隊は、どちらかに入ると両方来る */ startC = 14; startR = 8; }
     else {
@@ -3559,6 +3572,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (!roomCv) { roomCv = document.createElement("canvas"); roomCv.width = W; roomCv.height = H; var keep = ctx; ctx = roomCv.getContext("2d"); paintRoom(); ctx = keep;
       if (TILEV && roomCols === 46 && TERRAIN === "mount3" && STAGE === "snowwall") roomCv = retile(roomCv, TILEV); }
     ctx.drawImage(roomCv, 0, 0);
+    if (forestOn() && WATER) ctx.drawImage(WATER.frames[Math.floor(performance.now() / 350) % 4], WATER.x, WATER.y);   // 12-18 湖の水面は4コマで動く
     if (showGrid) {
       ctx.fillStyle = "rgba(255,255,255,0.18)";
       for (var gx = 0; gx <= W; gx += T) ctx.fillRect(gx, 0, 1, H);
@@ -3571,6 +3585,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     }
   }
   function paintRoom() {
+    if (forestOn()) { paintForest(); return; }   // 12-18 森
     if (roomCols === 46 && TERRAIN === "mount3") { paintMount3(); return; }
     if (roomCols === 46 && TERRAIN === "mount2") { paintMount2(); return; }
     if (roomCols === 46 && TERRAIN === "mount") { paintMount(); return; }
@@ -3594,6 +3609,280 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         }
       }
     }
+  }
+  // ===== 12-18 森のステージ（道筋の表 C1 木・D3 森の部屋。エリア1「湖畔の森」）=====
+  // 木はキャラ（24×32）のおよそ2倍の高さの「置き物」。幹の1マスだけ通れない。葉はキャラより手前に描くので、木のうしろ（上）を通ると葉にかくれる。
+  // 森（#）は木をすきまなくならべたかたまり。かたまりのふちの木の葉の下も歩ける。
+  var FOREST = [   // 12-18 右下に湖（w）
+    "##############################################",
+    "##############################################",
+    "######.....####################.....##########",
+    "####........T#############.............#######",
+    "###.....,,.......######.....T.............####",
+    "###....,,..........##...........,,,.......####",
+    "####...,......T.............,,,,,,..T......###",
+    "#####..,..............########,,...........###",
+    "######.,,............##########,...........###",
+    "#######.,,..T.......############,,.....T...###",
+    "#######..,,..........##########...,,.......###",
+    "######....,,,.........######.......,,......###",
+    "#####.......,,,,,,,,,,,,,,,,,,,,,,,,,,......##",
+    "####..........T..............,......T......###",
+    "###...................####...,..............##",
+    "###.....T...........######...,,.......wwwwww.#",
+    "###................########...,......wwwwwwww#",
+    "####...............#######....,,....wwwwwwwww#",
+    "#####.....##.........###.......,,...wwwwwwwww#",
+    "#####....####...T................,...wwwwwwww#",
+    "######..######...................,,...wwwwww.#",
+    "##############.......########......,,..wwww..#",
+    "###############....###########..............##",
+    "##################################........####",
+    "##############################################"
+  ];
+  var TREE_DEEP = true;   // 12-18 森のかたまりの上のふちの木を1マス奥に植える
+  var TREE_BLK = 2;   // 12-18 木の通れない高さ（マス）。幹の1マス＋その上
+  var WATER = null;   // 12-18 湖の水面（4コマ）
+  var TREES = [], treeImgs = null, FOREST_SHADE = true;
+  var TRW = 64, TRH = 80, TRFX = 32, TRFY = 74;   // 木の絵の大きさと、幹の根もと（足もと）の位置
+  function forestOn() { return roomCols === 46 && TERRAIN === "forest"; }
+  function makeTreeImg(seed, kind) {   // kind 0＝ひらけた所の木 1＝森の中の木（少し暗い）
+    var cv2 = document.createElement("canvas"); cv2.width = TRW; cv2.height = TRH;
+    var g = cv2.getContext("2d"), img = g.createImageData(TRW, TRH), D = img.data;
+    function hx(s) { return [parseInt(s.substr(1, 2), 16), parseInt(s.substr(3, 2), 16), parseInt(s.substr(5, 2), 16)]; }
+    var LF = (kind ? ["#a8d860", "#72b040", "#4a8a32", "#306a28", "#1e4c1e", "#123214", "#08200c"] : ["#d4f080", "#98cc4c", "#62a63a", "#3e802e", "#285e24", "#163e18", "#0a2810"]).map(hx);
+    var BK = ["#d8a060", "#a87040", "#7a4c2a", "#52301c", "#301a10"].map(hx);
+    function put(x, y, c) { var q = (y * TRW + x) * 4; D[q] = c[0]; D[q + 1] = c[1]; D[q + 2] = c[2]; D[q + 3] = 255; }
+    function rnd(a, b) { return chash(a, b, seed * 31 + 7); }
+    var x, y, i;
+    // 幹：根もとが少し広がる。左が光・右がかげ。たてに木の皮のすじ
+    for (y = 44; y <= TRFY; y++) {
+      var wdt = 5 + (y > TRFY - 5 ? (y - (TRFY - 5)) : 0), lx = TRFX - wdt, rx = TRFX + wdt - 1;
+      for (x = lx; x <= rx; x++) {
+        var f = (x - lx) / Math.max(1, rx - lx), k = f < 0.25 ? 0 : f < 0.55 ? 1 : f < 0.85 ? 2 : 3;
+        if ((x + seed) % 4 === 1 && rnd(x, y >> 2) < 0.7) k = Math.min(4, k + 1);   // 皮のすじ
+        if (y > TRFY - 2) k = Math.min(4, k + 1);   // 根もとは地面にしずむ
+        put(x, y, BK[k]);
+      }
+    }
+    // 葉：丸いかたまりを奥（上）から手前（下）に重ねる。光は左上から
+    var R = 24 + Math.floor(rnd(1, 1) * 4), cx = TRFX + Math.round((rnd(2, 2) - 0.5) * 4), cy = 32;
+    var blobs = [[cx, cy - 10, R * 0.62], [cx - 13, cy - 2, R * 0.55], [cx + 13, cy - 3, R * 0.55], [cx - 6, cy + 9, R * 0.58], [cx + 9, cy + 8, R * 0.55], [cx, cy, R * 0.6]];
+    for (i = 0; i < blobs.length; i++) { blobs[i][0] += Math.round((rnd(i, 3) - 0.5) * 5); blobs[i][1] += Math.round((rnd(i, 4) - 0.5) * 4); blobs[i][2] *= 0.92 + rnd(i, 5) * 0.16; }
+    blobs.sort(function (a, b) { return a[1] - b[1]; });
+    // 小さな葉のふさ（6ドットほど）：ふさごとにも左上が明るい
+    function clump(xx, yy) {
+      var bx = Math.floor(xx / 6), by = Math.floor(yy / 5), best = 1e9, bd = 0, ox = 0, oy = 0;
+      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+        var px2 = (bx + a) * 6 + 1 + rnd(bx + a + 50, by + b) * 4 + ((by + b) & 1) * 3, py2 = (by + b) * 5 + 1 + rnd(bx + a, by + b + 50) * 3;
+        var d = (xx - px2) * (xx - px2) + (yy - py2) * (yy - py2) * 1.3;
+        if (d < best) { best = d; ox = xx - px2; oy = yy - py2; }
+      }
+      return { d: Math.sqrt(best), ox: ox, oy: oy };
+    }
+    for (y = 0; y < TRFY - 8; y++) for (x = 0; x < TRW; x++) {
+      var top = -1, tb = null;
+      for (i = 0; i < blobs.length; i++) {
+        var b2 = blobs[i], dx = x - b2[0], dy = (y - b2[1]) * 1.12, d2 = Math.sqrt(dx * dx + dy * dy);
+        var edge = b2[2] + (rnd(x >> 1, y >> 1) - 0.5) * 3.2;   // ふちは2ドット単位でギザギザ
+        if (d2 < edge) { top = i; tb = [dx / b2[2], dy / b2[2], d2 / b2[2]]; }
+      }
+      if (top < 0) continue;
+      var light = -(tb[0] * 0.62 + tb[1] * 0.78);   // 左上ほど＋
+      var cl = clump(x, y), cLight = cl.d < 3.2 ? -(cl.ox * 0.6 + cl.oy * 0.8) / 3.2 : -0.6;
+      var v = 2.6 - light * 1.5 - cLight * 0.8 + (tb[2] > 0.82 ? 0.5 : 0);
+      // 手前のかたまりの下にある奥のかたまりは かげになる
+      for (i = top + 1; i < blobs.length; i++) { var b3 = blobs[i], ex = x - b3[0], ey = (y - b3[1] + 4) * 1.12; if (Math.sqrt(ex * ex + ey * ey) < b3[2]) { v += 1.4; break; } }
+      v += (rnd(x, y) - 0.5) * 0.5;
+      put(x, y, LF[Math.max(0, Math.min(LF.length - 1, Math.round(v)))]);
+    }
+    g.putImageData(img, 0, 0);
+    // 葉の切れ目のすぐ下の幹はかげ（葉が落とすかげ）
+    var id2 = g.getImageData(0, 0, TRW, TRH), E = id2.data;
+    for (x = 0; x < TRW; x++) { var under = 0; for (y = 0; y < TRFY; y++) { var q2 = (y * TRW + x) * 4, isLeaf = E[q2 + 3] && E[q2 + 1] > E[q2] ; if (isLeaf) under = 5; else if (under > 0 && E[q2 + 3]) { E[q2] = BK[4][0]; E[q2 + 1] = BK[4][1]; E[q2 + 2] = BK[4][2]; under--; } else under = 0; } }
+    g.putImageData(id2, 0, 0);
+    return cv2;
+  }
+  function forestTrees() {   // 木を置く所：森（#）はすきまなく、T は1本
+    var M = MAP, R = M.length, C = M[0].length, list = [], r, c, used = {};
+    function at(cc, rr) { return rr < 0 || cc < 0 || rr >= R || cc >= C ? "#" : M[rr].charAt(cc); }
+    function add(cc, rr, kind, jx, jy) { var k = cc + "," + rr; if (used[k]) return; used[k] = 1; list.push({ c: cc, r: rr, x: cc * T + 8 + jx, y: (rr + 1) * T - 1 + jy, v: Math.floor(chash(cc, rr, 11) * 4), kind: kind }); }
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) {
+      if (at(c, r) === "T") { add(c, r, 0, 0, 0); continue; }
+      if (at(c, r) !== "#") continue;
+      var grid = (r % 2 === 0) && ((c + (r % 4 === 0 ? 0 : 1)) % 2 === 0);   // 森のかたまりは2マスおきに互いちがい（すきまを作らない）
+      var edgeB = at(c, r + 1) !== "#", edgeT = at(c, r - 1) !== "#", edgeS = at(c - 1, r) !== "#" || at(c + 1, r) !== "#";
+      var near = false; for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) if (used[(c + b) + "," + (r + a)]) near = true;
+      if (TREE_DEEP && edgeT && at(c, r + 1) === "#" && (grid || !near)) { add(c, r + 1, 0, Math.round((chash(c, r, 3) - 0.5) * 6), 0); continue; }   // 12-18 森の上のふちの木は1マス奥に（葉が外へはみ出しすぎない）
+      if (grid || ((edgeB || edgeT || edgeS) && !near && chash(c, r, 5) < 0.75)) add(c, r, edgeB || edgeT || edgeS ? 0 : 1, Math.round((chash(c, r, 3) - 0.5) * 6), edgeB ? 0 : Math.round((chash(c, r, 4) - 0.5) * 4));
+    }
+    return list;
+  }
+  function paintForest() {
+    var Wp = COLS * T, Hp = ROWS * T, x, y;
+    var img = ctx.createImageData(Wp, Hp), D = img.data;
+    function hx(s) { return [parseInt(s.substr(1, 2), 16), parseInt(s.substr(3, 2), 16), parseInt(s.substr(5, 2), 16)]; }
+    var GR = ["#b4dc68", "#8cc04c", "#6aa23c", "#4c8030", "#346024", "#20401a", "#0e2410"].map(hx);   // 草（明→暗）
+    var DT = ["#ecd49a", "#d0b074", "#ac8a54", "#82663c", "#5a4428", "#3a2a1a"].map(hx);            // 土の道
+    var FL = [hx("#fff4f0"), hx("#ffd84a"), hx("#f08ab0")];                                          // 小さな花
+    var BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    function tone(v, xx, yy) { var k = Math.floor(v), f = Math.max(0, Math.min(1, (v - k - 0.5) * 3.5 + 0.5)); return k + (f > (BY[(yy & 3) * 4 + (xx & 3)] + 0.5) / 16 ? 1 : 0); }   // 段のつなぎ目だけトーン（点の割合 25→50→75%）。段の中はべた
+    function put(xx, yy, c) { var q = (yy * Wp + xx) * 4; D[q] = c[0]; D[q + 1] = c[1]; D[q + 2] = c[2]; D[q + 3] = 255; }
+    function ch(cc, rr) { if (cc < 0 || rr < 0 || cc >= COLS || rr >= ROWS) return "#"; return MAP[rr].charAt(cc); }
+    function vn2(xx, yy, sd) { var ix = Math.floor(xx), iy = Math.floor(yy), fx = xx - ix, fy = yy - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      return (chash(ix, iy, sd) * (1 - fx) + chash(ix + 1, iy, sd) * fx) * (1 - fy) + (chash(ix, iy + 1, sd) * (1 - fx) + chash(ix + 1, iy + 1, sd) * fx) * fy; }
+    // 道（,）と森（#）の近さ（ドット）：マスの中心からのなめらかな値
+    function frac(xx, yy, w) { var gx = xx / T - 0.5, gy = yy / T - 0.5, cx = Math.floor(gx), cy = Math.floor(gy), fx = gx - cx, fy = gy - cy;
+      function m(a, b) { var s = ch(a, b); return s === w ? 1 : 0; }
+      return (m(cx, cy) * (1 - fx) + m(cx + 1, cy) * fx) * (1 - fy) + (m(cx, cy + 1) * (1 - fx) + m(cx + 1, cy + 1) * fx) * fy; }
+    // 木のかげ（左上から光なので右下へ）。森のかたまりの下も暗い
+    var SH = new Uint8Array(Wp * Hp);
+    TREES.forEach(function (t) {
+      var sx0 = t.x + 5, sy0 = t.y + 3, rx = 21, ry = 8;
+      for (y = sy0 - ry; y <= sy0 + ry; y++) for (x = sx0 - rx; x <= sx0 + rx; x++) {
+        if (x < 0 || y < 0 || x >= Wp || y >= Hp) continue;
+        var e = ((x - sx0) * (x - sx0)) / (rx * rx) + ((y - sy0) * (y - sy0)) / (ry * ry) + (chash(x >> 1, y >> 1, 77) - 0.5) * 0.25;
+        if (e < 1) SH[y * Wp + x] = Math.max(SH[y * Wp + x], e < 0.75 ? 2 : 1);
+      }
+    });
+    for (y = 0; y < Hp; y++) for (x = 0; x < Wp; x++) {
+      var c = Math.floor(x / T), r = Math.floor(y / T), s = ch(c, r);
+      var fw = frac(x, y, "#"), fp = frac(x, y, ",");
+      if (s === "#" && fw > 0.7) { put(x, y, GR[6]); continue; }   // 森の中：まっ暗な木の下
+      // 草：大きなむら（明るい草・ふつう・暗い草）を段で、さかいはトーン
+      var n = vn2(x / 40, y / 32, 21) * 0.7 + vn2(x / 13, y / 11, 22) * 0.3;
+      var v = 1.6 + (n - 0.5) * 2.4;
+      v += fw * 2.2;                                            // 森のふちは暗い（木の下のかげ）
+      if (FOREST_SHADE) v += SH[y * Wp + x] * 0.9;               // 木のかげ
+      var gi = Math.max(0, Math.min(6, tone(v, x, y)));
+      var col = GR[gi];
+      // 草の葉先（ところどころ明るい点）
+      if (gi <= 3 && chash(x, y, 31) < 0.035 && chash(x >> 2, y >> 2, 32) < 0.5) col = GR[Math.max(0, gi - 1)];
+      // 土の道：まん中ほど明るく、ふちは草とトーンでまざる
+      if (fp > 0.3) {
+        var pn = fp + (vn2(x / 6, y / 6, 41) - 0.5) * 0.35;
+        if (pn > 0.5) {
+          var dv = 1 + (pn < 0.62 ? 1.5 : 0) + (vn2(x / 9, y / 7, 42) - 0.5) * 1.6 + (FOREST_SHADE ? SH[y * Wp + x] * 1.1 : 0) + fw * 2;
+          col = DT[Math.max(0, Math.min(5, tone(dv, x, y)))];
+          if (chash(x, y, 43) < 0.02) col = DT[4];   // 小石
+        }
+      }
+      put(x, y, col);
+    }
+    // 小さな花・草むら（歩ける所にまばらに。道と森のふちはさける）
+    for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) {
+      if (ch(c, r) !== "." || chash(c, r, 51) > 0.18) continue;
+      var nearW = false; for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) if (ch(c + b, r + a) === "#" || ch(c + b, r + a) === ",") nearW = true;
+      if (nearW) continue;
+      var bx = c * T + 3 + Math.floor(chash(c, r, 52) * 9), by = r * T + 4 + Math.floor(chash(c, r, 53) * 8);
+      if (chash(c, r, 54) < 0.5) {   // 花（2〜3輪）
+        var fc = FL[Math.floor(chash(c, r, 55) * 3)];
+        [[0, 0], [3, 1], [1, 3]].forEach(function (o, k) { if (k < 2 || chash(c, r, 56) < 0.5) { put(bx + o[0], by + o[1], fc); put(bx + o[0], by + o[1] + 1, GR[4]); } });
+      } else {   // 草むら（左が明るい3本の葉）
+        put(bx, by + 2, GR[1]); put(bx, by + 1, GR[1]); put(bx + 1, by, GR[2]); put(bx + 1, by + 1, GR[2]); put(bx + 1, by + 2, GR[3]); put(bx + 2, by + 1, GR[3]); put(bx + 2, by + 2, GR[4]); put(bx + 3, by + 2, GR[4]);
+        put(bx, by + 3, GR[5]); put(bx + 1, by + 3, GR[5]); put(bx + 2, by + 3, GR[5]);
+      }
+    }
+    // ===== 12-18 湖（w）：岸の土手・浅瀬→深い所（陸からの近さ）・動く水面（4コマ）・はす・あし =====
+    WATER = null;
+    var WM = new Uint8Array(Wp * Hp), anyW = false, wx0 = Wp, wy0 = Hp, wx1 = 0, wy1 = 0;
+    for (y = 0; y < Hp; y++) for (x = 0; x < Wp; x++) {
+      var fwv = frac(x, y, "w"); if (fwv < 0.2) continue;
+      if (fwv + (vn2(x / 6, y / 5, 61) - 0.5) * 0.35 > 0.5) { WM[y * Wp + x] = 1; anyW = true; if (x < wx0) wx0 = x; if (y < wy0) wy0 = y; if (x > wx1) wx1 = x; if (y > wy1) wy1 = y; }
+    }
+    if (anyW) {
+      var WC = ["#b8e6d6", "#84d0c2", "#5cb2b8", "#4092ac", "#2e7498", "#225a80"].map(hx), FO = hx("#e8faf4");
+      var DW = new Uint8Array(Wp * Hp), qx = [], qi = 0, i;
+      for (i = 0; i < Wp * Hp; i++) { DW[i] = WM[i] ? 255 : 0; if (!WM[i]) continue; var xx0 = i % Wp, yy0 = (i - xx0) / Wp;
+        if ((xx0 > 0 && !WM[i - 1]) || (xx0 < Wp - 1 && !WM[i + 1]) || (yy0 > 0 && !WM[i - Wp]) || (yy0 < Hp - 1 && !WM[i + Wp])) { DW[i] = 1; qx.push(i); } }
+      while (qi < qx.length) { var q0 = qx[qi++], dd = DW[q0]; [q0 - 1, q0 + 1, q0 - Wp, q0 + Wp].forEach(function (n) { if (n >= 0 && n < Wp * Hp && WM[n] && DW[n] > dd + 1) { DW[n] = dd + 1; qx.push(n); } }); }
+      function upL(xx, yy) { for (var k = 1; k <= 8; k++) if (yy - k < 0 || !WM[(yy - k) * Wp + xx]) return k; return 9; }   // 上の陸までの近さ
+      wx0 = Math.max(0, wx0 - 2); wy0 = Math.max(0, wy0 - 2); wx1 = Math.min(Wp - 1, wx1 + 2); wy1 = Math.min(Hp - 1, wy1 + 12);
+      var ww = wx1 - wx0 + 1, wh = wy1 - wy0 + 1;
+      // はす（深すぎない所に数まい）・あし（岸ぞい）を置く場所
+      var PADS = [], REEDS = [];
+      for (var tries = 0; tries < 400 && PADS.length < 6; tries++) { var px0 = wx0 + Math.floor(chash(tries, 1, 81) * ww), py0 = wy0 + Math.floor(chash(tries, 2, 81) * wh), d0 = DW[py0 * Wp + px0];
+        if (WM[py0 * Wp + px0] && d0 >= 7 && d0 <= 16 && upL(px0, py0) > 8 && PADS.every(function (p2) { return Math.abs(p2[0] - px0) + Math.abs(p2[1] - py0) > 14; })) PADS.push([px0, py0, tries % 3 === 0]); }
+      for (tries = 0; tries < 600 && REEDS.length < 7; tries++) { var rx0 = wx0 + Math.floor(chash(tries, 3, 82) * ww), ry0 = wy0 + Math.floor(chash(tries, 4, 82) * wh), d1 = DW[ry0 * Wp + rx0];
+        if (WM[ry0 * Wp + rx0] && d1 >= 2 && d1 <= 4 && upL(rx0, ry0) > 8 && REEDS.every(function (p2) { return Math.abs(p2[0] - rx0) + Math.abs(p2[1] - ry0) > 22; })) REEDS.push([rx0, ry0]); }
+      var frames = [];
+      for (var f = 0; f < 4; f++) {
+        var fc = document.createElement("canvas"); fc.width = ww; fc.height = wh;
+        var fg = fc.getContext("2d"), fi = fg.createImageData(ww, wh), FD = fi.data;
+        var fput = function (xx, yy, c) { if (xx < wx0 || yy < wy0 || xx > wx1 || yy > wy1) return; var q = ((yy - wy0) * ww + (xx - wx0)) * 4; FD[q] = c[0]; FD[q + 1] = c[1]; FD[q + 2] = c[2]; FD[q + 3] = 255; };
+        for (y = wy0; y <= wy1; y++) for (x = wx0; x <= wx1; x++) {
+          var w0 = y * Wp + x; if (!WM[w0]) continue;
+          var ul = upL(x, y), d = DW[w0];
+          if (ul <= 3) { fput(x, y, ul === 1 ? DT[3] : ul === 2 ? DT[4] : DT[5]); continue; }   // 北の岸：上から見える土手の面（陸が水より高い）
+          var v = Math.min(5.4, Math.sqrt(d) * 0.8) + (vn2(x / 16, y / 6, 62) - 0.5) * 0.7;   // 陸から遠いほど深い色。横長のむら
+          if (ul <= 9) v += 1.1;                     // 土手のすぐ下はかげ
+          if (FOREST_SHADE && SH[w0]) v += 0.6;      // 木のかげ
+          var wi = Math.max(0, Math.min(5, tone(v, x, y))), col = WC[wi];
+          if (d <= 1 + (f % 2) && ul > 4 && chash(x >> 1, y, 72 + f) < 0.6) col = FO;   // 波うちぎわ：白い泡が寄せては返す（とぎれとぎれ。線にしない）
+          else if (wi >= 2 && y % 3 === 0) {          // 深い所の光：横に細長い すじが ゆっくり流れる（点にしない）
+            var seg = Math.floor((x + f * 2 + (y * 5) % 11) / 9);
+            if (chash(seg, y, 71) < 0.05) col = WC[Math.max(0, wi - 2)];
+          }
+          fput(x, y, col);
+        }
+        // 北の岸のふち：陸の側に1ドット明るい草（土手の上のへり）
+        for (y = wy0; y <= wy1; y++) for (x = wx0; x <= wx1; x++) if (y + 1 < Hp && !WM[y * Wp + x] && WM[(y + 1) * Wp + x] && ch(Math.floor(x / T), Math.floor(y / T)) !== "#") fput(x, y, GR[1]);
+        // はす：丸い葉（左上が明るい）と切れこみ。1つおきに桃色の花
+        PADS.forEach(function (p2, k) { var bob = (f + k) % 4 === 0 ? 1 : 0;
+          for (var yy = -4; yy <= 4; yy++) for (var xx = -6; xx <= 6; xx++) { var e = xx * xx / 36 + yy * yy / 14; if (e > 1) continue; if (xx > 0 && Math.abs(yy) <= xx * 0.25 && yy <= 0) continue;
+            fput(p2[0] + xx, p2[1] + yy + bob, e > 0.7 && (xx > 0 || yy > 0) ? GR[4] : xx + yy < -2 ? GR[1] : GR[2]); }
+          if (p2[2]) { fput(p2[0] - 1, p2[1] - 1 + bob, FL[2]); fput(p2[0], p2[1] - 2 + bob, FL[2]); fput(p2[0] + 1, p2[1] - 1 + bob, FL[2]); fput(p2[0], p2[1] - 1 + bob, FL[0]); } });
+        // あし：岸ぞいの細い葉のたば（ゆれる）
+        REEDS.forEach(function (p2, k) { for (var j = 0; j < 5; j++) { var bx = p2[0] + j * 2 - 4, hgt = 7 + ((j * 7 + k) % 4), sw = (f + j + k) % 4 < 2 ? 0 : 1;
+            for (var yy = 0; yy < hgt; yy++) fput(bx + (yy > hgt - 3 ? sw : 0), p2[1] - yy, yy < 2 ? GR[4] : j % 2 ? GR[2] : GR[3]);
+            if (j === 2) { fput(bx, p2[1] - hgt, DT[4]); fput(bx, p2[1] - hgt - 1, DT[4]); } } });
+        fg.putImageData(fi, 0, 0); frames.push(fc);
+      }
+      WATER = { x: wx0, y: wy0, frames: frames };
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  function treeSprite(t) {
+    if (!treeImgs) { treeImgs = []; for (var i = 0; i < 4; i++) treeImgs.push([makeTreeImg(i + 1, 0), makeTreeImg(i + 1, 1)]); }
+    return treeImgs[t.v][t.kind];
+  }
+  function treeVisible(t) { return t.x - TRFX < camX + VW + 8 && t.x - TRFX + TRW > camX - 8 && t.y - TRFY < camY + VH + 8 && t.y - TRFY + TRH > camY - 8; }
+  function drawTree(t) {
+    var im = treeSprite(t), x0 = t.x - TRFX, y0 = t.y - TRFY;
+    ctx.drawImage(im, x0, y0);
+  }
+  // 12-18 葉のうしろにいるキャラ・敵：葉にかくれた所だけ、シルエット（sil、12-18 ユーザーが決めた既定）かふちの線（line）を出す。味方は白っぽく、敵は赤
+  var HIDE_SHOW = "sil", HIDE_BATTLE = false, hidA = document.createElement("canvas"), hidB = document.createElement("canvas"), hidC = document.createElement("canvas");
+  hidA.width = hidB.width = hidC.width = 112; hidA.height = hidB.height = hidC.height = 112;
+  var hidAx = hidA.getContext("2d"), hidBx = hidB.getContext("2d"), hidCx = hidC.getContext("2d");
+  function drawHidden(o, list, i) {
+    var a = o.o, en = !!o.en, b = actorBox(a.x, a.y, en ? !!a.big : null), front = [];
+    for (var j = i + 1; j < list.length; j++) { var t = list[j]; if (!t.tree) continue; var tt = t.o, tx = tt.x - TRFX, ty = tt.y - TRFY;
+      if (tx < b.x + b.w && tx + TRW > b.x && ty < b.y + b.h && ty + TRH > b.y) front.push(tt); }
+    if (!front.length) return;
+    var ox = b.x - 24, oy = b.y - 24, keep = ctx;
+    hidCx.setTransform(1, 0, 0, 1, 0, 0); hidCx.clearRect(0, 0, 112, 112); hidCx.setTransform(1, 0, 0, 1, -ox, -oy);   // 手前の木の葉を全部まとめた形
+    front.forEach(function (tt) { hidCx.drawImage(treeSprite(tt), tt.x - TRFX, tt.y - TRFY); });
+    hidAx.setTransform(1, 0, 0, 1, 0, 0); hidAx.globalCompositeOperation = "source-over"; hidAx.clearRect(0, 0, 112, 112);
+    hidAx.setTransform(1, 0, 0, 1, -ox, -oy); ctx = hidAx; if (en) { if (!a.hid && !a.gone) drawEnemyBody(a, true); } else o.f(); ctx = keep;   // キャラの形（敵は HP の棒・Lv の札なし）
+    hidAx.setTransform(1, 0, 0, 1, 0, 0); hidAx.globalCompositeOperation = "source-in"; hidAx.fillStyle = "#fff"; hidAx.fillRect(0, 0, 112, 112);
+    var col = en ? "#ff6a58" : "#f0f6ff", out;
+    if (HIDE_SHOW === "line") {   // ふちの線：形を上下左右に1ドットずらして重ね、もとの形をぬく
+      hidBx.setTransform(1, 0, 0, 1, 0, 0); hidBx.globalCompositeOperation = "source-over"; hidBx.clearRect(0, 0, 112, 112);
+      hidBx.drawImage(hidA, 1, 0); hidBx.drawImage(hidA, -1, 0); hidBx.drawImage(hidA, 0, 1); hidBx.drawImage(hidA, 0, -1);
+      hidBx.globalCompositeOperation = "destination-out"; hidBx.drawImage(hidA, 0, 0); out = hidBx;
+    } else out = hidAx;
+    out.setTransform(1, 0, 0, 1, 0, 0); out.globalCompositeOperation = "destination-in"; out.drawImage(hidC, 0, 0);   // 葉にかくれた所だけ
+ out.globalCompositeOperation = "source-in"; out.fillStyle = HIDE_SHOW === "sil" ? (en ? "#4a1418" : "#14203a") : col; out.fillRect(0, 0, 112, 112);
+    out.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = HIDE_SHOW === "sil" ? 0.6 : 0.9; ctx.drawImage(out.canvas, ox, oy); ctx.globalAlpha = 1;
+    if (en) drawLvTag(a);   // Lv の札は葉の上に出す
+  }
+  function markSee() {
+    var b = actorBox(P.x, P.y, null);
+    TREES.forEach(function (t) {
+      t.see = t.y > P.y + 15 && b.x < t.x - TRFX + TRW - 6 && b.x + b.w > t.x - TRFX + 6 && b.y < t.y - 18 && b.y + b.h > t.y - TRFY + 6;
+    });
   }
   function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
   // キャラの絵：部品（四角）を並べ、先に全部の輪郭、次に色を塗る
@@ -4057,8 +4346,11 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var list = alliesOut() ? allies.map(function (a) { return { y: a.y, o: a, f: function () { drawAlly(a); } }; }) : [];
     list.push({ y: P.y, o: P, f: drawPlayerBody });
     TARGETS.forEach(function (t) { list.push({ y: t.y, o: t, en: true, f: function () { drawEnemy(t); } }); });
+    var seeP = false;
+    if (forestOn()) { markSee(); TREES.forEach(function (t) { if (treeVisible(t)) list.push({ y: t.y - T + 0.5, o: t, tree: true, f: function () { drawTree(t); } }); }); }   // 12-18 木もキャラと同じく下にある物ほど手前
     list.sort(function (a, b) { return a.y - b.y; });
     list.forEach(function (o) {
+      if (o.tree) { o.f(); if (o.o.see) seeP = true; return; }
       if (o.o === P) { if (alliesOut()) drawCtrlRing(); }
       // 当たったとき：数ドット左右にふるえる（11-20 座標振動）
       var sk = o.o.shk > 0 ? (Math.floor(o.o.shk * 40) % 2 ? 1 : -1) * (o.o.shk > 0.1 ? 2 : 1) : 0;
@@ -4067,6 +4359,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       else o.f();
       if (sk) ctx.restore();
     });
+    if (seeP && HIDE_SHOW === "ghost") { ctx.globalAlpha = 0.5; drawPlayerBody(); ctx.globalAlpha = 1; }   // 12-18 葉のうしろの操作キャラ（前の形：うすく重ねる）
+    if (forestOn() && (HIDE_SHOW === "line" || HIDE_SHOW === "sil") && (!HIDE_BATTLE || inBattle)) list.forEach(function (o, i) { if (!o.tree) drawHidden(o, list, i); });   // 12-18 葉のうしろのキャラ・敵はふちの線かシルエットだけ
   }
   function switchTo(k, force) {
     if (k === ctrl || CHARS[k].down || (!force && (P.sk || dark || menuOpen || itemFx))) return;
@@ -4466,6 +4760,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     if (showGrid) { ctx.strokeStyle = "rgba(232,184,74,0.7)"; ctx.lineWidth = 1; ctx.strokeRect(P.x + 0.5, P.y + 0.5, 15, 15); }
     var popA = null;
     if (menuOpen && path[0] === "pop") allies.forEach(function (a) { if (a.ci === path[1] && a.out) popA = a; });
+    if (forestOn() && (popA || selfOn() || dark)) TREES.forEach(function (t) { if (treeVisible(t)) { t.see = false; drawTree(t); } });   // 12-18 時間が止まる場面では木を先に（キャラはみな手前）
     if (popA) {                                  // 技をえらんでいる仲間だけ明るく、足もとに緑の輪と ▼
       TARGETS.forEach(drawEnemy); allies.forEach(function (a) { if (a !== popA) drawAlly(a); }); drawPlayer();
       ctx.globalAlpha = 0.55; px(camX - 8, camY - 8, VW + 16, VH + 16, "#05040a"); ctx.globalAlpha = 1;
@@ -4547,7 +4842,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var CW = w * t, CH = h * t, dpr = window.devicePixelRatio || 1;
     cvm.style.width = CW + "px"; cvm.style.height = CH + "px"; cvm.width = Math.round(CW * dpr); cvm.height = Math.round(CH * dpr);
     var g = cvm.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var COLM = { "#": "#8a6a3a", ".": "#b4c48a", "~": "#363a4c", "o": "#6e6a64" }, S = seenOf(k, w, h), r, c, ch;
+    var COLM = { "#": "#8a6a3a", ".": "#b4c48a", "~": "#363a4c", "o": "#6e6a64", "T": "#3c6a2c", ",": "#c8b07a", "w": "#3a78b0" }, S = seenOf(k, w, h), r, c, ch;
     for (r = 0; r < h; r++) for (c = 0; c < w; c++) {
       var seen = S[r * w + c];
       ch = M[r].charAt(c);
@@ -4776,6 +5071,12 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-lk") === "1") === atkLock ? "on" : "";
     bs = document.querySelectorAll("button[data-rm]");
     for (i = 0; i < bs.length; i++) bs[i].className = roomView === "orig" && Number(bs[i].getAttribute("data-rm")) === roomCols ? "on" : "";
+    bs = document.querySelectorAll("button[data-tblk]");
+    for (i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-tblk") === TREE_BLK ? "on" : "";
+    bs = document.querySelectorAll("button[data-hide]");
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-hide") === HIDE_SHOW ? "on" : "";
+    bs = document.querySelectorAll("button[data-hideb]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-hideb") === "1") === HIDE_BATTLE ? "on" : "";
     bs = document.querySelectorAll("button[data-dr]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-dr") === "1") === DROP_OLD ? "on" : "";
     bs = document.querySelectorAll("button[data-stg]");
@@ -4854,7 +5155,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-dr]", function () { DROP_OLD = this.getAttribute("data-dr") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-pt]", function () { PTILE = Number(this.getAttribute("data-pt")); if (PTILE && (TERRAIN !== "mount3" || STAGE === "cloud")) { if (STAGE === "cloud") STAGE = "plain"; TERRAIN = "mount3"; buildRoom(46); } /* 12-17 雪山・平原・山・海辺はそのまま */ roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-tl]", function () { TILEV = Number(this.getAttribute("data-tl")); if (TILEV) { STAGE = "snowwall"; TERRAIN = "mount3"; buildRoom(46); } roomCv = null; refreshButtons(); fit(); this.blur(); });
-  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = "mount3"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
+  bindAll("button[data-tblk]", function () { TREE_BLK = +this.getAttribute("data-tblk"); refreshButtons(); this.blur(); });
+  bindAll("button[data-hide]", function () { HIDE_SHOW = this.getAttribute("data-hide"); refreshButtons(); this.blur(); });
+  bindAll("button[data-hideb]", function () { HIDE_BATTLE = this.getAttribute("data-hideb") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = STAGE === "forest" ? "forest" : "mount3"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-sd]", function () { SIDE_OLD = this.getAttribute("data-sd") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-bo]", function () { BORDER_OLD = this.getAttribute("data-bo") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-mtn]", function () { MTN_OLD = this.getAttribute("data-mtn") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
