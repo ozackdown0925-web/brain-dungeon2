@@ -307,8 +307,9 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         <button data-stg="mount">山（下は谷の森と霧・上に山脈）</button><button data-stg="snowwall">雪山・まわりが壁（12-08 新しい描き方）</button><button data-stg="snow">雪山・まわりが崖（12-08 新しい描き方）</button><button data-stg="plain">平原（1段ひくい草原）</button><button data-stg="sea">海辺（雲なし）</button><button data-stg="cloud">前の形（海と雲）</button><button data-stg="forest">森（12-18 エリア1 湖畔の森：木の葉のうしろを通れる）</button>
       </div>
       <div class="grp">
-        <div class="lbl">森（12-18）：葉のうしろにいるとき</div>
-        <button data-tsee="1">葉をうすくする（どこにいるか分かる）</button><button data-tsee="0">うすくしない（かくれる）</button>
+        <div class="lbl">森（12-18）：葉のうしろにいるキャラ・敵（味方は白・敵は赤）</div>
+        <button data-hide="line">ふちの線だけ</button><button data-hide="sil">シルエット</button><button data-hide="ghost">前の形（操作キャラをうすく重ねる）</button><button data-hide="none">見せない（かくれる）</button>
+        <br><button data-hideb="0">いつも</button><button data-hideb="1">戦闘中だけ</button>
       </div>
       <div class="grp">
         <div class="lbl">森（12-18）：木の通れない高さ（幹から上へ）</div>
@@ -3640,7 +3641,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   ];
   var TREE_DEEP = true;   // 12-18 森のかたまりの上のふちの木を1マス奥に植える
   var TREE_BLK = 2;   // 12-18 木の通れない高さ（マス）。幹の1マス＋その上
-  var TREES = [], treeImgs = null, TREE_SEE = true, FOREST_SHADE = true;   // TREE_SEE＝葉のうしろにいる操作キャラのところだけ葉をうすく
+  var TREES = [], treeImgs = null, FOREST_SHADE = true;
   var TRW = 64, TRH = 80, TRFX = 32, TRFY = 74;   // 木の絵の大きさと、幹の根もと（足もと）の位置
   function forestOn() { return roomCols === 46 && TERRAIN === "forest"; }
   function makeTreeImg(seed, kind) {   // kind 0＝ひらけた所の木 1＝森の中の木（少し暗い）
@@ -3791,7 +3792,33 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var im = treeSprite(t), x0 = t.x - TRFX, y0 = t.y - TRFY;
     ctx.drawImage(im, x0, y0);
   }
-  // 操作キャラが葉のうしろにいるときは、葉の上に操作キャラをうすく重ねる（どこにいるか分かるように）
+  // 12-18 葉のうしろにいるキャラ・敵：葉にかくれた所だけ、ふちの線（line）かシルエット（sil）を出す。味方は白っぽく、敵は赤
+  var HIDE_SHOW = "line", HIDE_BATTLE = false, hidA = document.createElement("canvas"), hidB = document.createElement("canvas"), hidC = document.createElement("canvas");
+  hidA.width = hidB.width = hidC.width = 112; hidA.height = hidB.height = hidC.height = 112;
+  var hidAx = hidA.getContext("2d"), hidBx = hidB.getContext("2d"), hidCx = hidC.getContext("2d");
+  function drawHidden(o, list, i) {
+    var a = o.o, en = !!o.en, b = actorBox(a.x, a.y, en ? !!a.big : null), front = [];
+    for (var j = i + 1; j < list.length; j++) { var t = list[j]; if (!t.tree) continue; var tt = t.o, tx = tt.x - TRFX, ty = tt.y - TRFY;
+      if (tx < b.x + b.w && tx + TRW > b.x && ty < b.y + b.h && ty + TRH > b.y) front.push(tt); }
+    if (!front.length) return;
+    var ox = b.x - 24, oy = b.y - 24, keep = ctx;
+    hidCx.setTransform(1, 0, 0, 1, 0, 0); hidCx.clearRect(0, 0, 112, 112); hidCx.setTransform(1, 0, 0, 1, -ox, -oy);   // 手前の木の葉を全部まとめた形
+    front.forEach(function (tt) { hidCx.drawImage(treeSprite(tt), tt.x - TRFX, tt.y - TRFY); });
+    hidAx.setTransform(1, 0, 0, 1, 0, 0); hidAx.globalCompositeOperation = "source-over"; hidAx.clearRect(0, 0, 112, 112);
+    hidAx.setTransform(1, 0, 0, 1, -ox, -oy); ctx = hidAx; if (en) { if (!a.hid && !a.gone) drawEnemyBody(a, true); } else o.f(); ctx = keep;   // キャラの形（敵は HP の棒・Lv の札なし）
+    hidAx.setTransform(1, 0, 0, 1, 0, 0); hidAx.globalCompositeOperation = "source-in"; hidAx.fillStyle = "#fff"; hidAx.fillRect(0, 0, 112, 112);
+    var col = en ? "#ff6a58" : "#f0f6ff", out;
+    if (HIDE_SHOW === "line") {   // ふちの線：形を上下左右に1ドットずらして重ね、もとの形をぬく
+      hidBx.setTransform(1, 0, 0, 1, 0, 0); hidBx.globalCompositeOperation = "source-over"; hidBx.clearRect(0, 0, 112, 112);
+      hidBx.drawImage(hidA, 1, 0); hidBx.drawImage(hidA, -1, 0); hidBx.drawImage(hidA, 0, 1); hidBx.drawImage(hidA, 0, -1);
+      hidBx.globalCompositeOperation = "destination-out"; hidBx.drawImage(hidA, 0, 0); out = hidBx;
+    } else out = hidAx;
+    out.setTransform(1, 0, 0, 1, 0, 0); out.globalCompositeOperation = "destination-in"; out.drawImage(hidC, 0, 0);   // 葉にかくれた所だけ
+ out.globalCompositeOperation = "source-in"; out.fillStyle = HIDE_SHOW === "sil" ? (en ? "#4a1418" : "#14203a") : col; out.fillRect(0, 0, 112, 112);
+    out.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = HIDE_SHOW === "sil" ? 0.6 : 0.9; ctx.drawImage(out.canvas, ox, oy); ctx.globalAlpha = 1;
+    if (en) drawLvTag(a);   // Lv の札は葉の上に出す
+  }
   function markSee() {
     var b = actorBox(P.x, P.y, null);
     TREES.forEach(function (t) {
@@ -4273,7 +4300,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       else o.f();
       if (sk) ctx.restore();
     });
-    if (seeP && TREE_SEE) { ctx.globalAlpha = 0.5; drawPlayerBody(); ctx.globalAlpha = 1; }   // 12-18 葉のうしろの操作キャラ
+    if (seeP && HIDE_SHOW === "ghost") { ctx.globalAlpha = 0.5; drawPlayerBody(); ctx.globalAlpha = 1; }   // 12-18 葉のうしろの操作キャラ（前の形：うすく重ねる）
+    if (forestOn() && (HIDE_SHOW === "line" || HIDE_SHOW === "sil") && (!HIDE_BATTLE || inBattle)) list.forEach(function (o, i) { if (!o.tree) drawHidden(o, list, i); });   // 12-18 葉のうしろのキャラ・敵はふちの線かシルエットだけ
   }
   function switchTo(k, force) {
     if (k === ctrl || CHARS[k].down || (!force && (P.sk || dark || menuOpen || itemFx))) return;
@@ -4986,8 +5014,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     for (i = 0; i < bs.length; i++) bs[i].className = roomView === "orig" && Number(bs[i].getAttribute("data-rm")) === roomCols ? "on" : "";
     bs = document.querySelectorAll("button[data-tblk]");
     for (i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-tblk") === TREE_BLK ? "on" : "";
-    bs = document.querySelectorAll("button[data-tsee]");
-    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-tsee") === "1") === TREE_SEE ? "on" : "";
+    bs = document.querySelectorAll("button[data-hide]");
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-hide") === HIDE_SHOW ? "on" : "";
+    bs = document.querySelectorAll("button[data-hideb]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-hideb") === "1") === HIDE_BATTLE ? "on" : "";
     bs = document.querySelectorAll("button[data-dr]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-dr") === "1") === DROP_OLD ? "on" : "";
     bs = document.querySelectorAll("button[data-stg]");
@@ -5067,7 +5097,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
   bindAll("button[data-pt]", function () { PTILE = Number(this.getAttribute("data-pt")); if (PTILE && (TERRAIN !== "mount3" || STAGE === "cloud")) { if (STAGE === "cloud") STAGE = "plain"; TERRAIN = "mount3"; buildRoom(46); } /* 12-17 雪山・平原・山・海辺はそのまま */ roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-tl]", function () { TILEV = Number(this.getAttribute("data-tl")); if (TILEV) { STAGE = "snowwall"; TERRAIN = "mount3"; buildRoom(46); } roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-tblk]", function () { TREE_BLK = +this.getAttribute("data-tblk"); refreshButtons(); this.blur(); });
-  bindAll("button[data-tsee]", function () { TREE_SEE = this.getAttribute("data-tsee") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-hide]", function () { HIDE_SHOW = this.getAttribute("data-hide"); refreshButtons(); this.blur(); });
+  bindAll("button[data-hideb]", function () { HIDE_BATTLE = this.getAttribute("data-hideb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = STAGE === "forest" ? "forest" : "mount3"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-sd]", function () { SIDE_OLD = this.getAttribute("data-sd") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-bo]", function () { BORDER_OLD = this.getAttribute("data-bo") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
