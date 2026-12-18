@@ -317,7 +317,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       </div>
       <div class="grp">
         <div class="lbl">森（12-18）：草</div>
-        <button data-gthick="1">茂った草（小さなかたまり）</button><button data-gthick="0">前の形（芝生のようになめらか）</button>
+        <button data-gthick="1">山の段の上と同じ草・小石の道</button><button data-gthick="0">前の形（芝生のようになめらか）</button>
       </div>
       <div class="grp">
         <div class="lbl">山の崖の下（12-08）</div>
@@ -4002,7 +4002,7 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var cv2 = document.createElement("canvas"); cv2.width = TRW; cv2.height = TRH;
     var g = cv2.getContext("2d"), img = g.createImageData(TRW, TRH), D = img.data;
     function hx(s) { return [parseInt(s.substr(1, 2), 16), parseInt(s.substr(3, 2), 16), parseInt(s.substr(5, 2), 16)]; }
-    var LF = (kind ? ["#a8d860", "#72b040", "#4a8a32", "#306a28", "#1e4c1e", "#123214", "#08200c"] : ["#d4f080", "#98cc4c", "#62a63a", "#3e802e", "#285e24", "#163e18", "#0a2810"]).map(hx);
+    var LF = (kind ? ["#9ed468", "#68ac48", "#428638", "#2a682e", "#1a4a22", "#103016", "#061e0c"] : ["#c4ec84", "#88c656", "#54a042", "#367c36", "#225c2a", "#143c1a", "#08260e"]).map(hx);   // 12-18 草（黄みどり）と見分けるため、少し青みよりの緑
     var BK = ["#d8a060", "#a87040", "#7a4c2a", "#52301c", "#301a10"].map(hx);
     function put(x, y, c) { var q = (y * TRW + x) * 4; D[q] = c[0]; D[q + 1] = c[1]; D[q + 2] = c[2]; D[q + 3] = 255; }
     function rnd(a, b) { return chash(a, b, seed * 31 + 7); }
@@ -4085,16 +4085,18 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     function ch(cc, rr) { if (cc < 0 || rr < 0 || cc >= COLS || rr >= ROWS) return "#"; return MAP[rr].charAt(cc); }
     function vn2(xx, yy, sd) { var ix = Math.floor(xx), iy = Math.floor(yy), fx = xx - ix, fy = yy - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
       return (chash(ix, iy, sd) * (1 - fx) + chash(ix + 1, iy, sd) * fx) * (1 - fy) + (chash(ix, iy + 1, sd) * (1 - fx) + chash(ix + 1, iy + 1, sd) * fx) * fy; }
-    function grassClump(xx, yy) {   // いちばん近い草のかたまりの中心（5×4ドットのます目に1つ、少しずらす）
-      var bx = Math.floor(xx / 4), by = Math.floor(yy / 4), best = 1e9, ox = 0, oy = 0;
-      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
-        var gx2 = (bx + a) * 4 + 0.5 + chash(bx + a, by + b, 301) * 3 + ((by + b) & 1) * 2, gy2 = (by + b) * 4 + 0.5 + chash(bx + a, by + b, 302) * 3;
-        var d = (xx - gx2) * (xx - gx2) * 1.6 + (yy - gy2) * (yy - gy2) * 0.55;   // たてに長い（草の葉のたば）
-        if (d < best) { best = d; ox = xx - gx2; oy = yy - gy2; }
-      }
-      return { d: Math.sqrt(best), ox: ox, oy: oy };
-    }
     function fp_at(xx, yy) { return frac(xx, yy, ","); }
+    var MSF = ["#c8e868", "#88bc38", "#5a8e26", "#36601c", "#1e3c16", "#0e2010"].map(hx);   // 12-18 山の段の上の草と同じ色
+    function mdith(v, n, xx, yy) { var t = 0.5 + ((BY[(yy & 3) * 4 + (xx & 3)] + 0.5) / 16 - 0.5) * 0.3, f = Math.max(0, Math.min(1, v)) * (n - 1), k = Math.floor(f); if (f - k > t) k++; return Math.max(0, Math.min(n - 1, k)); }   // 山の描き方と同じ段の分け方
+    function fcell(xx, yy, cw, chh, k) {   // ゆがめた ます目の いちばん近い点（山の描き方の cell と同じ）
+      var gx = Math.floor(xx / cw), gy = Math.floor(yy / chh), b1 = 9, b2 = 9, bx = 0, by = 0;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        var ix = gx + dx, iy = gy + dy, cx = (ix + 0.15 + chash(ix, iy, k) * 0.7) * cw, cy = (iy + 0.15 + chash(ix, iy, k + 1) * 0.7) * chh;
+        var ex = (xx - cx) / cw, ey = (yy - cy) / chh, e = ex * ex + ey * ey;
+        if (e < b1) { b2 = b1; b1 = e; bx = ex; by = ey; } else if (e < b2) b2 = e;
+      }
+      return { d1: Math.sqrt(b1), d2: Math.sqrt(b2), nx: bx, ny: by };
+    }
     // 道（,）と森（#）の近さ（ドット）：マスの中心からのなめらかな値
     function frac(xx, yy, w) { var gx = xx / T - 0.5, gy = yy / T - 0.5, cx = Math.floor(gx), cy = Math.floor(gy), fx = gx - cx, fy = gy - cy;
       function m(a, b) { var s = ch(a, b); return s === w ? 1 : 0; }
@@ -4119,11 +4121,13 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       v += fw * 2.2;                                            // 森のふちは暗い（木の下のかげ）
       if (FOREST_SHADE) v += SH[y * Wp + x] * 0.9;               // 木のかげ
       var gi = Math.max(0, Math.min(6, tone(v, x, y)));
-      if (GRASS_THICK) {   // 12-18 茂った草：小さな草のかたまり（4〜5ドット）をすきまなく。かたまりごとに左上が明るく、すきまは暗い（平原の草と同じ考え）
-        var gq = grassClump(x, y), dg = gq.d < 2.4 ? (gq.ox * 0.7 + gq.oy * 0.7) / 2.4 : 1.2;
-        gi = Math.max(0, Math.min(6, gi + (dg < -0.4 ? -1 : 0) + (gq.d >= 2.4 && gq.oy > 0 ? 1 : 0)));
-      }
       var col = GR[gi];
+      if (GRASS_THICK) {   // 12-18 山の段の上と同じ草：4ドットほどの葉のかたまりをすきまなく（ゆがめた ます目）。かたまりごとに左上が明るく右下が暗い、さかいは暗い
+        var ct = fcell(x + (vn2(x / 4, y / 4 + 2, 82) - 0.5) * 6, y + (vn2(x / 4 + 7, y / 4, 83) - 0.5) * 6, 4, 4, 101);
+        var mv = 0.7 + (vn2(x / 12 + 30, y / 10, 84) - 0.5) * 0.6 + (ct.nx + ct.ny) * 0.45 + (ct.d2 - ct.d1 < 0.07 ? 0.25 : 0);
+        mv += fw * 0.9 + (FOREST_SHADE ? SH[y * Wp + x] * 0.32 : 0) - 0.3;   // 森のふち・木のかげは暗く（ほかの所は明るめにして木の葉と見分ける）
+        col = MSF[mdith(mv, MSF.length, x, y)];
+      }
       // 草の葉先（ところどころ明るい点）
       if (!GRASS_THICK && gi <= 3 && chash(x, y, 31) < 0.035 && chash(x >> 2, y >> 2, 32) < 0.5) col = GR[Math.max(0, gi - 1)];
       // 土の道：まん中ほど明るく、ふちは草とトーンでまざる
@@ -4132,7 +4136,11 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
         if (pn > 0.5) {
           var dv = 1 + (pn < 0.62 ? 1.5 : 0) + (vn2(x / 9, y / 7, 42) - 0.5) * 1.6 + (FOREST_SHADE ? SH[y * Wp + x] * 1.1 : 0) + fw * 2;
           col = DT[Math.max(0, Math.min(5, tone(dv, x, y)))];
-          if (chash(x, y, 43) < 0.02) col = DT[4];   // 小石
+          if (GRASS_THICK) {   // 12-18 山の地面と同じ：小石をしきつめた形（石ごとに左上が明るく、すきまは暗い）
+            var cg = fcell(x + (vn2(x / 5, y / 5, 85) - 0.5) * 5, y + (vn2(x / 5 + 4, y / 5, 86) - 0.5) * 4, 4 + chash(x >> 4, y >> 4, 3) * 3, 3 + chash(x >> 4, y >> 4, 4) * 2, 88);
+            var gv = 0.32 + (vn2(x / 9, y / 7, 42) - 0.5) * 0.3 + (cg.nx + cg.ny) * 0.35 + (cg.d2 - cg.d1 < 0.08 ? 0.18 : 0) + (pn < 0.6 ? 0.18 : 0) + (FOREST_SHADE ? SH[y * Wp + x] * 0.22 : 0) + fw * 0.4;
+            col = DT[mdith(gv, DT.length, x, y)];
+          } else if (chash(x, y, 43) < 0.02) col = DT[4];   // 小石
         }
       }
       put(x, y, col);
@@ -4145,32 +4153,10 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
       var bx = c * T + 3 + Math.floor(chash(c, r, 52) * 9), by = r * T + 4 + Math.floor(chash(c, r, 53) * 8);
       if (chash(c, r, 54) < 0.5) {   // 花（2〜3輪）
         var fc = FL[Math.floor(chash(c, r, 55) * 3)];
-        [[0, 0], [3, 1], [1, 3]].forEach(function (o, k) { if (k < 2 || chash(c, r, 56) < 0.5) { put(bx + o[0], by + o[1], fc); put(bx + o[0], by + o[1] + 1, GR[4]); } });
-      } else {   // 草むら（左が明るい3本の葉）
+        [[0, 0], [3, 1], [1, 3]].forEach(function (o, k) { if (k < 2 || chash(c, r, 56) < 0.5) { put(bx + o[0], by + o[1], fc); if (!GRASS_THICK) put(bx + o[0], by + o[1] + 1, GR[4]); } });
+      } else if (!GRASS_THICK) {   // 草むら（左が明るい3本の葉）
         put(bx, by + 2, GR[1]); put(bx, by + 1, GR[1]); put(bx + 1, by, GR[2]); put(bx + 1, by + 1, GR[2]); put(bx + 1, by + 2, GR[3]); put(bx + 2, by + 1, GR[3]); put(bx + 2, by + 2, GR[4]); put(bx + 3, by + 2, GR[4]);
         put(bx, by + 3, GR[5]); put(bx + 1, by + 3, GR[5]); put(bx + 2, by + 3, GR[5]);
-      }
-    }
-    // 12-18 茂った草：のびた草のたば（葉先が明るく、根もとにかげ）を歩ける所にたくさん。ところどころ かたまって草むらに
-    if (GRASS_THICK) {
-      var tuft = function (bx, by, n, sd) {
-        for (var j = 0; j < n; j++) {
-          var hgt = 3 + Math.floor(chash(bx + j, by, sd) * 4), lean = j < n / 2 - 0.5 ? -1 : j > n / 2 - 0.5 ? 1 : 0, x0 = bx + j * 2 - n;
-          for (var yy = 0; yy < hgt; yy++) { var xx = x0 + (yy >= hgt - 2 ? lean : 0), cc = yy >= hgt - 1 ? GR[0] : yy >= hgt - 3 ? GR[1] : GR[2];
-            if (xx >= 0 && xx < Wp && by - yy >= 0) put(xx, by - yy, j % 2 ? GR[Math.min(6, 2 + (yy < 2 ? 1 : 0))] : cc); }
-        }
-        for (var k = -n; k <= n; k++) if (bx + k >= 0 && bx + k < Wp && by + 1 < Hp) put(bx + k, by + 1, GR[4]);   // 根もとのかげ
-      };
-      for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) {
-        if (ch(c, r) !== ".") continue;
-        var nearP = false; for (var a2 = -1; a2 <= 1; a2++) for (var b2 = -1; b2 <= 1; b2++) if (ch(c + b2, r + a2) === ",") nearP = true;
-        var nt = chash(c >> 1, r >> 1, 401) < 0.3 ? 4 : chash(c, r, 402) < 0.55 ? 1 : 0;   // 草むら（2×2マスで4たば）か、ばらばらに1たば
-        if (nearP) nt = Math.min(nt, 1);
-        for (var q = 0; q < nt; q++) {
-          var tx = c * T + 3 + Math.floor(chash(c, r, 410 + q) * 10), ty = r * T + 5 + Math.floor(chash(c, r, 420 + q) * 9);
-          if (fp_at(tx, ty) > 0.45) continue;   // 土の道の上には生やさない
-          tuft(tx, ty, 3 + Math.floor(chash(c, r, 430 + q) * 3), 440 + q);
-        }
       }
     }
     // ===== 12-18 湖（w）：岸の土手・浅瀬→深い所（陸からの近さ）・動く水面（4コマ）・はす・あし =====
