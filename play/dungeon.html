@@ -16,7 +16,7 @@
   <span class="sp"></span>
   <span class="sub">中身は崖の部屋の試作（メニューの「撤退」でも街へ戻る）</span>
 </div>
-<iframe id="fr" src="../prototype/terrain/live/terrain-live-1211.html?v=1212b"></iframe>
+<iframe id="fr" src="../prototype/terrain/live/terrain-live-1211.html?v=1218f&stage=forest"></iframe>
 <div class="cover" id="cv"><div id="cvt"></div></div>
 <script src="flow.js?v=5"></script>
 <script>
@@ -61,6 +61,7 @@ function askBack() {
 // 試作のメニューで「撤退」を決めたら、街へ
 BD.hookFrame($('fr'), function (el) {
   var b = el && el.closest ? el.closest('[data-act]') : null;
+  if (b && b.getAttribute('data-act') === 'stoneout') { ended = true; setTimeout(function () { cover('湖畔の森 1階をクリアした', [['エルム村に戻る', backTown]]); }, 300); }   // 12-18 導きの石から出た
   if (b && b.getAttribute('data-act') === 'runok') { ended = true; setTimeout(function () { cover('撤退した', [['エルム村に戻る', backTown]]); }, 300); }
 });
 </script>
