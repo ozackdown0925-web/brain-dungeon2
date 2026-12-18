@@ -3792,8 +3792,8 @@ html.pop #atk { font-size: 15px; border-color: #6ccf7a; color: #a8f0b0; backgrou
     var im = treeSprite(t), x0 = t.x - TRFX, y0 = t.y - TRFY;
     ctx.drawImage(im, x0, y0);
   }
-  // 12-18 葉のうしろにいるキャラ・敵：葉にかくれた所だけ、ふちの線（line）かシルエット（sil）を出す。味方は白っぽく、敵は赤
-  var HIDE_SHOW = "line", HIDE_BATTLE = false, hidA = document.createElement("canvas"), hidB = document.createElement("canvas"), hidC = document.createElement("canvas");
+  // 12-18 葉のうしろにいるキャラ・敵：葉にかくれた所だけ、シルエット（sil、12-18 ユーザーが決めた既定）かふちの線（line）を出す。味方は白っぽく、敵は赤
+  var HIDE_SHOW = "sil", HIDE_BATTLE = false, hidA = document.createElement("canvas"), hidB = document.createElement("canvas"), hidC = document.createElement("canvas");
   hidA.width = hidB.width = hidC.width = 112; hidA.height = hidB.height = hidC.height = 112;
   var hidAx = hidA.getContext("2d"), hidBx = hidB.getContext("2d"), hidCx = hidC.getContext("2d");
   function drawHidden(o, list, i) {
