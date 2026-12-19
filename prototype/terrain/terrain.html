@@ -1010,6 +1010,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     });
   }
   function release(lv) {
+    CHARS[ctrl].parry = 0;   // 12-19 攻撃するとパリィは解除
     aimAt();
     var c = pcenter(), ang = Math.atan2(P.ay, P.ax);
     if (peaceShown && PRE_TOUCH) {               // 12-10：戦闘の外の「先制」は、どの武器でも同じ動き。ダメージなし、当たれば敵がひるんで先制攻撃
@@ -1357,7 +1358,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (inBattle) allies.forEach(function (a) { if (a.out && !CHARS[a.ci].down) L.push({ x: a.x, y: a.y, al: a, ci: a.ci }); });
     return L;
   }
-  function hurt(m, dmg, psn) {
+  function hurt(m, dmg, psn, bigHit) {
+    var Cp = CHARS[m.ci];
+    if (Cp.parry > 0) {   // 12-19 パリィ：ふつうの攻撃は受け止める（0）。大技・範囲は半減
+      effects.push({ type: "parring", x: m.x + 8, y: m.y + 8, t: 0, max: 0.4, r: 26 });
+      pops.push({ x: m.x + 8, y: m.y - (big ? 30 : 22), t: 0, val: "パリィ", lv: 0 });
+      if (!bigHit) return;
+      dmg = Math.max(1, Math.round(dmg * PARRY_BIG));
+    }
     pops.push({ x: m.x + 8, y: m.y - (big ? 20 : 12), t: 0, val: dmg, lv: 0, hurt: true });
     if (m.me) P.hurt = 0.4; else m.al.hurt = 0.4;
     (m.me ? P : m.al).shk = 0.22;
@@ -1631,7 +1639,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
             var c = tcenter(t);
             effects.push({ type: "slam", x: c.x, y: c.y + 4, r: 34, t: 0, max: 0.35 });
             shake = 0.25;
-            party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < SLAM_R * SLAM_R) hurt(m, m.me || !CPU_GUARD ? 24 : Math.round(24 * CPU_BIGDMG), true); });
+            party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < SLAM_R * SLAM_R) hurt(m, m.me || !CPU_GUARD ? 24 : Math.round(24 * CPU_BIGDMG), true, true); });
           } else { t.hop = 0.22; t.hopHit = false; }
         }
         return;
@@ -1737,6 +1745,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           fxc.shadowBlur = 0; fxc.strokeStyle = "#ffffff"; fxc.lineWidth = Math.max(1, w0 * 0.45); fxc.stroke();
           fxc.restore();
         }
+      } else if (e.type === "parring") {   // 12-19 パリィ：中心から白い輪が広がる
+        fxRing(e.x, e.y, e.r * (0.3 + 0.7 * Math.min(1, p * 1.6)), 1, "#ffffff", null, false, { track: false, a: 1 - p, w: 2.4 });
       } else if (e.type === "healring") {
         var hr = HEAL_R * Math.min(1, p * 2.5);
         fxRing(e.x, e.y, hr, 1, "#9af0a8", null, false, { track: false, a: 1 - p, w: 2.4 });
@@ -1809,7 +1819,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       { g: [15, 25, 35], name: "旋風撃", lap: 0.6,  max: 3, cd: [3, 3.5, 4],   fx: "spin", mv: 0.5 },
       { g: [10, 20, 30], name: "突進斬り", lap: 0.5,  max: 3, cd: [2.5, 3, 3.5], fx: "dash", mv: 0 },
       { g: [15, 25, 35], name: "連続斬り", lap: 0.35, max: 3, cd: [10, 10, 10],   fx: "combo", mv: 0.5, ps: 0.5 },   // ps＝暗転で止まる秒（12-19）
-      { g: [60, 80, 100], name: "円舞斬", lap: 0.7,  max: 3, cd: [8, 9, 10],    fx: "orbit", mv: 0, dk: "show" }   // 見せ場（全体技）：暗転して、まわりは止まる
+      { g: [60, 80, 100], name: "円舞斬", lap: 0.7,  max: 3, cd: [8, 9, 10],    fx: "orbit", mv: 0, dk: "show" },
+      { g: [10, 15, 20], name: "パリィ", lap: 0.2, max: 3, cd: [10, 10, 10], fx: "parry", mv: 0, ps: 0.3 }   // 12-19 一定時間、物理攻撃を受け止める（大技・範囲は半減）。攻撃・技で解除   // 見せ場（全体技）：暗転して、まわりは止まる
     ],
     bow: [
       { g: [10, 20, 30], name: "三本矢", lap: 0.4,  max: 3, cd: [2, 2.5, 3],   fx: "multi", mv: 0.5 },
@@ -1858,10 +1869,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (lv === 3) return;
     ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1a1420"; ctx.fillText("✚", x + 1, y + 1); ctx.fillStyle = "#9af0a8"; ctx.fillText("✚", x, y);
   }
-  var MPC = { "とびかかり": 4, "旋風撃": 6, "突進斬り": 4, "連続斬り": 3, "円舞斬": 12, "三本矢": 4, "矢の雨": 6, "貫通矢": 5 };
+  var MPC = { "とびかかり": 4, "旋風撃": 6, "突進斬り": 4, "連続斬り": 3, "円舞斬": 12, "パリィ": 2, "三本矢": 4, "矢の雨": 6, "貫通矢": 5 };
   ["sword", "bow"].forEach(function (w) { SKILLS[w].forEach(function (d) { d.mp = MPC[d.name]; }); });
   SKILLS = {
-    swordA: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]], swordB: [SKILLS.sword[3], SKILLS.sword[4], null],
+    swordA: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]], swordB: [SKILLS.sword[3], SKILLS.sword[4], SKILLS.sword[5]],
     bowA: SKILLS.bow, bowB: [SKILLS.bow[2], null, null],
     staffA: [FIRE, HEAL, null], staffB: [null, null, null]
   };
@@ -2138,6 +2149,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var dt = 1 / 60, k;
     updateGauge(dt);
     for (var key in skCD) for (k = 0; k < 3; k++) if (skCD[key][k] > 0) skCD[key][k] -= dt;
+    CHARS.forEach(function (C) { if (C.parry > 0) C.parry = Math.max(0, C.parry - dt); });   // 12-19 パリィの残り時間
     if (!P.sk) return;
     var d = SKILLS[P.sk.set][P.sk.i], before = skLevel();
     P.sk.t += dt;
@@ -2150,6 +2162,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       note(CHARS[ctrl].name + "の " + d.name + " Lv" + lv, "skill");
       if (GAUGE) { gUse(ctrl, d, lv); if (SKCD) cdA(sk0.ck)[sk0.i] = d.cd[lv - 1]; } else cdA(sk0.ck)[sk0.i] = d.cd[lv - 1];
       if (!(TRAIN && TFREE)) CHARS[ctrl].mp = Math.max(0, CHARS[ctrl].mp - (sk0.tgt ? selfMp(d, lv) : d.mp)); refreshCards();
+      if (d.fx !== "parry") CHARS[ctrl].parry = 0;   // 12-19 ほかの技を使うとパリィは解除
       P.sk = null; P.gauge = 0;   // キャラの行動のクールダウン：技を使ったら通常攻撃も1周待つ
       if (!useDark) doSkill(sk0.set, sk0.i, lv);
     }
@@ -2165,7 +2178,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (hit) freeze = stop;
     return hit;
   }
+  var PARRY_T = [3, 4, 5], PARRY_BIG = 0.5;   // 12-19 パリィ：続く秒（Lv1/2/3）、大技・範囲で通る割合
   function doSkill(set, i, lv) {
+    if (SKILLS[set][i].fx === "parry") {
+      var cp = pcenter(); CHARS[ctrl].parry = PARRY_T[lv - 1]; P.busy = 0.2;
+      effects.push({ type: "parring", x: cp.x, y: cp.y + 4, t: 0, max: 0.35, r: 18 });   // 使ったとき：自分のまわりに白い輪
+      return;
+    }
     var et = P.sk0et && !inactive(P.sk0et) ? P.sk0et : null; P.sk0et = null;
     if (et) { aimT = et; var aa = AIM; AIM = true; aimAt(); AIM = aa; } else aimAt();   // 12-19 えらんだ敵の方を向いて出す
     var d = SKILLS[set][i], c = pcenter(), ang = Math.atan2(P.ay, P.ax), L = lv - 1, n, k;
@@ -4591,8 +4610,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
   // キャラの絵：部品（四角）を並べ、先に全部の輪郭、次に色を塗る
   var SKIN = "#f0c8a0", HAIR = "#b8452a", HAIR2 = "#7a2a18", CLOTH = "#2d5fa8", CLOTH2 = "#4a83cf", BELT = "#7a5a2a", BOOT = "#3a2a20", EYE = "#1b1b24", LINE = "#1a1420";
+  var GLOW = 0;   // 12-19 パリィ中：白い縁取り（すけ方）
   function drawParts(list) {
     var i, q;
+    if (GLOW > 0) { ctx.save(); ctx.globalAlpha = GLOW; for (i = 0; i < list.length; i++) { q = list[i]; if (!q[5]) px(q[0] - 2, q[1] - 2, q[2] + 4, q[3] + 4, "#ffffff"); } ctx.restore(); }
     for (i = 0; i < list.length; i++) { q = list[i]; if (!q[5]) px(q[0] - 1, q[1] - 1, q[2] + 2, q[3] + 2, LINE); }
     for (i = 0; i < list.length; i++) { q = list[i]; px(q[0], q[1], q[2], q[3], q[4]); }
   }
@@ -5453,7 +5474,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (pu) { P.x += Math.round(pu.ax * 2 * pk); P.y += Math.round(pu.ay * 2 * pk); }
     var wy = P.y + bob;
     drawWpn(C0, P.x, wy, face, false, P.sw);
+    if (C0.parry > 0) GLOW = 0.55 + 0.35 * Math.sin(performance.now() / 90);   // ゆっくり点滅
     if (big) drawBig(st, bob, face); else drawSmall(st, bob, face);
+    GLOW = 0;
     drawWpn(C0, P.x, wy, face, true, P.sw);
     if (pu) {   // こぶし（仮の絵。キャラの絵ができたら差しかえ）
       var fx0 = P.x + 8 + pu.ax * (6 + 6 * pk), fy0 = P.y + (big ? 2 : 4) + pu.ay * (6 + 6 * pk);
