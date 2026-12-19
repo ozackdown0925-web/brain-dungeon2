@@ -2076,8 +2076,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     } else if (fx === "dash") {
       M = { k: "dash", left: [56, 80, 104][L], once: [], max: 9, gt: 0 };
     } else if (fx === "combo") {
-      // 12-19 連続斬り（ユーザー）：Lv1・Lv2 は2回、Lv3 は3回。3回目だけ演出を変える（一度ためて大きく踏みこむ）
-      var n = [2, 2, 3][L]; M = { k: "combo", n: n, i: 0, next: 0.04, max: n === 3 ? 0.04 + 0.12 + 0.24 + 0.32 : 0.04 + n * 0.12 + 0.12 };
+      // 12-19 連続斬り（ユーザー）：Lv1・Lv2 は2回、Lv3 は3回。3回目は回転斬り（2回斬ったあと1回転して まわりを斬る）
+      var n = [2, 2, 3][L]; M = { k: "combo", n: n, i: 0, next: 0.04, max: n === 3 ? 0.04 + 0.12 + 0.12 + 0.4 : 0.04 + n * 0.12 + 0.12 };
     } else if (fx === "orbit") {
       var cx = c.x + Math.cos(ang) * 36, cy = c.y + Math.sin(ang) * 36;
       if (tg) { var t2 = tcenter(tg), odx = t2.x - c.x, ody = t2.y - c.y; if (odx * odx + ody * ody < 80 * 80) { cx = t2.x; cy = t2.y; } }   // 近い敵だけ（遠い敵へは飛ばない）
@@ -2141,29 +2141,28 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         M.max = M.t + 0.2;
       }
     } else if (M.k === "combo") {
-      // 連続斬り（12-19）：左右から交互に斬る（1回ごとに少し前へ）。Lv3 の3回目は、ひと呼吸ためて大きく踏みこみ、横に大きく斬る
+      // 連続斬り（12-19）：左右から交互に斬る（1回ごとに少し前へ）。Lv3 の3回目は回転斬り（1回転して まわり全部を斬る）
       var CMB = [[12, 12], [18, 18], [14, 14, 24]][L];   // 1回ごとのダメージ（倍率 Lv1 0.5×2／Lv2 0.75×2／Lv3 0.6・0.6・1.0 のつもり）
-      if (L === 2 && M.i === 2 && M.t < M.next) { P.leanX = -Math.round(ca * 2); P.leanY = -Math.round(sa * 2) + 1; }   // ため：少し引く
+      if (M.spin0 != null && M.t - M.spin0 < 0.3) M.face = FACES[Math.floor((M.t - M.spin0) / 0.075) % 4];   // 回転：向きを下→左→上→右と切りかえる
       if (M.i < M.n && M.t >= M.next) {
         M.i++;
         var fin = L === 2 && M.i === 3;
         c = pcenter();
         if (!fin) {
           var side = M.i % 2 ? 1 : -1, a2 = ang + side * 0.35, rr2 = L ? 28 : 24;
-          M.next += (L === 2 && M.i === 2) ? 0.24 : 0.12;
+          M.next += 0.12;
           startSwing(P, a2, 130, 0.09, 3);
           effects.push({ type: "slash", x: c.x, y: c.y, ang: a2, r: rr2, arc: 130, t: 0, max: 0.13, lv: L });
           swordHit(c, ang, rr2 + 2, 140, CMB[M.i - 1], L, STOPS[L === 2 ? 1 : L]);
           P.leanX = Math.round(ca * (side > 0 ? 2 : 1)); P.leanY = Math.round(sa * 2);
           moveBy(M, ca * 3, sa * 3); ghost(0.12);
-          if (L === 2 && M.i === 2) effects.push({ type: "flash", t: 0, max: 0.2, lv: 2 });   // ために入る合図
         } else {
-          moveBy(M, ca * 10, sa * 10); c = pcenter(); ghost(0.25); ghost(0.18);
-          startSwing(P, ang - 1.2, 220, 0.14, 2);
-          effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 40, arc: 220, t: 0, max: 0.28, lv: 2 });
-          effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 32, arc: 200, t: -0.05, max: 0.24, lv: 2 });
-          swordHit(c, ang, 42, 220, CMB[2], L, STOPS[2] + 2);
-          P.leanX = Math.round(ca * 3); P.leanY = Math.round(sa * 3);
+          M.spin0 = M.t; moveBy(M, ca * 4, sa * 4); c = pcenter(); ghost(0.2);
+          startSwing(P, ang, 360, 0.3, 1);
+          effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 36, arc: 360, t: 0, max: 0.32, lv: 2 });
+          effects.push({ type: "slash", x: c.x, y: c.y, ang: ang + Math.PI, r: 28, arc: 360, t: -0.08, max: 0.3, lv: 2 });
+          if (hitsIn(c.x, c.y, 42, CMB[2], L, ang)) freeze = STOPS[2];
+          P.leanX = 0; P.leanY = 0;
           shake = 0.2; effects.push({ type: "flash", t: 0, max: 0.25, lv: 2 });
         }
       }
