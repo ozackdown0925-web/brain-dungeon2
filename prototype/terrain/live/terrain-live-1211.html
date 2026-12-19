@@ -602,7 +602,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   window.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "j" || e.key === "J") { if (!e.repeat) atkPress(); atkHeld = true; e.preventDefault(); } });
   window.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "j" || e.key === "J") { atkHeld = false; e.preventDefault(); } });
   var atkBtn = document.getElementById("atk"), atkId = null;
-  atkBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); if (allyCh) return; if (popOn()) { if (path.length === 3) return; popSwitch(); return; } if (selfOn()) return; atkId = e.pointerId; try { atkBtn.setPointerCapture(e.pointerId); } catch (err) {} atkPress(); atkHeld = true; atkBtn.className = "down"; });
+  atkBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); if (allyCh) return; if (popOn()) { if (path.length === 3) { closeMenu(); return; } popSwitch(); return; } if (selfOn()) { closeMenu(); return; }   /* 12-19 止まっているあいだ、攻撃ボタン＝キャンセル */ atkId = e.pointerId; try { atkBtn.setPointerCapture(e.pointerId); } catch (err) {} atkPress(); atkHeld = true; atkBtn.className = "down"; });
   // 自動ため：押した瞬間に1回だけ。輪が1周する少し前（0.2秒）に押したら、1周したところで出る（予約）
   function atkPress() {
     if (limPopOn()) { closeMenu(); return; }   // 12-12 大技を待っているあいだの攻撃ボタン＝やめる
@@ -2079,9 +2079,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       el.querySelector(".nm").textContent = ""; el.querySelector(".st").textContent = "";
       el.disabled = true; el.className = "sk wait";
     }
-    atkBtn.innerHTML = "<span style='font-size:12px;line-height:1.1'>" + name + (lv ? " Lv" + lv : "") + "</span><br><span style='font-size:9px;line-height:1.1;color:#cfe'>" + (kind === "enemy" ? "敵をタップ" : "ステータスを<br>タップ") + "</span>";
+    atkBtn.innerHTML = "<span style='font-size:10px;line-height:1.1'>" + name + (lv ? " Lv" + lv : "") + "<br><span style='color:#cfe'>" + (kind === "enemy" ? "敵をタップ" : "ステータスをタップ") + "</span></span><br><span style='font-size:15px;line-height:1.1'>キャンセル</span>";
     atkBtn.style.background = ""; atkShown = "x";
-    document.getElementById("swap").innerHTML = "もどる";
+    document.getElementById("swap").innerHTML = popOn() ? "もどる" : (path.lv ? "Lv に<br>もどる" : "");
     skShown = ["", "", ""];
     document.documentElement.className = "pop";
     refreshCards();
@@ -2106,7 +2106,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (popOn() && path.tgLv) issueOrder(path[1], path[2], path.tgLv, hc, e);
   }
   function tgLabel(d) {
-    atkBtn.innerHTML = "<span style='font-size:13px;line-height:1.1'>" + d.name + "</span>"; atkBtn.style.background = ""; atkShown = "x";
+    atkBtn.innerHTML = "<span style='font-size:10px;line-height:1.1'>" + d.name + "</span><br><span style='font-size:15px;line-height:1.1'>キャンセル</span>"; atkBtn.style.background = ""; atkShown = "x";
   }
   // 自分の技：技ボタン → 時間が止まり、技ボタンが Lv1/Lv2/Lv3 に → えらぶと時間が動いてたまる → たまったら攻撃ボタンで出す
   function openSelfPop(i) {
@@ -2121,7 +2121,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       el.disabled = dis; el.className = "sk" + (dis ? " wait" : "");
     }
     tgLabel(d);
-    document.getElementById("swap").innerHTML = "もどる";
+    document.getElementById("swap").innerHTML = "";   // 12-19 キャンセルは攻撃ボタンだけ
     skShown = ["", "", ""];
     document.documentElement.className = "pop";
     refreshCards();
@@ -5131,6 +5131,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (popOn() && i === path[1] && limReady(i)) { closeMenu(); fireLimit(i); return; }   // 12-12 仲間：光ったステータスをもう1回タップ＝大技
       if (TGSEL && tgKind() === "ally") { if (!CHARS[i].down) tgFire(i, null); return; }   // 12-19 相手をタップ＝すぐ出す
       if (isHealPick()) { if (!CHARS[i].down) { healTgt = i; refreshCards(); } return; }   // 回復の相手を変える
+      if (menuOpen && path[0] === "pop" && path.length === 3) return;   // 12-19 Lv・相手をえらんでいるあいだは、ほかのステータスでは とじない
       if (menuOpen && path[0] === "pop") { if (i !== path[1] && i !== ctrl && !CHARS[i].down) openSkPop(i); else closeMenu(); return; }
       if (menuOpen) { if (path[0] === "tac" && i !== ctrl && !CHARS[i].down) { path = ["tac", i]; renderMenu(); } else cardPick(i); } else if (i !== ctrl && !CHARS[i].down) openSkPop(i); else if (i === ctrl) limTapSelf(); else switchTo(i); });   // 12-12 自分のステータス：ふだんは反応しない。リミット満タンで光っている時だけ、タップで技ボタンが大技に   // 戦闘中に仲間をタップ＝止まって技のリスト   // 戦闘中に仲間をタップ＝止まって技をえらぶ
     el.addEventListener("pointercancel", function () { if (lp) { clearTimeout(lp); lp = null; } });
@@ -5191,7 +5192,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var sk = L[path[2]];
       if (sk.k === "heal" && (healTgt < 0 || CHARS[healTgt].down || !path.hk)) { healTgt = lowestHp(); path.hk = true; }
       for (j = 0; j < 3; j++) setBtn(skEls[j], "Lv" + (j + 1), "MP" + lvMp(sk, j + 1) + (GAUGE ? "\nゲージ" + gCost(sk, j + 1) : ""), C.mp < lvMp(sk, j + 1));
-      atkBtn.innerHTML = "<span style='font-size:13px;line-height:1.1'>" + sk.name + "</span>";
+      atkBtn.innerHTML = "<span style='font-size:10px;line-height:1.1'>" + sk.name + "</span><br><span style='font-size:15px;line-height:1.1'>キャンセル</span>";
       document.getElementById("swap").innerHTML = "もどる";
     } else {
       // 1. 技をえらぶ（技ボタン＝仲間の技、攻撃＝切りかえ、A/B＝仲間の技セット）
@@ -5865,14 +5866,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   });
   bindAll("button[data-spd]", function () { spd = Number(this.getAttribute("data-spd")); refreshButtons(); this.blur(); });
   bindAll("button[data-lay]", function () { layout = this.getAttribute("data-lay"); refreshButtons(); fit(); this.blur(); });
-  document.getElementById("swap").addEventListener("click", function () { if (allyCh) return; if (selfOn() || limPopOn()) { closeMenu(); this.blur(); return; } if (popOn() && path.length === 3) { path = ["pop", path[1]]; openSkPop(path[1]); this.blur(); return; } if (popOn()) { var C = CHARS[path[1]]; C.oset = C.oset === "B" ? "A" : "B"; openSkPop(path[1]); } else swapSet(); this.blur(); });
+  document.getElementById("swap").addEventListener("click", function () { if (allyCh) return; if (selfOn()) { if (path.tg && path.lv) openSelfPop(path[1]); this.blur(); return; } if (limPopOn()) { closeMenu(); this.blur(); return; } if (popOn() && path.length === 3) { path = ["pop", path[1]]; openSkPop(path[1]); this.blur(); return; } if (popOn()) { var C = CHARS[path[1]]; C.oset = C.oset === "B" ? "A" : "B"; openSkPop(path[1]); } else swapSet(); this.blur(); });
   // 仲間の技をえらんでいるとき、ボタンとステータス以外をタップしたら とじる
   document.addEventListener("pointerdown", function (e) {
     if (!popOn() && !selfOn()) return;
     var el = e.target;
     if (el.closest && el.closest(".sk, #atk, #swap, .card, #menu")) return;
     if (enemyPickOn() && el.closest && el.closest("#screen, #fxl")) { var pe = pickEnemyAt(e.clientX, e.clientY); e.preventDefault(); if (pe) tgFire(-1, pe); return; }   // 12-19 敵をタップ＝すぐ出す（敵のいない所は何もしない）
-    closeMenu();
+    // 12-19 まちがえてさわっても とじない（キャンセルは攻撃ボタンだけ）
   }, true);
   document.getElementById("hudBtn").addEventListener("click", function () { showHud = !showHud; refreshButtons(); this.blur(); });
   bindAll("button[data-g]", function () { GAUGE = this.getAttribute("data-g") === "1"; skShown = ["", "", ""]; refreshButtons(); this.blur(); });
