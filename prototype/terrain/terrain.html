@@ -4986,7 +4986,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1a1420"; ctx.fillText("たおれた", a.x + 9, a.y - (big ? 17 : 9)); ctx.fillStyle = "#ff9a9a"; ctx.fillText("たおれた", a.x + 8, a.y - (big ? 18 : 10));
       return;
     }
-    var wbA = a.hurt > 0 && Math.floor(a.hurt * 20) % 2;   // 12-19 消えるかわりに体を白く
+    if (a.hurt > 0 && Math.floor(a.hurt * 20) % 2) return;
+    var wbA = CHARS[a.ci].inv > 0 && Math.floor(CHARS[a.ci].inv * 20) % 2;
     var st = a.moving ? a.step : 0;
     WHITEB = !!wbA; drawOne(CHARS[a.ci], a.x, a.y, a.face, st, a.moving && st ? 1 : 0, a.sw); WHITEB = false;
     drawAllyCharge(a);
@@ -5458,7 +5459,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     drawPlayerBody();
   }
   function drawPlayerBody() {
-    var wb = (P.hurt > 0 && Math.floor(P.hurt * 20) % 2) || (CHARS[ctrl].inv > 0 && Math.floor(CHARS[ctrl].inv * 16) % 2);   // 12-19 ユーザー：ダメージ・無敵の点滅は消えるかわりに体を白く
+    if (P.hurt > 0 && Math.floor(P.hurt * 20) % 2) return;
+    var wb = CHARS[ctrl].inv > 0 && Math.floor(CHARS[ctrl].inv * 20) % 2;   // 12-19 ユーザー：パリィで受け止めたときは、ダメージの点滅のかわりに体を白く点滅
     var moving = mode === "a" ? P.moving : (P.acc > 0 || inputDir().x !== 0 || inputDir().y !== 0);
     var st = moving ? P.step : 0, bob = moving && st ? 1 : 0;
     var C0 = CHARS[ctrl], face = P.mot && P.mot.face ? P.mot.face : P.face, ox = P.x, oy = P.y, k;
