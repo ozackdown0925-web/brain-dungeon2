@@ -965,7 +965,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var s = SWORD[lv];
       if (melee0) s = { r: s.r - 2, arc: s.arc, dmg: Math.round(s.dmg * 0.7), busy: s.busy, stop: s.stop };
       P.busy = s.busy; startSwing(P, ang, s.arc, Math.max(0.2, lv === 2 ? 0.28 : 0.16), s.arc >= 360 ? 1.6 : 2.5);
-      effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: s.r, arc: s.arc, t: 0, max: lv === 2 ? 0.28 : 0.16, lv: lv });
+      effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: s.r, arc: s.arc, t: 0, max: WIDE_SLASH ? (lv === 2 ? 0.32 : 0.22) : (lv === 2 ? 0.28 : 0.16), lv: lv });   // 太い斬撃のときは少し長く見せる
       var hit = false;
       TARGETS.forEach(function (t) {
         var tc = tcenter(t), dx = tc.x - c.x, dy = tc.y - c.y, dist = Math.sqrt(dx * dx + dy * dy);
@@ -1614,7 +1614,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         // なめらかな弧（白い芯＋段階の色の光）。振り始めの方から消えていく
         var span = e.arc * Math.PI / 180, sweep = e.arc >= 360 ? Math.min(1, p * 1.6) : Math.min(1, p * 2.5);
         var a0 = e.ang - span / 2, col = LVCOL[Math.min(2, e.lv)], tl = Math.max(0, sweep - (0.6 - p * 0.5));
-        if (e.wide && sweep > tl) {
+        if ((e.wide || WIDE_SLASH) && sweep > tl) {
           // 12-19 太い白の斬撃（ユーザー「白でもっと太く。今は剣先だけ見えてる」）：振った所を三日月の帯でぬる。先が太く、あとの方は細くなって消える
           if (e.arc < 360) { sweep = Math.min(1, p * 2.4); tl = Math.max(0, (p - 0.4) * 1.67); }   // 帯の全体がしばらく見えてから、根もとから消える
           var sA = e.rev ? e.ang + span / 2 - tl * span : a0 + tl * span, sB = e.rev ? e.ang + span / 2 - sweep * span : a0 + sweep * span;
@@ -2076,6 +2076,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     });
     return n;
   }
+  var WIDE_SLASH = true;   // 12-19 ユーザー：ふつうの攻撃・ほかの剣の技も、連続斬りと同じ白く太い三日月の斬撃にそろえる（false で前の細い線）
   var STOPS = [2, 3, 6];   // 当たった瞬間に止まるコマ数（Lv1 0.03秒・Lv2 0.05秒・Lv3 0.1秒）
   function startMotion(fx, L, ang) {
     var M = null, c = pcenter(), tg = AIM && aimT && !inactive(aimT) ? aimT : null;
