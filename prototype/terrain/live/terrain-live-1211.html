@@ -180,6 +180,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   <div id="sheet">
     <h2>設定（試作用） <button id="close">とじる</button></h2>
     <div class="grid">
+      <div class="grp sec"><div class="sect">訓練場（12-19：技の動きをたしかめる部屋）</div></div>
+      <div class="grp">
+        <div class="lbl">像を3体（下・左・上）に置いた部屋。像は攻撃してこず、こわれない。像の上に「当たった回数・合計ダメージ」（1.5秒当たらないと次から数えなおす）</div>
+        <button data-trn="1">訓練場に入る</button><button data-trn="0">出る（ダンジョンにもどる）</button>
+        <br><button data-tfree="1">ゲージ・MP を減らさない</button><button data-tfree="0">ふつうに減る</button>
+      </div>
       <div class="grp sec"><div class="sect">地形（ここを見てください）</div></div>
       <div class="grp">
         <div class="lbl">地形の種類（左ほど新しい。12-19 整理）</div>
@@ -252,9 +258,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       </div>
       <div class="grp">
         <div class="lbl">斬撃の見た目（12-19）</div>
-        <button data-sd="1">ドット風（くっきり・3段の色）</button>
-        <button data-sd="0">なめらか（光のぼかし）</button>
-        <button data-sd="2">前の細い線</button>
+        <button data-slv="1">ドット風（くっきり・3段の色）</button>
+        <button data-slv="0">なめらか（光のぼかし）</button>
+        <button data-slv="2">前の細い線</button>
       </div>
       <div class="grp">
         <div class="lbl">倒れ方のためし（このあと たおす敵みんな。「攻撃のとおり」は 剣＝斬・矢＝刺・魔法＝モザイク）</div>
@@ -761,6 +767,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
 
   // 練習用のかかし
   // ---- 敵の部隊：ふだんはリーダー1体だけが歩く。テリトリーに入ると手下が出てくる ----
+  var TRAIN = false, TFREE = true, trainBack = 46;   // 12-19 訓練場
   var SQ = [], TARGETS = [], TER = 96, TER_ONE = 84;   // 単独の敵のテリトリーは小さめ（3マスちょっと）            // テリトリーの半径（4.5マス）
   var runOut = true, inBattle = false, retractT = 0, enc = null, banner = null, showTer = true, roomEx = 0, roomG = 0, roomRespawn = 0;
   function mkSquads(defs) {
@@ -838,6 +845,39 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     resetPlayer();
     placeAllies();
     inBattle = false; retractT = 0; enc = null; banner = null;
+    if (TRAIN) setupTrain();
+  }
+  // 12-19 訓練場：まわりが壁だけの広い部屋に、像を3体。像は動かず・攻撃せず・こわれない。入るとすぐ戦闘の形（ゲージが 100 までたまる）
+  function setupTrain() {
+    var r, row;
+    MAP = [];
+    for (r = 0; r < ROWS; r++) { row = ""; for (var c = 0; c < COLS; c++) row += (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1) ? "#" : "."; MAP.push(row); }
+    roomCv = null; TREES = [];
+    var sc = Math.floor(COLS / 2) - 1, sr = Math.floor(ROWS / 2);
+    startC = sc; startR = sr;
+    mkSquads([[sc, sr + 2, 1], [sc - 3, sr, 1], [sc, sr - 3, 1]]);   // 下＝2マス先（技が当たる近さ）・左と上は3マス
+    TARGETS.forEach(function (t) { t.dummy = true; t.hp = t.max = 9999; t.lv = 1; t.named = ""; t.dn = 0; t.dsum = 0; t.dlast = 0; });
+    resetPlayer(); placeAllies();
+    SQ.forEach(function (q) { q.engaged = true; });
+    spawnBattle({ list: [] });
+    CHARS.forEach(function (C) { C.ag = 100; C.hp = C.hpMax; C.mp = C.mpMax; C.down = false; });
+    refreshCards(); drawMini();
+  }
+  function drawDummy(t) {
+    // 像：石の台の上の人形（灰色）。当たると白く光って少しゆれる
+    var f = t.flash > 0, sx = t.flash > 0 ? Math.round(Math.sin(performance.now() / 25)) : 0, x = t.x + sx, y = t.y;
+    var c1 = f ? "#ffffff" : "#b8b4ac", c2 = f ? "#e8e8e8" : "#8a857c", c3 = f ? "#cfcfcf" : "#5e5a54";
+    px(x + 1, y + 12, 14, 4, "#3a3632"); px(x + 2, y + 11, 12, 2, c3);   // 台
+    px(x + 5, y + 4, 6, 8, c2); px(x + 5, y + 4, 2, 8, c1);              // 胴
+    px(x + 2, y + 5, 3, 2, c2); px(x + 11, y + 5, 3, 2, c2);             // うで
+    px(x + 5, y - 2, 6, 6, c1); px(x + 9, y - 2, 2, 6, c2);              // 頭
+    px(x + 6, y + 0, 1, 1, "#3a3632"); px(x + 9, y + 0, 1, 1, "#3a3632");
+    if (!(t.dn > 0)) return;
+    var txt = t.dn + "回 計" + t.dsum, cx = t.x + 8, y0 = t.y + 26;   // 台の下に出す（キャラと重ならないように）
+    ctx.font = "bold 9px monospace"; ctx.textAlign = "center";
+    var w = Math.ceil(ctx.measureText(txt).width) + 6;
+    px(Math.round(cx - w / 2), y0 - 9, w, 12, "rgba(20,16,24,0.85)");
+    ctx.fillStyle = t.dlast > 0 ? "#ffd84a" : "#f0f0f0"; ctx.fillText(txt, cx, y0);
   }
   function targetAt(c, r) { return false; }   // 敵はマスをふさがない
   function tcenter(t) { return { x: t.x + 8, y: t.y + 8 }; }
@@ -855,6 +895,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var S0 = SQ[t.sq], sneak = !S0.engaged && !S0.cleared;
     if (sneak) dmg = sneakDmg(t, dmg);
     t.hp -= dmg; t.flash = 0.15; t.shk = t.big ? 0.15 : 0.2;
+    if (t.dummy) {   // 12-19 訓練場の像：回数と合計を数える。こわれない
+      if (t.dlast <= 0) { t.dn = 0; t.dsum = 0; }
+      t.dn++; t.dsum += dmg; t.dlast = 1.5; if (t.hp <= 0) t.hp = t.max;
+      var dc = tcenter(t); pops.push({ x: dc.x, y: dc.y - 14, t: 0, val: dmg, lv: lv });
+      if (!LIM_NOW) limAdd(HITBY >= 0 ? HITBY : ctrl, LIM_HIT);
+      return true;
+    }
     if (!LIM_NOW) limAdd(HITBY >= 0 ? HITBY : ctrl, LIM_HIT);   // 12-12 リミット：当てたとき（少なめ）
     var c = tcenter(t), pc0 = pcenter(), kx = c.x - pc0.x, ky = c.y - pc0.y, kl = Math.sqrt(kx * kx + ky * ky) || 1;
     if (!t.big && t.wind <= 0) { t.stun = 0.22; t.hop = 0; t.kbx = kx / kl; t.kby = ky / kl; }   // 小さい敵は少しのけぞる（大技の構えは止まらない）
@@ -1211,6 +1258,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     });
   }
   function drawEnemy(t) {
+    if (t.dummy) { drawDummy(t); return; }
     if (t.hid || t.gone) return;
     var S0 = SQ[t.sq];
     if (t.leader && !S0.engaged && t.down <= 0) {
@@ -1547,6 +1595,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (P.hurt > 0) P.hurt -= dt;
     allies.forEach(function (a) { if (a.hurt > 0) a.hurt -= dt; });
     TARGETS.forEach(function (t) {
+      if (t.dummy) { t.moving = false; t.stun = 0; t.wind = 0; if (t.dlast > 0) t.dlast -= dt; return; }   // 訓練場の像は動かない
       if (inactive(t)) return;
       t.moving = false;
       if (t.cd > 0) t.cd -= dt;
@@ -1808,7 +1857,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function gCost(sk, lv) { return sk.g ? sk.g[Math.min(lv, sk.g.length) - 1] : 20 * lv; }
   function gReady(ci) { return CHARS[ci].ag >= 100; }
   function skReady(i) { return GAUGE ? gReady(ctrl) : cdA(ctrl + curSet)[i] <= 0; }
-  function gUse(ci, sk, lv) { var C = CHARS[ci]; C.ag = Math.max(0, C.ag - gCost(sk, lv)); C.agWas = false; }
+  function gUse(ci, sk, lv) { if (TRAIN && TFREE) return; var C = CHARS[ci]; C.ag = Math.max(0, C.ag - gCost(sk, lv)); C.agWas = false; }
   var agShown = ["", "", ""];
   function updateGauge(dt) {
     CHARS.forEach(function (C, k) {
@@ -2009,7 +2058,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (useDark && d.dk === "show") WIDE_T = DARK_T + 2.2;   // 12-11 全体技：暗転から技が終わるまで部屋全体を映す
       note(CHARS[ctrl].name + "の " + d.name + " Lv" + lv, "skill");
       if (GAUGE) gUse(ctrl, d, lv); else cdA(sk0.ck)[sk0.i] = d.cd[lv - 1];
-      CHARS[ctrl].mp = Math.max(0, CHARS[ctrl].mp - (sk0.tgt ? selfMp(d, lv) : d.mp)); refreshCards();
+      if (!(TRAIN && TFREE)) CHARS[ctrl].mp = Math.max(0, CHARS[ctrl].mp - (sk0.tgt ? selfMp(d, lv) : d.mp)); refreshCards();
       P.sk = null; P.gauge = 0;   // キャラの行動のクールダウン：技を使ったら通常攻撃も1周待つ
       if (!useDark) doSkill(sk0.set, sk0.i, lv);
     }
@@ -4599,14 +4648,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1a1420"; ctx.fillText(lab, c.x + 1, a.y - (big ? 17 : 9)); ctx.fillStyle = "#a8f0b0"; ctx.fillText(lab, c.x, a.y - (big ? 18 : 10));
   }
 
-  function allySkill(a) { HITBY = a.ci; var n0 = arrows.length; allySkill0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
+  function allySkill(a) { if (TRAIN) return; HITBY = a.ci; var n0 = arrows.length; allySkill0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
   function allySkill0(a) {
     var c = { x: a.x + 8, y: a.y + 4 }, r = roleOf(a.ci), ang = Math.atan2(a.aimy, a.aimx), k;
     if (r === "sword") { startSwing(a, ang, 360, 0.3, 1.6); effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 34, arc: 360, t: 0, max: 0.3, lv: 1 }); swordHit(c, ang, 34, 360, 18, 1, 4); }
     else if (r === "archer") { for (k = -1; k <= 1; k++) { var a2 = ang + k * 0.2; arrows.push({ x: c.x, y: c.y, vx: Math.cos(a2) * 240, vy: Math.sin(a2) * 240, dist: 0, max: 170, dmg: 10, lv: 1, pierce: false, hit: [] }); } }
     else arrows.push({ x: c.x, y: c.y, vx: a.aimx * 170, vy: a.aimy * 170, dist: 0, max: 200, dmg: 26, lv: 2, pierce: false, hit: [], fire: true });
   }
-  function allyAttack(a) { HITBY = a.ci; var n0 = arrows.length; allyAttack0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
+  function allyAttack(a) { if (TRAIN) return; HITBY = a.ci; var n0 = arrows.length; allyAttack0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
   function allyAttack0(a) {
     var c = { x: a.x + 8, y: a.y + 4 }, r = roleOf(a.ci);
     if (r === "sword") {
@@ -5228,7 +5277,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       allies.forEach(function (x) { if (x.ci === oc) al = x; });
       closeMenu();
       if (!al) return;
-      CHARS[oc].mp -= sk.mp; refreshCards();
+      if (!(TRAIN && TFREE)) CHARS[oc].mp -= sk.mp; refreshCards();
       note(CHARS[oc].name + "の " + sk.name, "ally");
       dark = { t: 0, max: DARK_T, ally: al, order: sk };
       return;
@@ -5629,8 +5678,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < dms.length; i++) dms[i].className = dms[i].getAttribute("data-dm") === DARK_MODE ? "on" : "";
     var dks = document.querySelectorAll("button[data-dk]");
     for (i = 0; i < dks.length; i++) dks[i].className = +dks[i].getAttribute("data-dk") === DARK_T ? "on" : "";
-    bs = document.querySelectorAll("button[data-sd]");
-    for (i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-sd") === (!WIDE_SLASH ? 2 : SLASH_DOT ? 1 : 0) ? "on" : "";
+    bs = document.querySelectorAll("button[data-trn]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-trn") === "1") === TRAIN ? "on" : "";
+    bs = document.querySelectorAll("button[data-tfree]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-tfree") === "1") === TFREE ? "on" : "";
+    bs = document.querySelectorAll("button[data-slv]");
+    for (i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-slv") === (!WIDE_SLASH ? 2 : SLASH_DOT ? 1 : 0) ? "on" : "";
     bs = document.querySelectorAll("button[data-mot]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-mot") === "1") === MOTION ? "on" : "";
     bs = document.querySelectorAll("button[data-ask]");
@@ -5717,7 +5770,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-elv]", function () { ELV = this.getAttribute("data-elv") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-dm]", function () { DARK_MODE = this.getAttribute("data-dm"); refreshButtons(); this.blur(); });
   bindAll("button[data-dk]", function () { DARK_T = +this.getAttribute("data-dk"); refreshButtons(); this.blur(); });
-  bindAll("button[data-sd]", function () { var v = +this.getAttribute("data-sd"); WIDE_SLASH = v !== 2; SLASH_DOT = v === 1; refreshButtons(); this.blur(); });
+  bindAll("button[data-trn]", function () {
+    var on = this.getAttribute("data-trn") === "1";
+    if (on && !TRAIN) { trainBack = roomCols; TRAIN = true; buildRoom(30); }
+    else if (!on && TRAIN) { TRAIN = false; buildRoom(trainBack); }
+    refreshButtons(); fit(); this.blur();
+  });
+  bindAll("button[data-tfree]", function () { TFREE = this.getAttribute("data-tfree") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-slv]", function () { var v = +this.getAttribute("data-slv"); WIDE_SLASH = v !== 2; SLASH_DOT = v === 1; refreshButtons(); this.blur(); });
   bindAll("button[data-mot]", function () { MOTION = this.getAttribute("data-mot") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-ask]", function () { allySkills = this.getAttribute("data-ask") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-run]", function () { runOut = this.getAttribute("data-run") === "1"; refreshButtons(); this.blur(); });
