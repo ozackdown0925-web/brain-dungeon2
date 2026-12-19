@@ -1065,9 +1065,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function hexRGB(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
   function dotSlash(e, sA, sB, TW, col, p) {
     var len = Math.abs(sB - sA); if (len < 0.01) return;
-    var a = Math.min(1, 1.5 - p * 1.3); a = a > 0.66 ? 1 : a > 0.33 ? 0.66 : a > 0 ? 0.33 : 0; if (!a) return;
+    var a = p < 0.55 ? 1 : p < 0.85 ? 0.7 : 0.35;
     var cx = Math.round(e.x), cy = Math.round(e.y), R = Math.ceil(e.r), S = R * 2 + 1, x, y, d, an, rel, q, wq, dep, k, c3, TWO = Math.PI * 2;
-    var pale = col === "#ffd84a" ? "#fff4b8" : col === "#ff8a3a" ? "#ffd2a8" : "#ffc0cc", CE = hexRGB(col), CP = hexRGB(pale), CW = [255, 255, 255];
+    var pale = "#d8dce8", CE = hexRGB(col), CP = hexRGB(pale), CW = [255, 255, 255];
     DSC.width = S; DSC.height = S;
     var img = DSX.createImageData(S, S), px = img.data;
     for (y = -R; y <= R; y++) for (x = -R; x <= R; x++) {
@@ -1075,7 +1075,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       an = Math.atan2(y + 0.5, x + 0.5);
       rel = e.rev ? sA - an : an - sA; rel = ((rel % TWO) + TWO) % TWO; if (rel > len) continue;
       q = rel / len; wq = TW * Math.pow(q, 0.7); dep = e.r - d; if (dep > wq) continue;
-      c3 = dep < 1.2 ? CE : dep > wq - 1.5 ? CP : CW;
+      c3 = dep > wq - 1.5 && wq > 3 ? CP : CW;   // 12-19 ユーザー「縁に色がついているのは変」：白だけ。内がわの縁だけ少し灰色
       k = ((y + R) * S + (x + R)) * 4; px[k] = c3[0]; px[k + 1] = c3[1]; px[k + 2] = c3[2]; px[k + 3] = 255;
     }
     DSX.putImageData(img, 0, 0);
@@ -1645,10 +1645,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         var a0 = e.ang - span / 2, col = LVCOL[Math.min(2, e.lv)], tl = Math.max(0, sweep - (0.6 - p * 0.5));
         if ((e.wide || WIDE_SLASH) && sweep > tl) {
           // 12-19 太い白の斬撃（ユーザー「白でもっと太く。今は剣先だけ見えてる」）：振った所を三日月の帯でぬる。先が太く、あとの方は細くなって消える
-          if (e.arc < 360) { sweep = Math.min(1, p * 2.4); tl = Math.max(0, (p - 0.4) * 1.67); }   // 帯の全体がしばらく見えてから、根もとから消える
+          if (e.arc < 360) { sweep = Math.min(1, p * 2.4); tl = Math.max(0, (p - 0.4) * 1.67); }
+          var TWk = 1;
+          if (SLASH_DOT) {   // 12-19 ユーザー「なめらかすぎてスピード感がない」：ドット絵の3コマのように切りかえる（のびる途中→全体→細く残る）
+            if (p < 0.2) { sweep = 0.6; tl = 0; TWk = 0.7; } else if (p < 0.55) { sweep = 1; tl = 0; } else { sweep = 1; tl = 0.45; TWk = 0.45; }
+          }   // 帯の全体がしばらく見えてから、根もとから消える
           var sA = e.rev ? e.ang + span / 2 - tl * span : a0 + tl * span, sB = e.rev ? e.ang + span / 2 - sweep * span : a0 + sweep * span;
           var TW = e.r * 0.55 + Math.min(2, e.lv) * 1.5, NS = 18, q, aq, wq, inner = [];
-          if (SLASH_DOT) { dotSlash(e, sA, sB, TW, col, p); continue; }
+          if (SLASH_DOT) { dotSlash(e, sA, sB, TW * TWk, col, p); continue; }
           fxc.save(); fxc.globalAlpha = Math.min(1, 1.5 - p * 1.3);
           fxc.beginPath();
           for (q = 0; q <= NS; q++) { aq = sA + (sB - sA) * q / NS; fxc.lineTo(e.x + Math.cos(aq) * e.r, e.y + Math.sin(aq) * e.r); }
@@ -2206,7 +2210,6 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           M.spin0 = M.t; moveBy(M, ca * 4, sa * 4); c = pcenter(); ghost(0.2);
           startSwing(P, ang, 360, 0.3, 1);
           effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 36, arc: 360, t: 0, max: 0.32, lv: 2, wide: true });
-          effects.push({ type: "slash", x: c.x, y: c.y, ang: ang + Math.PI, r: 28, arc: 360, t: -0.08, max: 0.3, lv: 2, wide: true });
           if (hitsIn(c.x, c.y, 42, CMB[2], L, ang)) freeze = STOPS[2];
           P.leanX = 0; P.leanY = 0;
           shake = 0.2; effects.push({ type: "flash", t: 0, max: 0.25, lv: 2 });
