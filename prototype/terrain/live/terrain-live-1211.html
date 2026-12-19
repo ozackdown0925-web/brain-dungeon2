@@ -338,6 +338,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       </div>
       <div class="grp">
         <div class="lbl">暗転する技（12-04：表のとおり＝技ごとの「なし・見せ場」と、敵の大技の「合図」）</div>
+        <button data-dm="each">技ごと（12-19：どの技も暗転＋技名。止まる時間は技ごと、見せ場は終わるまで）</button>
         <button data-dm="table">表のとおり</button>
         <button data-dm="sel">前の形（Lvをえらんだ技はいつも）</button>
         <button data-dm="all">技ぜんぶ</button>
@@ -1795,7 +1796,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       { g: [10, 20, 30], name: "とびかかり", lap: 0.4,  max: 3, cd: [2, 2.5, 3],   fx: "jump", mv: 0.5 },
       { g: [15, 25, 35], name: "旋風撃", lap: 0.6,  max: 3, cd: [3, 3.5, 4],   fx: "spin", mv: 0.5 },
       { g: [10, 20, 30], name: "突進斬り", lap: 0.5,  max: 3, cd: [2.5, 3, 3.5], fx: "dash", mv: 0 },
-      { g: [15, 25, 35], name: "連続斬り", lap: 0.35, max: 3, cd: [2, 2.5, 3],   fx: "combo", mv: 0.5 },
+      { g: [15, 25, 35], name: "連続斬り", lap: 0.35, max: 3, cd: [2, 2.5, 3],   fx: "combo", mv: 0.5, ps: 0.5 },   // ps＝暗転で止まる秒（12-19）
       { g: [60, 80, 100], name: "円舞斬", lap: 0.7,  max: 3, cd: [8, 9, 10],    fx: "orbit", mv: 0, dk: "show" }   // 見せ場（全体技）：暗転して、まわりは止まる
     ],
     bow: [
@@ -1858,7 +1859,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var CPU_GUARD = true, CPU_DODGE = 0.7, CPU_BIGDMG = 0.7;   // 12-10：仲間も大技をよける（7割）・当たったら7割のダメージ・敵は操作キャラを少し多めにねらう
   var EDARK_HIT = true;   // 敵の大技：true＝発生の瞬間に暗転＋技名（12-10）／false＝構えの始めに暗転（前の形）
   var LVSEL = "pick", LVFLAT = true;   // 12-19 技の Lv：pick＝えらぶ / auto＝えらばない（★の数の Lv）。LVFLAT＝えらばないとき、ためは Lv で長くならない
-  var autoFire = false, dark = null, DARK_T = 1, DARK_MODE = "table", MOTION = true;
+  var autoFire = false, dark = null, DARK_T = 1, DARK_MODE = "each", PS_DEF = 0.5, MOTION = true;
   // 12-04 行動ゲージ：100で技が使える。技を出した瞬間に重さ（g）だけへり、時間でもどる。構えているあいだは止まる
   var GAUGE = true, GR = 12.5;
   function gCost(sk, lv) { return sk.g ? sk.g[Math.min(lv, sk.g.length) - 1] : 20 * lv; }
@@ -2069,8 +2070,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var lv = skLevel();
     if (lv > before && (!P.sk.tgt || lv >= P.sk.tgt)) effects.push({ type: "flash", t: 0, max: 0.25, lv: P.sk.tgt ? P.sk.tgt - 1 : Math.min(2, lv - 1) });
     if ((!P.sk.held && lv >= (P.sk.tgt || 1)) || (autoFire && lv >= skMax())) {
-      var sk0 = P.sk; P.sk0hc = sk0.hc; var useDark = DARK_MODE === "table" ? d.dk === "show" : (DARK_MODE === "all" || lv >= 3 || !!sk0.tgt);   // 12-04 表のとおり：技ごとの印（見せ場だけ暗転）   // Lv をえらんだ技は、仲間に命じた技と同じく いつも暗転   // 「大技だけ」のときは Lv3 だけ暗転
-      if (useDark) dark = { t: 0, max: DARK_T, name: d.name, lv: lv, i: sk0.i, set: sk0.set, show: DARK_MODE === "table" && d.dk === "show" };
+      var sk0 = P.sk; P.sk0hc = sk0.hc; var useDark = DARK_MODE === "each" ? true : DARK_MODE === "table" ? d.dk === "show" : (DARK_MODE === "all" || lv >= 3 || !!sk0.tgt);   // 12-04 表のとおり：技ごとの印（見せ場だけ暗転）   // Lv をえらんだ技は、仲間に命じた技と同じく いつも暗転   // 「大技だけ」のときは Lv3 だけ暗転
+      if (useDark) dark = { t: 0, max: DARK_MODE === "each" && d.dk !== "show" ? (d.ps || PS_DEF) : DARK_T, name: d.name, lv: lv, i: sk0.i, set: sk0.set, show: (DARK_MODE === "table" || DARK_MODE === "each") && d.dk === "show" };   // 12-19 技ごと：ps＝止まる秒（なければ PS_DEF）。見せ場（dk:"show"）は技が終わるまで
       if (useDark && d.dk === "show") WIDE_T = DARK_T + 2.2;   // 12-11 全体技：暗転から技が終わるまで部屋全体を映す
       note(CHARS[ctrl].name + "の " + d.name + " Lv" + lv, "skill");
       if (GAUGE) gUse(ctrl, d, lv); else cdA(sk0.ck)[sk0.i] = d.cd[lv - 1];
@@ -4653,7 +4654,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       note(C.name + "の " + o.sk.name + " Lv" + o.lv, "ally");
       a.healHc = o.hc;
       if (DARK_MODE === "table" && o.sk.dk !== "show") orderSkill(a, o.sk, o.lv);   // 12-04 表のとおり：ふつうの技は止めない（名前だけ）
-      else dark = { t: 0, max: DARK_T, ally: a, order: o.sk, lv: o.lv, name: o.sk.name, show: DARK_MODE === "table" };
+      else dark = { t: 0, max: DARK_MODE === "each" && o.sk.dk !== "show" ? (o.sk.ps || PS_DEF) : DARK_T, ally: a, order: o.sk, lv: o.lv, name: o.sk.name, show: DARK_MODE === "table" || (DARK_MODE === "each" && o.sk.dk === "show") };
     }
   }
   function drawAllyCharge(a) {
