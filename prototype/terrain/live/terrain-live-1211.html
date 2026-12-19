@@ -251,6 +251,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       <div class="grp">
         <div class="lbl">技の待ち（12-04：行動ゲージ。100で技が使え、出した瞬間に技の重さだけへる。戦闘開始は半分から）</div>
         <button data-g="1">行動ゲージ</button>
+        <br><button data-skcd="1">＋技ごとの待ち（12-19 見比べ：同じ技は待ちが終わるまで使えない）</button><button data-skcd="0">ゲージだけ（12-09 の形）</button>
         <button data-g="0">前の形（技ごとの再使用）</button>
       </div>
       <div class="grp">
@@ -1861,10 +1862,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var LVSEL = "pick", LVFLAT = true;   // 12-19 技の Lv：pick＝えらぶ / auto＝えらばない（★の数の Lv）。LVFLAT＝えらばないとき、ためは Lv で長くならない
   var autoFire = false, dark = null, DARK_T = 1, DARK_MODE = "each", PS_DEF = 0.5, MOTION = true;
   // 12-04 行動ゲージ：100で技が使える。技を出した瞬間に重さ（g）だけへり、時間でもどる。構えているあいだは止まる
-  var GAUGE = true, GR = 12.5;
+  var GAUGE = true, GR = 12.5, SKCD = true;   // SKCD：12-19 行動ゲージ＋技ごとの待ち（cd 秒。自分の技だけ）
   function gCost(sk, lv) { return sk.g ? sk.g[Math.min(lv, sk.g.length) - 1] : 20 * lv; }
   function gReady(ci) { return CHARS[ci].ag >= 100; }
-  function skReady(i) { return GAUGE ? gReady(ctrl) : cdA(ctrl + curSet)[i] <= 0; }
+  function skReady(i) { return GAUGE ? gReady(ctrl) && (!SKCD || cdA(ctrl + curSet)[i] <= 0) : cdA(ctrl + curSet)[i] <= 0; }
   function gUse(ci, sk, lv) { if (TRAIN && TFREE) return; var C = CHARS[ci]; C.ag = Math.max(0, C.ag - gCost(sk, lv)); C.agWas = false; }
   var agShown = ["", "", ""];
   function updateGauge(dt) {
@@ -2074,7 +2075,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (useDark) dark = { t: 0, max: DARK_MODE === "each" && d.dk !== "show" ? (d.ps || PS_DEF) : DARK_T, name: d.name, lv: lv, i: sk0.i, set: sk0.set, show: (DARK_MODE === "table" || DARK_MODE === "each") && d.dk === "show" };   // 12-19 技ごと：ps＝止まる秒（なければ PS_DEF）。見せ場（dk:"show"）は技が終わるまで
       if (useDark && d.dk === "show") WIDE_T = DARK_T + 2.2;   // 12-11 全体技：暗転から技が終わるまで部屋全体を映す
       note(CHARS[ctrl].name + "の " + d.name + " Lv" + lv, "skill");
-      if (GAUGE) gUse(ctrl, d, lv); else cdA(sk0.ck)[sk0.i] = d.cd[lv - 1];
+      if (GAUGE) { gUse(ctrl, d, lv); if (SKCD) cdA(sk0.ck)[sk0.i] = d.cd[lv - 1]; } else cdA(sk0.ck)[sk0.i] = d.cd[lv - 1];
       if (!(TRAIN && TFREE)) CHARS[ctrl].mp = Math.max(0, CHARS[ctrl].mp - (sk0.tgt ? selfMp(d, lv) : d.mp)); refreshCards();
       P.sk = null; P.gauge = 0;   // キャラの行動のクールダウン：技を使ったら通常攻撃も1周待つ
       if (!useDark) doSkill(sk0.set, sk0.i, lv);
@@ -2367,7 +2368,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         el.className = "sk wait"; continue;
       }
       var cd = Math.max(0, cdA(ctrl + curSet)[i]), full = d.cd[d.cd.length - 1];
-      if (GAUGE) { full = 1; cd = CHARS[ctrl].ag >= 100 ? 0 : 1; }
+      var gw = false;
+      if (GAUGE) { if (SKCD && cd > 0) { full = d.cd[d.cd.length - 1]; } else { full = 1; cd = CHARS[ctrl].ag >= 100 ? 0 : 1; gw = true; } }   // 12-19 技ごとの待ちがあるときは、その技の残りを青く出す
       var stars = "★★★".slice(0, d.max) + "☆☆☆".slice(0, 3 - d.max) + (d.mv > 0 ? " 歩" : "");
       var charging = P.sk && P.sk.i === i && P.sk.set === curSet;
       var low = CHARS[ctrl].mp < d.mp;
@@ -2379,8 +2381,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       el.querySelector(".st").textContent = stars;
       // つぎに使えるまで：下から上へ青いゲージがたまる（ためは暖色、待ちは寒色）
       var fr = Math.round((1 - cd / full) * 100);
-      el.querySelector(".cd").style.background = cd > 0 ? (GAUGE ? "rgba(0,0,0,0.6)" : "linear-gradient(to top, rgba(90,160,255,0.55) " + fr + "%, rgba(0,0,0,0.65) " + fr + "%)") : "none";   // 行動ゲージのときは暗くするだけ（たまる様子はステータスのゲージで見せる）
-      el.querySelector(".sec").textContent = cd > 0 ? "" : (charging && AUTO ? (lvNow > 0 ? "Lv" + lvNow : "…") : "");
+      el.querySelector(".cd").style.background = cd > 0 ? (gw ? "rgba(0,0,0,0.6)" : "linear-gradient(to top, rgba(90,160,255,0.55) " + fr + "%, rgba(0,0,0,0.65) " + fr + "%)") : "none";   // 行動ゲージのときは暗くするだけ（たまる様子はステータスのゲージで見せる）
+      el.querySelector(".sec").textContent = cd > 0 ? (gw ? "" : Math.ceil(cd) + "") : (charging && AUTO ? (lvNow > 0 ? "Lv" + lvNow : "…") : "");
       var justReady = skWasCd[i] && !(cd > 0); skWasCd[i] = cd > 0;
       el.className = "sk" + (charging ? " charging" : "") + (cd > 0 || low ? " wait" : "") + (justReady && !low ? (GAUGE ? " gready" : " ready") : "");   // MPがたりない技は光らせない   // 使えるようになった瞬間に青く光る
     }
@@ -5697,6 +5699,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < dks.length; i++) dks[i].className = +dks[i].getAttribute("data-dk") === DARK_T ? "on" : "";
     bs = document.querySelectorAll("button[data-trn]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-trn") === "1") === TRAIN ? "on" : "";
+    bs = document.querySelectorAll("button[data-skcd]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-skcd") === "1") === SKCD ? "on" : "";
     bs = document.querySelectorAll("button[data-tfree]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-tfree") === "1") === TFREE ? "on" : "";
     bs = document.querySelectorAll("button[data-slv]");
@@ -5797,6 +5801,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (!on && TRAIN) { TRAIN = false; buildRoom(trainBack); }
     refreshButtons(); fit(); this.blur();
   });
+  bindAll("button[data-skcd]", function () { SKCD = this.getAttribute("data-skcd") === "1"; skShown = ["", "", ""]; refreshButtons(); this.blur(); });
   bindAll("button[data-tfree]", function () { TFREE = this.getAttribute("data-tfree") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-slv]", function () { var v = +this.getAttribute("data-slv"); WIDE_SLASH = v !== 2; SLASH_DOT = v === 1; refreshButtons(); this.blur(); });
   bindAll("button[data-mot]", function () { MOTION = this.getAttribute("data-mot") === "1"; refreshButtons(); this.blur(); });
