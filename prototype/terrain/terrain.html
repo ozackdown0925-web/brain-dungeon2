@@ -251,6 +251,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button data-mot="0">前の形（その場でエフェクト）</button>
       </div>
       <div class="grp">
+        <div class="lbl">斬撃の見た目（12-19）</div>
+        <button data-sd="1">ドット風（くっきり・3段の色）</button>
+        <button data-sd="0">なめらか（光のぼかし）</button>
+        <button data-sd="2">前の細い線</button>
+      </div>
+      <div class="grp">
         <div class="lbl">倒れ方のためし（このあと たおす敵みんな。「攻撃のとおり」は 剣＝斬・矢＝刺・魔法＝モザイク）</div>
         <button data-kill="">攻撃のとおり</button><button data-kill="slash">斬（切れる）</button><button data-kill="blunt">打（はれつ）</button><button data-kill="pierce">刺（くずれる）</button><button data-kill="magic">魔法（モザイク）</button>
       </div>
@@ -1054,6 +1060,29 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
     for (i = 0; i < q.length; i++) ringPart(q[i], false);
   }
+  // 12-19 ドット風の斬撃：まわりの1ドットずつを調べ、三日月の中なら色をぬる。外の縁＝段階の色、中＝白、内がわの縁＝うすい色。消えるときも すけ方は3段
+  var DSC = document.createElement("canvas"), DSX = DSC.getContext("2d");
+  function hexRGB(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function dotSlash(e, sA, sB, TW, col, p) {
+    var len = Math.abs(sB - sA); if (len < 0.01) return;
+    var a = Math.min(1, 1.5 - p * 1.3); a = a > 0.66 ? 1 : a > 0.33 ? 0.66 : a > 0 ? 0.33 : 0; if (!a) return;
+    var cx = Math.round(e.x), cy = Math.round(e.y), R = Math.ceil(e.r), S = R * 2 + 1, x, y, d, an, rel, q, wq, dep, k, c3, TWO = Math.PI * 2;
+    var pale = col === "#ffd84a" ? "#fff4b8" : col === "#ff8a3a" ? "#ffd2a8" : "#ffc0cc", CE = hexRGB(col), CP = hexRGB(pale), CW = [255, 255, 255];
+    DSC.width = S; DSC.height = S;
+    var img = DSX.createImageData(S, S), px = img.data;
+    for (y = -R; y <= R; y++) for (x = -R; x <= R; x++) {
+      d = Math.sqrt(x * x + y * y); if (d > e.r || d < e.r - TW - 1) continue;
+      an = Math.atan2(y + 0.5, x + 0.5);
+      rel = e.rev ? sA - an : an - sA; rel = ((rel % TWO) + TWO) % TWO; if (rel > len) continue;
+      q = rel / len; wq = TW * Math.pow(q, 0.7); dep = e.r - d; if (dep > wq) continue;
+      c3 = dep < 1.2 ? CE : dep > wq - 1.5 ? CP : CW;
+      k = ((y + R) * S + (x + R)) * 4; px[k] = c3[0]; px[k + 1] = c3[1]; px[k + 2] = c3[2]; px[k + 3] = 255;
+    }
+    DSX.putImageData(img, 0, 0);
+    fxc.save(); fxc.globalAlpha = a; fxc.shadowBlur = 0; fxc.imageSmoothingEnabled = false;
+    fxc.drawImage(DSC, cx - R, cy - R);
+    fxc.restore();
+  }
   function fxDot(x, y, r, col) { fxc.save(); fxc.shadowColor = col; fxc.shadowBlur = 6; fxc.fillStyle = col; fxc.beginPath(); fxc.arc(x, y, r, 0, Math.PI * 2); fxc.fill(); fxc.restore(); }
   function dot(x, y, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
   function drawTargets() { TARGETS.forEach(drawEnemy); }
@@ -1619,6 +1648,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           if (e.arc < 360) { sweep = Math.min(1, p * 2.4); tl = Math.max(0, (p - 0.4) * 1.67); }   // 帯の全体がしばらく見えてから、根もとから消える
           var sA = e.rev ? e.ang + span / 2 - tl * span : a0 + tl * span, sB = e.rev ? e.ang + span / 2 - sweep * span : a0 + sweep * span;
           var TW = e.r * 0.55 + Math.min(2, e.lv) * 1.5, NS = 18, q, aq, wq, inner = [];
+          if (SLASH_DOT) { dotSlash(e, sA, sB, TW, col, p); continue; }
           fxc.save(); fxc.globalAlpha = Math.min(1, 1.5 - p * 1.3);
           fxc.beginPath();
           for (q = 0; q <= NS; q++) { aq = sA + (sB - sA) * q / NS; fxc.lineTo(e.x + Math.cos(aq) * e.r, e.y + Math.sin(aq) * e.r); }
@@ -2076,7 +2106,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     });
     return n;
   }
-  var WIDE_SLASH = true;   // 12-19 ユーザー：ふつうの攻撃・ほかの剣の技も、連続斬りと同じ白く太い三日月の斬撃にそろえる（false で前の細い線）
+  var WIDE_SLASH = true, SLASH_DOT = true;   // SLASH_DOT：12-19 斬撃をドット風に（1ドット単位・ぼかしなし・縁の色／白／うす色の3段）
+  var _wide_ = 0;   // 12-19 ユーザー：ふつうの攻撃・ほかの剣の技も、連続斬りと同じ白く太い三日月の斬撃にそろえる（false で前の細い線）
   var STOPS = [2, 3, 6];   // 当たった瞬間に止まるコマ数（Lv1 0.03秒・Lv2 0.05秒・Lv3 0.1秒）
   function startMotion(fx, L, ang) {
     var M = null, c = pcenter(), tg = AIM && aimT && !inactive(aimT) ? aimT : null;
@@ -5595,6 +5626,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < dms.length; i++) dms[i].className = dms[i].getAttribute("data-dm") === DARK_MODE ? "on" : "";
     var dks = document.querySelectorAll("button[data-dk]");
     for (i = 0; i < dks.length; i++) dks[i].className = +dks[i].getAttribute("data-dk") === DARK_T ? "on" : "";
+    bs = document.querySelectorAll("button[data-sd]");
+    for (i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-sd") === (!WIDE_SLASH ? 2 : SLASH_DOT ? 1 : 0) ? "on" : "";
     bs = document.querySelectorAll("button[data-mot]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-mot") === "1") === MOTION ? "on" : "";
     bs = document.querySelectorAll("button[data-ask]");
@@ -5681,6 +5714,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-elv]", function () { ELV = this.getAttribute("data-elv") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-dm]", function () { DARK_MODE = this.getAttribute("data-dm"); refreshButtons(); this.blur(); });
   bindAll("button[data-dk]", function () { DARK_T = +this.getAttribute("data-dk"); refreshButtons(); this.blur(); });
+  bindAll("button[data-sd]", function () { var v = +this.getAttribute("data-sd"); WIDE_SLASH = v !== 2; SLASH_DOT = v === 1; refreshButtons(); this.blur(); });
   bindAll("button[data-mot]", function () { MOTION = this.getAttribute("data-mot") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-ask]", function () { allySkills = this.getAttribute("data-ask") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-run]", function () { runOut = this.getAttribute("data-run") === "1"; refreshButtons(); this.blur(); });
