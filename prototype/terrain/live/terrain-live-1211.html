@@ -1742,7 +1742,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (lv === 3) return;
     ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1a1420"; ctx.fillText("✚", x + 1, y + 1); ctx.fillStyle = "#9af0a8"; ctx.fillText("✚", x, y);
   }
-  var MPC = { "とびかかり": 4, "旋風撃": 6, "突進斬り": 4, "連続斬り": 5, "円舞斬": 12, "三本矢": 4, "矢の雨": 6, "貫通矢": 5 };
+  var MPC = { "とびかかり": 4, "旋風撃": 6, "突進斬り": 4, "連続斬り": 3, "円舞斬": 12, "三本矢": 4, "矢の雨": 6, "貫通矢": 5 };
   ["sword", "bow"].forEach(function (w) { SKILLS[w].forEach(function (d) { d.mp = MPC[d.name]; }); });
   SKILLS = {
     swordA: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]], swordB: [SKILLS.sword[3], SKILLS.sword[4], null],
@@ -2076,7 +2076,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     } else if (fx === "dash") {
       M = { k: "dash", left: [56, 80, 104][L], once: [], max: 9, gt: 0 };
     } else if (fx === "combo") {
-      var n = [3, 5, 7][L]; M = { k: "combo", n: n, i: 0, next: 0.04, max: n * 0.1 + 0.15 };
+      // 12-19 連続斬り（ユーザー）：Lv1・Lv2 は2回、Lv3 は3回。3回目だけ演出を変える（一度ためて大きく踏みこむ）
+      var n = [2, 2, 3][L]; M = { k: "combo", n: n, i: 0, next: 0.04, max: n === 3 ? 0.04 + 0.12 + 0.24 + 0.32 : 0.04 + n * 0.12 + 0.12 };
     } else if (fx === "orbit") {
       var cx = c.x + Math.cos(ang) * 36, cy = c.y + Math.sin(ang) * 36;
       if (tg) { var t2 = tcenter(tg), odx = t2.x - c.x, ody = t2.y - c.y; if (odx * odx + ody * ody < 80 * 80) { cx = t2.x; cy = t2.y; } }   // 近い敵だけ（遠い敵へは飛ばない）
@@ -2140,17 +2141,31 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         M.max = M.t + 0.2;
       }
     } else if (M.k === "combo") {
-      // 連続切り：左右から交互に速く振る（1回ごとに少し前へ）。最後の1回は大きく
+      // 連続斬り（12-19）：左右から交互に斬る（1回ごとに少し前へ）。Lv3 の3回目は、ひと呼吸ためて大きく踏みこみ、横に大きく斬る
+      var CMB = [[12, 12], [18, 18], [14, 14, 24]][L];   // 1回ごとのダメージ（倍率 Lv1 0.5×2／Lv2 0.75×2／Lv3 0.6・0.6・1.0 のつもり）
+      if (L === 2 && M.i === 2 && M.t < M.next) { P.leanX = -Math.round(ca * 2); P.leanY = -Math.round(sa * 2) + 1; }   // ため：少し引く
       if (M.i < M.n && M.t >= M.next) {
-        M.i++; M.next += 0.1;
-        var side = M.i % 2 ? 1 : -1, last = M.i === M.n, a2 = ang + side * 0.35;
+        M.i++;
+        var fin = L === 2 && M.i === 3;
         c = pcenter();
-        startSwing(P, a2, last ? 170 : 120, 0.08, 3);
-        effects.push({ type: "slash", x: c.x, y: c.y, ang: a2, r: last ? 32 : 24, arc: last ? 170 : 120, t: 0, max: 0.12, lv: L });
-        swordHit(c, ang, last ? 32 : 26, last ? 170 : 130, last ? [14, 22, 32][L] : [5, 7, 9][L], L, last ? STOPS[L] : 1);
-        P.leanX = Math.round(ca * (side > 0 ? 2 : 1)); P.leanY = Math.round(sa * 2);
-        moveBy(M, ca * 3, sa * 3); ghost(0.12);
-        if (last && L === 2) shake = 0.15;
+        if (!fin) {
+          var side = M.i % 2 ? 1 : -1, a2 = ang + side * 0.35, rr2 = L ? 28 : 24;
+          M.next += (L === 2 && M.i === 2) ? 0.24 : 0.12;
+          startSwing(P, a2, 130, 0.09, 3);
+          effects.push({ type: "slash", x: c.x, y: c.y, ang: a2, r: rr2, arc: 130, t: 0, max: 0.13, lv: L });
+          swordHit(c, ang, rr2 + 2, 140, CMB[M.i - 1], L, STOPS[L === 2 ? 1 : L]);
+          P.leanX = Math.round(ca * (side > 0 ? 2 : 1)); P.leanY = Math.round(sa * 2);
+          moveBy(M, ca * 3, sa * 3); ghost(0.12);
+          if (L === 2 && M.i === 2) effects.push({ type: "flash", t: 0, max: 0.2, lv: 2 });   // ために入る合図
+        } else {
+          moveBy(M, ca * 10, sa * 10); c = pcenter(); ghost(0.25); ghost(0.18);
+          startSwing(P, ang - 1.2, 220, 0.14, 2);
+          effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 40, arc: 220, t: 0, max: 0.28, lv: 2 });
+          effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 32, arc: 200, t: -0.05, max: 0.24, lv: 2 });
+          swordHit(c, ang, 42, 220, CMB[2], L, STOPS[2] + 2);
+          P.leanX = Math.round(ca * 3); P.leanY = Math.round(sa * 3);
+          shake = 0.2; effects.push({ type: "flash", t: 0, max: 0.25, lv: 2 });
+        }
       }
     } else if (M.k === "orbit") {
       // 円舞斬（見せ場）：敵のまわりを1周しながら切り、最後に まわり全部へ大きく
