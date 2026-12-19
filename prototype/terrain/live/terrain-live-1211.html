@@ -236,6 +236,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button data-sd="0">岩に合わせてでこぼこ</button><button data-sd="1">前の形（たてにまっすぐ）</button>
       </div>
       </div></details>
+      <div class="grp sec"><div class="sect">戦闘（ここを見てください）</div></div>
+      <div class="grp">
+        <div class="lbl">技の Lv（12-19 見比べ）：えらぶ＝技ボタンで時間が止まり Lv をえらぶ ／ えらばない＝技ボタンですぐ、★の数の Lv でためはじめる（仲間への命令も同じ）</div>
+        <button data-lvs="pick">えらぶ（いまの形）</button><button data-lvs="auto">えらばない（★の Lv で出る）</button>
+        <br><button data-lvt="1">えらばないときのため：Lv で長くならない（1周）</button><button data-lvt="0">Lv の数だけ長い（いまと同じ長さ）</button>
+      </div>
       <div class="grp">
         <div class="lbl">技の待ち（12-04：行動ゲージ。100で技が使え、出した瞬間に技の重さだけへる。戦闘開始は半分から）</div>
         <button data-g="1">行動ゲージ</button>
@@ -1755,6 +1761,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var PEACE_BTN = true, peaceShown = null;   // 戦闘の外は攻撃ボタンだけ出す（12-10）
   var CPU_GUARD = true, CPU_DODGE = 0.7, CPU_BIGDMG = 0.7;   // 12-10：仲間も大技をよける（7割）・当たったら7割のダメージ・敵は操作キャラを少し多めにねらう
   var EDARK_HIT = true;   // 敵の大技：true＝発生の瞬間に暗転＋技名（12-10）／false＝構えの始めに暗転（前の形）
+  var LVSEL = "pick", LVFLAT = true;   // 12-19 技の Lv：pick＝えらぶ / auto＝えらばない（★の数の Lv）。LVFLAT＝えらばないとき、ためは Lv で長くならない
   var autoFire = false, dark = null, DARK_T = 1, DARK_MODE = "table", MOTION = true;
   // 12-04 行動ゲージ：100で技が使える。技を出した瞬間に重さ（g）だけへり、時間でもどる。構えているあいだは止まる
   var GAUGE = true, GR = 12.5;
@@ -1908,7 +1915,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (popOn()) { popUse(i); return; }
     if (selfOn()) { selfPick(i); return; }
     if (AUTO && P.sk && !menuOpen && !dark && P.sk.i === i && P.sk.set === curSet) { P.sk = null; return; }   // 構え中に同じ技＝やめる
-    if (AUTO && !menuOpen && !dark) { var dd = SKILLS[curSet][i]; if (dd && !(P.busy > 0) && !P.dash && !P.mot && skReady(i) && CHARS[ctrl].mp >= dd.mp) openSelfPop(i); else if (dd && CHARS[ctrl].mp < dd.mp) pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
+    if (AUTO && !menuOpen && !dark) { var dd = SKILLS[curSet][i]; if (dd && !(P.busy > 0) && !P.dash && !P.mot && skReady(i) && CHARS[ctrl].mp >= dd.mp) { if (LVSEL === "auto") startAutoSk(i); else openSelfPop(i); } else if (dd && CHARS[ctrl].mp < dd.mp) pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
     if (AUTO && P.sk && !menuOpen && !dark) {
       if (P.sk.i === i && P.sk.set === curSet) { P.sk = null; return; }   // 同じ技をもう1回＝構えをやめる
       P.sk = null;                                                        // 別の技＝構えなおし
@@ -1918,9 +1925,18 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (CHARS[ctrl].mp < d0.mp) { pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
     P.sk = { i: i, t: 0, held: true, set: curSet, ck: ctrl + curSet };
   }
+  // 12-19 えらばない形：MP のたりるいちばん上の Lv（ふつうは★の数）で、すぐためはじめる。回復の相手は HP の割合がいちばん少ない人
+  function startAutoSk(i) {
+    var d = SKILLS[curSet][i], lv = d.max;
+    while (lv > 1 && CHARS[ctrl].mp < selfMp(d, lv)) lv--;
+    if (CHARS[ctrl].mp < selfMp(d, lv)) { pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
+    P.sk = { i: i, t: 0, held: true, set: curSet, ck: ctrl + curSet, tgt: lv, hc: d.fx === "heal" ? lowestHp() : null, flat: LVFLAT };
+    refreshCards();
+  }
+  function skNeed() { var d = SKILLS[P.sk.set][P.sk.i]; return P.sk.flat ? d.lap : d.lap * skMax(); }   // 出せるまでの時間
   function skRelease(i) { if (allyCh && allyCh.i === i) { allyCh.held = false; return; } if (AUTO) return; if (P.sk && P.sk.i === i) P.sk.held = false; }
   function skMax() { var d = SKILLS[P.sk.set][P.sk.i]; return P.sk.tgt || d.max; }
-  function skLevel() { return Math.min(skMax(), Math.floor(P.sk.t / SKILLS[P.sk.set][P.sk.i].lap)); }
+  function skLevel() { if (P.sk.flat) return P.sk.t >= SKILLS[P.sk.set][P.sk.i].lap ? skMax() : 0; return Math.min(skMax(), Math.floor(P.sk.t / SKILLS[P.sk.set][P.sk.i].lap)); }
   function selfMp(d, lv) { return Math.round(d.mp * [1, 1.5, 2][lv - 1]); }   // Lv が高いほど MP を多く使う（仲間と同じ）
   function selfOn() { return menuOpen && path[0] === "self"; }
   // 自分の技：技ボタン → 時間が止まり、技ボタンが Lv1/Lv2/Lv3 に → えらぶと時間が動いてたまる → たまったら攻撃ボタンで出す
@@ -2199,7 +2215,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!P.sk) return;
     var d = SKILLS[P.sk.set][P.sk.i], lv = skLevel(), c = pcenter();
     var mx = skMax(), prog = lv >= mx ? 1 : (P.sk.t - lv * d.lap) / d.lap;
-    var one = !!P.sk.tgt; if (one) prog = Math.min(1, P.sk.t / (d.lap * mx));   // Lv をえらんだ技：えらんだ Lv の色1つで、全部のためを1周
+    var one = !!P.sk.tgt; if (one) prog = Math.min(1, P.sk.t / skNeed());   // Lv をえらんだ技：えらんだ Lv の色1つで、全部のためを1周
     var R = big ? 16 : 13, n = 56, cy = P.y + 10, k;
     var blink = lv >= mx && Math.floor(P.sk.t * 10) % 2 === 0;
     if (one) fxRing(c.x, cy, R, prog, SKCOL[mx - 1], null, blink);
@@ -4506,7 +4522,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var o = a.order, C = CHARS[a.ci];
     if (!inBattle) { C.mp += lvMp(o.sk, o.lv); a.order = null; refreshCards(); return; }
     o.t += dt;
-    var lvNow = Math.min(o.lv, Math.floor(o.t / ACYC)), done = o.t >= o.lv * ACYC;
+    var lvNow = o.flat ? (o.t >= ACYC ? o.lv : 0) : Math.min(o.lv, Math.floor(o.t / ACYC)), done = o.t >= (o.flat ? ACYC : o.lv * ACYC);
     if (lvNow > (o.shown || 0)) { o.shown = lvNow; }
     var inReach = true;
     if (o.sk.k !== "heal") {
@@ -4530,8 +4546,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function drawAllyCharge(a) {
     var o = a.order; if (!o) return;
-    var lv = Math.min(o.lv, Math.floor(o.t / ACYC)), prog = lv >= o.lv ? 1 : (o.t - lv * ACYC) / ACYC, c = { x: a.x + 8, y: a.y + 10 }, R = big ? 15 : 12;
-    fxRing(c.x, c.y, R, Math.min(1, o.t / (ACYC * o.lv)), SKCOL[o.lv - 1], null, lv >= o.lv && Math.floor(o.t * 10) % 2 === 0);   // えらんだ Lv の色1つで1周
+    var lv = o.flat ? (o.t >= ACYC ? o.lv : 0) : Math.min(o.lv, Math.floor(o.t / ACYC)), prog = lv >= o.lv ? 1 : (o.t - lv * ACYC) / ACYC, c = { x: a.x + 8, y: a.y + 10 }, R = big ? 15 : 12;
+    fxRing(c.x, c.y, R, Math.min(1, o.t / (o.flat ? ACYC : ACYC * o.lv)), SKCOL[o.lv - 1], null, lv >= o.lv && Math.floor(o.t * 10) % 2 === 0);   // えらんだ Lv の色1つで1周
     var lab = o.sk.name + " Lv" + o.lv;
     ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1a1420"; ctx.fillText(lab, c.x + 1, a.y - (big ? 17 : 9)); ctx.fillStyle = "#a8f0b0"; ctx.fillText(lab, c.x, a.y - (big ? 18 : 10));
   }
@@ -4893,7 +4909,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var skd = AUTO && P.sk ? SKILLS[P.sk.set][P.sk.i] : null;
     if (selfOn()) return;
     var ready = skd && skLevel() >= skMax();
-    var sfr = skd ? Math.min(1, P.sk.t / (skd.lap * skMax())) : 0;
+    var sfr = skd ? Math.min(1, P.sk.t / skNeed()) : 0;
     var pz = !!peaceShown && !skd;   // 12-10：戦闘の外は「先制」。ための段階（点・色）は出さない
     var key = pz ? "pz|" + (autoLv() === 0 ? Math.round(P.gauge * 20) : "r") : AUTO ? (skd ? "sk|" + skd.name + "|" + ready + "|" + (P.sk.held ? 1 : 0) + "|" + Math.round(sfr * 40) + "|" + skLevel() : Math.floor(Math.min(1, P.gauge / AGF) * 100) + "|" + autoLv()) : "";
     if (key === atkShown) return; atkShown = key;
@@ -5001,14 +5017,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function popSwitch() { var oc = path[1]; if (path.length === 3) { path = ["pop", oc]; openSkPop(oc); return; } closeMenu(); switchTo(oc); }   // Lv えらび中は「もどる」
   function popUse(j) {
     var oc = path[1], L = orderList(oc), C = CHARS[oc];
-    if (path.length === 2) { if (L[j] && C.mp >= L[j].mp && inBattle && !(GAUGE && !gReady(oc))) { path = ["pop", oc, j]; openSkPop(oc); } return; }
+    if (path.length === 2) { if (L[j] && C.mp >= L[j].mp && inBattle && !(GAUGE && !gReady(oc))) { path = ["pop", oc, j]; if (LVSEL === "auto") { var lv3 = 3; while (lv3 > 1 && C.mp < lvMp(L[j], lv3)) lv3--; healTgt = lowestHp(); popUse(lv3 - 1); } else openSkPop(oc); } return; }   // 12-19 えらばない形：MP のたりるいちばん上の Lv ですぐ命じる
     var sk = L[path[2]], lv = j + 1, al = null;
     if (C.mp < lvMp(sk, lv)) return;
     allies.forEach(function (x) { if (x.ci === oc) al = x; });
     if (!al || !inBattle) return;
     if (al.order) C.mp += lvMp(al.order.sk, al.order.lv);   // 前の命令は取り消し（MPを返す）
     C.mp -= lvMp(sk, lv);
-    al.order = { sk: sk, lv: lv, t: 0, hc: sk.k === "heal" ? healTgt : null };   // あとは仲間が自分で近づき、ためて出す
+    al.order = { sk: sk, lv: lv, t: 0, hc: sk.k === "heal" ? healTgt : null, flat: LVSEL === "auto" && LVFLAT };   // あとは仲間が自分で近づき、ためて出す
     al.wind = 0;
     closeMenu();
   }
@@ -5606,6 +5622,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-ter") === TERRAIN ? "on" : "";
     bs = document.querySelectorAll("button[data-rv]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-rv") === roomView ? "on" : "";
+    bs = document.querySelectorAll("button[data-lvs]");
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-lvs") === LVSEL ? "on" : "";
+    bs = document.querySelectorAll("button[data-lvt]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-lvt") === "1") === LVFLAT ? "on" : "";
     bs = document.querySelectorAll("button[data-af]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-af") === "1") === autoFire ? "on" : "";
     syncWpn();
@@ -5686,6 +5706,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-wide]", function () { WIDE = this.getAttribute("data-wide") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-gs]", function () { GSPD = Number(this.getAttribute("data-gs")); refreshButtons(); this.blur(); });
   bindAll("button[data-ctl]", function () { AUTO = this.getAttribute("data-ctl") === "auto"; P.sk = null; P.charge = 0; P.charging = false; P.lockFace = false; atkQ = 0; atkShown = "x"; refreshButtons(); this.blur(); });
+  bindAll("button[data-lvs]", function () { LVSEL = this.getAttribute("data-lvs"); P.sk = null; refreshButtons(); this.blur(); });
+  bindAll("button[data-lvt]", function () { LVFLAT = this.getAttribute("data-lvt") === "1"; P.sk = null; refreshButtons(); this.blur(); });
   bindAll("button[data-af]", function () { autoFire = this.getAttribute("data-af") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("menuBtn").addEventListener("click", function () { if (menuOpen) closeMenu(); else openMenu(); this.blur(); });
   document.getElementById("close").addEventListener("click", function () { menu.hidden = true; });
@@ -5700,8 +5722,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-limset]", function () { var v = Number(this.getAttribute("data-limset")); CHARS.forEach(function (C) { C.lim = v; }); limSave(); limArm = null; skShown = ["", "", ""]; refreshLim(true); this.blur(); });   // 12-12 リミットのためし
   bindAll("button[data-big]", function () { big = this.getAttribute("data-big") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("grid").addEventListener("click", function () { showGrid = !showGrid; refreshButtons(); this.blur(); });
-  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
-  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, af: autoFire, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
+  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.lvs) LVSEL = saved.lvs; if (saved.lvt !== undefined) LVFLAT = !!saved.lvt; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
+  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, af: autoFire, lvs: LVSEL, lvt: LVFLAT, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
   buildRoom(roomCols);
   refreshButtons();
   refreshCards();
