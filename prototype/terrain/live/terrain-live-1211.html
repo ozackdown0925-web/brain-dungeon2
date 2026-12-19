@@ -4987,7 +4987,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       return;
     }
     if (a.hurt > 0 && Math.floor(a.hurt * 20) % 2) return;
-    var wbA = CHARS[a.ci].inv > 0 && Math.floor(CHARS[a.ci].inv * 20) % 2;
+    var wbA = CHARS[a.ci].inv > PARRY_INV - 0.2;
     var st = a.moving ? a.step : 0;
     WHITEB = !!wbA; drawOne(CHARS[a.ci], a.x, a.y, a.face, st, a.moving && st ? 1 : 0, a.sw); WHITEB = false;
     drawAllyCharge(a);
@@ -5460,7 +5460,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function drawPlayerBody() {
     if (P.hurt > 0 && Math.floor(P.hurt * 20) % 2) return;
-    var wb = CHARS[ctrl].inv > 0 && Math.floor(CHARS[ctrl].inv * 20) % 2;   // 12-19 ユーザー：パリィで受け止めたときは、ダメージの点滅のかわりに体を白く点滅
+    var invT = CHARS[ctrl].inv, wb = invT > PARRY_INV - 0.2;   // 12-19 ユーザー：受け止めた瞬間は体をまっ白に（点滅しない。点滅は食らった感じになる）
     var moving = mode === "a" ? P.moving : (P.acc > 0 || inputDir().x !== 0 || inputDir().y !== 0);
     var st = moving ? P.step : 0, bob = moving && st ? 1 : 0;
     var C0 = CHARS[ctrl], face = P.mot && P.mot.face ? P.mot.face : P.face, ox = P.x, oy = P.y, k;
@@ -5483,6 +5483,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var wy = P.y + bob;
     drawWpn(C0, P.x, wy, face, false, P.sw);
     if (C0.parry > 0) GLOW = 0.55 + 0.35 * Math.sin(performance.now() / 90);   // ゆっくり点滅
+    else if (invT > 0) GLOW = 0.8;   // 受け止めたあとの無敵：白い縁取り（点滅しない）
     WHITEB = !!wb;
     if (big) drawBig(st, bob, face); else drawSmall(st, bob, face);
     GLOW = 0; WHITEB = false;
