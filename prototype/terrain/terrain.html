@@ -1145,7 +1145,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (P.sk && !P.sk.bu && P.sk.fireT) { var d = SKILLS[P.sk.set][P.sk.i], pc = pcenter(); if (d.dk !== "show") drawGather(pc.x, P.y + 6, P.sk.t / burstAt(P.sk.fireT), 0, (d && BURST_COL[d.el]) || "#cfe8ff"); }
     allies.forEach(function (a) { var o = a.order; if (a.out && o && !o.bu && o.inr && o.fireT && o.sk.dk !== "show") drawGather(a.x + 8, a.y + 6, o.t / burstAt(o.fireT), a.ci * 1.3, BURST_COL[o.sk.el] || "#cfe8ff"); });
   }
-  function castBurst(x, y, d) { effects.push({ type: "burst", x: x, y: y, t: 0, max: 0.5, col: (d && BURST_COL[d.el]) || "#ffffff", seed: Math.random() * 6.28 }); }
+  function castBurst(x, y, d) { effects.push({ type: "burst", x: x, y: y, t: 0, max: CAST_DOT ? 0.3 : 0.5,   /* 12-20 ユーザー「もっさり」→ドット風は0.3秒 */ col: (d && BURST_COL[d.el]) || "#ffffff", seed: Math.random() * 6.28 }); }
   function updateEffects() {
     var dt = 1 / 60, i;
     if (shake > 0) shake -= dt;
@@ -1849,14 +1849,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         fxc.save();
         if (ph <= 1) {   // 中心の光の玉（2コマ目は小さく）
           var cs2 = ph === 0 ? 5 : 3;
-          fxc.globalAlpha = 0.5; fxc.fillStyle = e.col; fxc.fillRect(rx - cs2 - 2, ry2 - cs2 - 1, cs2 * 2 + 4, cs2 * 2 + 2);
-          fxc.globalAlpha = 1; fxc.fillStyle = "#ffffff"; fxc.fillRect(rx - cs2, ry2 - cs2 + 1, cs2 * 2, cs2 * 2 - 2); fxc.fillRect(rx - cs2 + 1, ry2 - cs2, cs2 * 2 - 2, cs2 * 2);
+          fxc.globalAlpha = 0.35; fxc.fillStyle = e.col; fxc.fillRect(rx - cs2 - 2, ry2 - cs2 - 1, cs2 * 2 + 4, cs2 * 2 + 2);
+          fxc.globalAlpha = 0.75; fxc.fillStyle = "#ffffff";   // 12-20 ユーザー「少しすけた方が」 fxc.fillRect(rx - cs2, ry2 - cs2 + 1, cs2 * 2, cs2 * 2 - 2); fxc.fillRect(rx - cs2 + 1, ry2 - cs2, cs2 * 2 - 2, cs2 * 2);
         }
         for (k = 0; k < NB2; k++) {
           var ak2 = e.seed + k / NB2 * Math.PI * 2, big2 = k % 2 === 0, len = big2 ? 30 : 20, r1b = 8 + len * R1f, r0b = Math.min(R0, r1b - 2);
-          var wb2 = ph === 4 ? 1 : big2 ? 3 : 2;
-          fxc.globalAlpha = ph === 4 ? 0.3 : 0.55; fxc.fillStyle = e.col; dotLine(e.x, e.y, ak2, r0b, r1b, wb2, 0.8);
-          fxc.globalAlpha = ph === 4 ? 0.6 : 1; fxc.fillStyle = "#ffffff"; dotLine(e.x, e.y, ak2, r0b + 1, r1b, 1, 0.8);
+          var wb2 = ph === 4 ? 1 : big2 ? 2 : 1;   // すじを細く（もっさり見えないよう）
+          if (wb2 > 1) { fxc.globalAlpha = ph === 4 ? 0.2 : 0.35; fxc.fillStyle = e.col; dotLine(e.x, e.y, ak2, r0b, r1b, wb2, 0.8); }
+          fxc.globalAlpha = ph === 4 ? 0.4 : 0.75; fxc.fillStyle = "#ffffff"; dotLine(e.x, e.y, ak2, r0b + 1, r1b, 1, 0.8);
         }
         fxc.restore();
       } else if (e.type === "burst") {   // 放射状の光：中心から すじが のびて消える。はじめに白い光の玉
