@@ -1097,6 +1097,30 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-20 ユーザー案（FF6 のように）：暗転のかわりに、技を使った人を中心に放射状の光が出る。止めない。術は属性の色をうっすら
   var BURST_COL = { fire: "#ffb070", water: "#8fd0ff", wind: "#a8f0b8", earth: "#e8c888", light: "#fff2a0", dark: "#c8a0ff" };
   var BURST_LEAD = 0.3;   // 技が出る何秒前に光るか
+  // 12-20 ユーザー「詠唱中に何か集まって、光を放って技を出す」：構えの始めから光るまで、まわりから光の粒が集まる。
+  // 光るのは出る BURST_LEAD 秒前。ためが短い技でも集まる時間が少しあるよう、構えの半分より前には光らない
+  function burstAt(fireT) { return Math.max(fireT - BURST_LEAD, fireT * 0.55); }
+  function drawGather(x, y, prog, seed, col) {
+    var t = performance.now() / 1000, N = 20, k, c = fxc;
+    prog = Math.max(0, Math.min(1, prog));
+    c.save(); c.globalCompositeOperation = "lighter";
+    var gr = 3 + prog * 9, g = c.createRadialGradient(x, y, 0, x, y, gr * 1.8);   // まん中の光が だんだん大きく
+    g.addColorStop(0, "rgba(255,255,255," + (0.5 + 0.5 * prog) + ")"); g.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, gr * 1.8, 0, Math.PI * 2); c.fill();
+    for (k = 0; k < N; k++) {
+      var f = (t * 1.8 + k / N * 1.7 + seed) % 1, ang = seed + k * 2.39996 + t * 0.6, r = 34 * (1 - f) + 2;
+      var px0 = x + Math.cos(ang) * r, py0 = y + Math.sin(ang) * r * 0.8, al = (0.55 + 0.45 * prog) * Math.min(1, f * 4);
+      var tx = x + Math.cos(ang) * (r + 9), ty = y + Math.sin(ang) * (r + 9) * 0.8;   // 粒のうしろに短い尾
+      c.strokeStyle = col; c.shadowColor = col; c.shadowBlur = 5; c.globalAlpha = al * 0.8; c.lineWidth = 1.6; c.beginPath(); c.moveTo(tx, ty); c.lineTo(px0, py0); c.stroke();
+      c.globalAlpha = al; c.fillStyle = "#ffffff"; c.beginPath(); c.arc(px0, py0, 1.4 + prog * 0.8, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+  function drawCasting() {
+    if (DARK_MODE !== "flash" || dark) return;
+    if (P.sk && !P.sk.bu && P.sk.fireT) { var d = SKILLS[P.sk.set][P.sk.i], pc = pcenter(); if (d.dk !== "show") drawGather(pc.x, P.y + 6, P.sk.t / burstAt(P.sk.fireT), 0, (d && BURST_COL[d.el]) || "#cfe8ff"); }
+    allies.forEach(function (a) { var o = a.order; if (a.out && o && !o.bu && o.inr && o.fireT && o.sk.dk !== "show") drawGather(a.x + 8, a.y + 6, o.t / burstAt(o.fireT), a.ci * 1.3, BURST_COL[o.sk.el] || "#cfe8ff"); });
+  }
   function castBurst(x, y, d) { effects.push({ type: "burst", x: x, y: y, t: 0, max: 0.5, col: (d && BURST_COL[d.el]) || "#ffffff", seed: Math.random() * 6.28 }); }
   function updateEffects() {
     var dt = 1 / 60, i;
@@ -2218,7 +2242,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     // 12-20 ユーザー「発動から逆算で」：光るのは技が出る BURST_LEAD 秒前（ためが短い技は構えの始め）。待ちは増やさない
     if (DARK_MODE === "flash" && !P.sk.bu && d.dk !== "show") {
       var fireT = (P.sk.flat ? 1 : (P.sk.tgt || d.max)) * d.lap;
-      if (P.sk.t >= fireT - BURST_LEAD) { P.sk.bu = true; var bc0 = pcenter(); castBurst(bc0.x, P.y + 6, d); }
+      P.sk.fireT = fireT;
+      if (P.sk.t >= burstAt(fireT)) { P.sk.bu = true; var bc0 = pcenter(); castBurst(bc0.x, P.y + 6, d); }
     }
     if (lv > before && (!P.sk.tgt || lv >= P.sk.tgt)) effects.push({ type: "flash", t: 0, max: 0.25, lv: P.sk.tgt ? P.sk.tgt - 1 : Math.min(2, lv - 1) });
     if ((!P.sk.held && lv >= (P.sk.tgt || 1)) || (autoFire && lv >= skMax())) {
@@ -4818,7 +4843,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     o.t += dt;
     var lvNow = o.flat ? (o.t >= ACYC ? o.lv : 0) : Math.min(o.lv, Math.floor(o.t / ACYC)), done = o.t >= (o.flat ? ACYC : o.lv * ACYC);
     if (lvNow > (o.shown || 0)) { o.shown = lvNow; }
-    var inReach = true, fireT2 = o.flat ? ACYC : o.lv * ACYC;
+    var inReach = true, fireT2 = o.flat ? ACYC : o.lv * ACYC; o.fireT = fireT2;
     if (o.sk.k !== "heal") {
       var tgt = o.et && !inactive(o.et) ? o.et : nearestTarget(a.x + 8, a.y + 8, 999, { x: a.x + 8, y: a.y + 8 }, a);   // 12-19 えらんだ敵がいればその敵へ
       if (tgt) {
@@ -4829,7 +4854,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (!inReach) goTo(a, tc.x - a.aimx * (rr - 6) - 8, tc.y - a.aimy * (rr - 6) - 8, 66); else a.moving = false;
       }
     } else a.moving = false;
-    if (DARK_MODE === "flash" && !o.bu && o.sk.dk !== "show" && inReach && !dark && o.t >= fireT2 - BURST_LEAD) { o.bu = true; castBurst(a.x + 8, a.y + 6, o.sk); }   // 12-20 出る少し前に光る（届く所にいるときだけ）
+    if (DARK_MODE === "flash" && !o.bu && o.sk.dk !== "show" && inReach && !dark && o.t >= burstAt(fireT2)) { o.bu = true; castBurst(a.x + 8, a.y + 6, o.sk); }   // 12-20 出る少し前に光る（届く所にいるときだけ）
+    o.inr = inReach;
     if (done && inReach && !dark) {
       a.order = null;
       if (GAUGE) gUse(a.ci, o.sk, o.lv);
@@ -5706,6 +5732,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     drawAim();
     drawHealMark();
     drawSkillRing();
+    drawCasting();
     drawEffects();
     drawLimFx();
     drawWaitBar();
