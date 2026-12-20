@@ -260,7 +260,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       </div>
       <div class="grp">
         <div class="lbl">ゲージがたまる速さ（0→100）</div>
-        <button data-gr="20">はやい 5秒</button><button data-gr="12.5">ふつう 8秒</button><button data-gr="8.4">おそい 12秒</button>
+        <button data-gr="20">はやい 5秒</button><button data-gr="12.5">ふつう 8秒</button><button data-gr="8.34">おそい 12秒（12-20 既定）</button>
       </div>
       <div class="grp">
         <div class="lbl">技の動き（12-04：キャラの絵はそのまま、コードで動かす）</div>
@@ -365,7 +365,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       </div>
       <div class="grp">
         <div class="lbl">暗転の長さ（時間が止まる）</div>
-        <button data-dk="0.5">短め</button>
+        <button data-dk="0.5">短め（12-20 既定）</button>
         <button data-dk="1">ふつう</button>
         <button data-dk="1.5">長め</button>
       </div>
@@ -488,6 +488,32 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   fxCv.style.position = "absolute"; fxCv.style.pointerEvents = "none";
   cv.parentNode.insertBefore(fxCv, cv.nextSibling);
   var fxc = fxCv.getContext("2d"), FXK = 2;
+  // 12-20 文字をくっきり・大きく（12-11 につなげた試作の枠の外 play/flow.js の sharpText で直したものを、試作の中にも入れた）。
+  // ゲームの絵は 480 ドットの canvas を拡大しているので、文字も同じ canvas だとぼやける。文字だけを画面の細かさの重ね canvas（fxCv）に描きなおす
+  (function () {
+    var c = cv.getContext("2d");
+    if (!c.getTransform || c.__sharp) return;
+    c.__sharp = true;   // つなげた試作（flow.js）も同じ印を見て二重にしない
+    function bigFont(font) {
+      return font.replace(/(\d+(?:\.\d+)?)px/, function (a, n) {
+        n = parseFloat(n);
+        var r = /monospace/.test(font) && n <= 9 ? 1.65 : n <= 7 ? 1.4 : n <= 8 ? 1.3 : n <= 10 ? 1.25 : n <= 15 ? 1.15 : 1.1;
+        return (Math.round(n * r * 2) / 2) + "px";
+      });
+    }
+    var mt = c.measureText;
+    c.measureText = function (t) { var o = c.font; c.font = bigFont(o); var r = mt.call(c, t); c.font = o; return r; };
+    c.fillText = function (t, x, y, mw) {
+      if (/EXP/.test(String(t)) && /monospace/.test(c.font)) return;   // 「+EXP +G」の影（大きい字で1回描いている）は描かない
+      var k = fxCv.width / cv.width, m = c.getTransform();
+      fxc.save();
+      fxc.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k);
+      fxc.font = bigFont(c.font); fxc.fillStyle = c.fillStyle; fxc.textAlign = c.textAlign; fxc.textBaseline = c.textBaseline;
+      fxc.globalAlpha = c.globalAlpha; fxc.globalCompositeOperation = "source-over";
+      if (mw === undefined) fxc.fillText(t, x, y); else fxc.fillText(t, x, y, mw);
+      fxc.restore();
+    };
+  })();
 
   // ---- 部屋（# 壁 / . 床 / o 柱）----
   var MAP0 = [
@@ -1903,9 +1929,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var EDARK_HIT = true;   // 敵の大技：true＝発生の瞬間に暗転＋技名（12-10）／false＝構えの始めに暗転（前の形）
   var TGSEL = true, tgE = null;   // 12-19 相手をえらぶ：遠くの1体・1人の技（tg）。tgE＝えらんでいる敵
   var LVSEL = "auto", LVFLAT = true;   /* 12-19 ユーザー：はじめは えらばない */   // 12-19 技の Lv：pick＝えらぶ / auto＝えらばない（★の数の Lv）。LVFLAT＝えらばないとき、ためは Lv で長くならない
-  var autoFire = false, dark = null, DARK_T = 1, DARK_MODE = "each", PS_DEF = 0.5, MOTION = true;
+  var autoFire = false, dark = null, DARK_T = 0.5 /* 12-20 ユーザー：短めを既定に */, DARK_MODE = "each", PS_DEF = 0.5, MOTION = true;
   // 12-04 技ゲージ：100で技が使える。技を出した瞬間に重さ（g）だけへり、時間でもどる。構えているあいだは止まる
-  var GAUGE = true, GR = 12.5, SKCD = true;   // SKCD：12-19 技ゲージ＋技ごとの待ち（cd 秒。自分の技だけ）
+  var GAUGE = true, GR = 8.34, SKCD = true;   /* 12-20 ユーザー：たまる長さは12秒を既定に */   // SKCD：12-19 技ゲージ＋技ごとの待ち（cd 秒。自分の技だけ）
   function gCost(sk, lv) { return sk.g ? sk.g[Math.min(lv, sk.g.length) - 1] : 20 * lv; }
   function gReady(ci) { return CHARS[ci].ag >= 100; }
   function skReady(i) { return GAUGE ? gReady(ctrl) && (!SKCD || cdA(ctrl + curSet)[i] <= 0) : cdA(ctrl + curSet)[i] <= 0; }
