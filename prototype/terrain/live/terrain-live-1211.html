@@ -75,7 +75,7 @@ body:not(.nog) .card { padding-top: 2px; padding-bottom: 2px; }
 body:not(.nog) .card .bars { gap: 1px; }
 .card .ag.full i { background: #eaf8ff; box-shadow: 0 0 5px #8fd6ff; }
 body:not(.agv) .card .ag i { height: 100% !important; }
-/* 行動ゲージを縦にする（12-10）：カードの右はしに細い縦の棒。下からたまる */
+/* 技ゲージを縦にする（12-10）：カードの右はしに細い縦の棒。下からたまる */
 body.agv .card { padding-right: 15px; }
 body.agv .card .ag { position: absolute; right: 5px; top: 5px; bottom: 5px; width: 6px; height: auto; margin: 0; border-radius: 3px; background: #343a48; }
 body.agv .card .ag i { position: absolute; left: 0; bottom: 0; width: 100% !important; height: 100%; }
@@ -253,8 +253,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button data-tgs="1">相手をタップで出す</button><button data-tgs="0">えらばない（前の形）</button>
       </div>
       <div class="grp">
-        <div class="lbl">技の待ち（12-04：行動ゲージ。100で技が使え、出した瞬間に技の重さだけへる。戦闘開始は半分から）</div>
-        <button data-g="1">行動ゲージ</button>
+        <div class="lbl">技の待ち（12-04：技ゲージ。100で技が使え、出した瞬間に技の重さだけへる。戦闘開始は半分から）</div>
+        <button data-g="1">技ゲージ</button>
         <br><button data-skcd="1">＋技ごとの待ち（12-19 見比べ：同じ技は待ちが終わるまで使えない）</button><button data-skcd="0">ゲージだけ（12-09 の形）</button>
         <button data-g="0">前の形（技ごとの再使用）</button>
       </div>
@@ -450,7 +450,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button data-stp="left">左（前の形）</button>
       </div>
       <div class="grp">
-        <div class="lbl">行動ゲージの向き</div>
+        <div class="lbl">技ゲージの向き</div>
         <button data-agv="1">縦（12-10）</button>
         <button data-agv="0">横（前の形）</button>
       </div>
@@ -1259,7 +1259,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     return Math.abs(da) < FAN_HALF;
   }
   // 12-11 大技の危険エリア：構えのあいだ、当たる範囲を地面に赤くぬる（外の線＝当たる所）。
-  // タメゲージ（足もとの輪＝出るまでの時間）とは別の表示。直前に出す技など、タメゲージのない技でもこの範囲だけは出す
+  // ためゲージ（足もとの輪＝出るまでの時間）とは別の表示。直前に出す技など、ためゲージのない技でもこの範囲だけは出す
   var SLAM_R = 36;
   function drawHazards() {
     TARGETS.forEach(function (t) {
@@ -1357,7 +1357,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (!noBar) px(x + 8 - hw / 2 - 1, by - 6, hw + 2, 3, "#1a1420"); if (!noBar) px(x + 8 - hw / 2, by - 5, Math.round(hw * t.hp / t.max), 1, t.hp > t.max * 0.4 ? "#e05a4a" : "#ff9a3a");
       // 大技の構え：赤いリング
       if (t.big && t.wind > 0) {
-        var prog = 1 - t.wind / t.windMax, R = 20, cy = y + 12;   // タメゲージ（出るまでの時間）。危険エリアとは別（drawHazards）
+        var prog = 1 - t.wind / t.windMax, R = 20, cy = y + 12;   // ためゲージ（出るまでの時間）。危険エリアとは別（drawHazards）
         fxRing(x + 8, cy, R, prog, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
 
       }
@@ -1720,7 +1720,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var pr = Math.min(1, P.gauge / AGF), R0 = ringOut(), cy0 = P.y + 10;
       fxRing(c.x, cy0, R0, pr, pr >= 1 ? "#ffd84a" : "#6aa8ff", null, false);
     }
-    // ためのリング（足もとを中心に、1段ごとに一周）
+    // ためゲージ（足もとを中心に、1段ごとに一周）
     if (P.charging) {
       var lv = levelOf(P.charge), prog = lv === 0 ? (P.charge - TAP) / (CH1 - TAP) : lv === 1 ? (P.charge - CH1) / (CH2 - CH1) : 1;
       var R = ringOut(), n = 48, cy = P.y + 10;
@@ -1904,8 +1904,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var TGSEL = true, tgE = null;   // 12-19 相手をえらぶ：遠くの1体・1人の技（tg）。tgE＝えらんでいる敵
   var LVSEL = "auto", LVFLAT = true;   /* 12-19 ユーザー：はじめは えらばない */   // 12-19 技の Lv：pick＝えらぶ / auto＝えらばない（★の数の Lv）。LVFLAT＝えらばないとき、ためは Lv で長くならない
   var autoFire = false, dark = null, DARK_T = 1, DARK_MODE = "each", PS_DEF = 0.5, MOTION = true;
-  // 12-04 行動ゲージ：100で技が使える。技を出した瞬間に重さ（g）だけへり、時間でもどる。構えているあいだは止まる
-  var GAUGE = true, GR = 12.5, SKCD = true;   // SKCD：12-19 行動ゲージ＋技ごとの待ち（cd 秒。自分の技だけ）
+  // 12-04 技ゲージ：100で技が使える。技を出した瞬間に重さ（g）だけへり、時間でもどる。構えているあいだは止まる
+  var GAUGE = true, GR = 12.5, SKCD = true;   // SKCD：12-19 技ゲージ＋技ごとの待ち（cd 秒。自分の技だけ）
   function gCost(sk, lv) { return sk.g ? sk.g[Math.min(lv, sk.g.length) - 1] : 20 * lv; }
   function gReady(ci) { return CHARS[ci].ag >= 100; }
   function skReady(i) { return GAUGE ? gReady(ctrl) && (!SKCD || cdA(ctrl + curSet)[i] <= 0) : cdA(ctrl + curSet)[i] <= 0; }
@@ -2510,7 +2510,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       el.querySelector(".st").textContent = stars;
       // つぎに使えるまで：下から上へ青いゲージがたまる（ためは暖色、待ちは寒色）
       var fr = Math.round((1 - cd / full) * 100);
-      el.querySelector(".cd").style.background = cd > 0 ? (gw ? "rgba(0,0,0,0.6)" : "linear-gradient(to top, rgba(90,160,255,0.55) " + fr + "%, rgba(0,0,0,0.65) " + fr + "%)") : "none";   // 行動ゲージのときは暗くするだけ（たまる様子はステータスのゲージで見せる）
+      el.querySelector(".cd").style.background = cd > 0 ? (gw ? "rgba(0,0,0,0.6)" : "linear-gradient(to top, rgba(90,160,255,0.55) " + fr + "%, rgba(0,0,0,0.65) " + fr + "%)") : "none";   // 技ゲージのときは暗くするだけ（たまる様子はステータスのゲージで見せる）
       el.querySelector(".sec").textContent = cd > 0 ? (gw ? "" : Math.ceil(cd) + "") : (charging && AUTO ? (lvNow > 0 ? "Lv" + lvNow : "…") : "");
       var justReady = skWasCd[i] && !(cd > 0); skWasCd[i] = cd > 0;
       el.className = "sk" + (charging ? " charging" : "") + (cd > 0 || low ? " wait" : "") + (justReady && !low ? (GAUGE ? " gready" : " ready") : "");   // MPがたりない技は光らせない   // 使えるようになった瞬間に青く光る
@@ -5459,14 +5459,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 操作しているキャラの目印：足もとに金の輪、頭の上に金の ▼（ステータスの金わくと同じ色）
   function drawCtrlRing() {
     var c = { x: P.x + 8, y: P.y + 14 };
-    if (FOOTAG && GAUGE) {   // 12-20 ユーザー案：金の点線の輪のかわりに、行動ゲージの輪（ためのリングの外がわ）。満タンで白く光る
+    if (FOOTAG && GAUGE) {   // 12-20 ユーザー案：金の点線の輪のかわりに、技ゲージの輪（ためゲージの外がわ）。満タンで白く光る
       var C = CHARS[ctrl], f = Math.min(1, C.ag / 100), full = f >= 1, gl = full ? 0.75 + 0.25 * Math.sin(performance.now() / 1000 * 6) : 1;
       fxRing(c.x, P.y + 10, big ? 15 : 12, f, full ? "#eaf8ff" : "#8fb4e0", "rgba(52,58,72,0.9)", false, { ry: 0.55, w: full ? 1.8 : 1.4, a: gl });
       return;
     }
     fxRing(c.x, c.y, 10, 1, "rgba(255,216,74,0.9)", null, false, { dash: true, track: false, ry: 0.45, w: 1.2 });
   }
-  // 12-20 ユーザー案：使えるときは、足もとの円から真上に うすい膜（ベール）が立つ。技（行動ゲージ満タン）＝白と水色、
+  // 12-20 ユーザー案：使えるときは、足もとの円から真上に うすい膜（ベール）が立つ。技（技ゲージ満タン）＝白と水色、
   // ドライブゲージ満タン＝黄とだいだいの間（ドライブスキルのパッシブが出ている雰囲気）。両方のときは ドライブが外・技が内。3人とも
   // 見た目の候補 VSTY：A＝なめらかな膜 / B＝たての光のすじ / C＝膜＋のぼる光の輪 / D＝ドット風の膜（3段のすけ方）
   var VSTY = "D", VEIL_SKILL = [190, 232, 255], VEIL_DRIVE = [255, 190, 60];
@@ -5529,10 +5529,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (!o) continue;
       var cx = o.x + 8, fy = o.y + 10, R = big ? 15 : 12, h = big ? 36 : 26, dr = typeof C.lim === "number" && C.lim >= 100, sk = GAUGE && C.ag >= 100;
       if (dr) drawVeil(cx, fy, ringOut(), 0.55, h + 3, VEIL_DRIVE, t, ci);   // ドライブ＝外の輪から
-      if (sk) drawVeil(cx, fy, R, 0.55, h, VEIL_SKILL, t, ci + 7);          // 技＝行動ゲージの輪（内）から
+      if (sk) drawVeil(cx, fy, R, 0.55, h, VEIL_SKILL, t, ci + 7);          // 技＝技ゲージの輪（内）から
     }
   }
-  // 12-20 ユーザー「仲間もいつ使えるか見たい」：3人の頭の右上に印。◆（白・水色）＝行動ゲージ満タン（技が使える）、炎（だいだい）＝オーバードライブが使える
+  // 12-20 ユーザー「仲間もいつ使えるか見たい」：3人の頭の右上に印。◆（白・水色）＝技ゲージ満タン（技が使える）、炎（だいだい）＝オーバードライブが使える
   function drawReadyMarks() {
     if (RDY !== "mark" || !inBattle) return;
     for (var ci = 0; ci < 3; ci++) {
@@ -5674,10 +5674,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // ---- 画面の大きさ ----
   // ---- 配置：スマホ＝プレイ画面の左右に操作 / iPad＝プレイ画面の下の帯に操作 ----
   var layout = "auto";
-  var AGV = true;   // 行動ゲージを縦にする（12-10）
-  var FOOTAG = true;   // 12-20 行動ゲージを足もとの輪（操作キャラ）にも出す
+  var AGV = true;   // 技ゲージを縦にする（12-10）
+  var FOOTAG = true;   // 12-20 技ゲージを足もとの輪（操作キャラ）にも出す
   var RDY = "aura";
-  // 12-20 ユーザー：行動ゲージの輪を内がわに（ベールがその円周から立つので、たまった→使える がつながる）。攻撃・技のためのリングは外がわへ
+  // 12-20 ユーザー：技ゲージの輪を内がわに（ベールがその円周から立つので、たまった→使える がつながる）。攻撃・技のためゲージは外がわへ
   function ringOut() { return FOOTAG ? (big ? 19 : 16) : (big ? 15 : 12); }   // 12-20 使えるときの見せ方：aura＝オーラとベール / mark＝頭の上の印 / off＝ステータスだけ
   var STP = "right";   // 3人のステータスの場所（right＝右のコマンドの近く・12-10 / left＝前の形）
   function place(el, x, y, w, h) { el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; if (w) el.style.width = Math.round(w) + "px"; if (h) el.style.height = Math.round(h) + "px"; }
