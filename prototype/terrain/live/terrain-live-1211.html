@@ -345,6 +345,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <div class="lbl">暗転する技（12-04：表のとおり＝技ごとの「なし・見せ場」と、敵の大技の「合図」）</div>
         <button data-dm="flash">光るだけ（12-20：ふつうの技は止めず、使った人から放射状の光＋技名。見せ場の技・オーバードライブ・敵の大技は暗転）</button>
         <button data-cdot="1">光：ドット風（12-20）</button><button data-cdot="0">光：なめらか</button>
+        <button data-cdim="1">光るだけ＋暗転</button><button data-cdim="0">暗転なし</button>
+        <button data-cstop="1">光るだけ＋停止</button><button data-cstop="0">止めない</button>
         <button data-dm="each">技ごと（12-19：どの技も暗転＋技名。止まる時間は技ごと、見せ場は終わるまで）</button>
         <button data-dm="table">表のとおり</button>
         <button data-dm="sel">前の形（Lvをえらんだ技はいつも）</button>
@@ -1100,7 +1102,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var BURST_LEAD = 0.3;   // 技が出る何秒前に光るか
   // 12-20 ユーザー「詠唱中に何か集まって、光を放って技を出す」：構えの始めから光るまで、まわりから光の粒が集まる。
   // 光るのは出る BURST_LEAD 秒前。ためが短い技でも集まる時間が少しあるよう、構えの半分より前には光らない
-  function burstAt(fireT) { return Math.max(fireT - BURST_LEAD, fireT * 0.55); }
+  function burstAt(fireT) { return CAST_STOP ? fireT : Math.max(fireT - BURST_LEAD, fireT * 0.55); }   // 止めるときは技が出る瞬間（暗転のはじめ）に光る
+  // 12-20 ユーザー「暗転と停止を選べるように。エフェクト＋暗転を見たい」：光るだけ のときの2つの切りかえ
+  var CAST_DIM = true, CAST_STOP = true, CAST_HOLD = 0.4, dimRun = null;   // 12-20 ユーザー：光＋暗転＋停止を見たい（既定）   // CAST_HOLD＝止める長さ（光が出きるまで）
+  function castDark(o) {   // 止めるとき：暗転（または止まるだけ）。光は止まっているあいだに出る
+    o.t = 0; o.max = CAST_HOLD; o.nodim = !CAST_DIM; return o;
+  }
   // 12-20 ユーザー「スピード感がない、斬撃と同じでなめらかすぎる？」→ ドット風（1ドット単位・コマ送り・すけ方3段）を既定に
   var CAST_DOT = true;
   function dotLine(x, y, ang, r0, r1, w, ry) {
@@ -2288,15 +2295,17 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
     if (lv > before && (!P.sk.tgt || lv >= P.sk.tgt)) effects.push({ type: "flash", t: 0, max: 0.25, lv: P.sk.tgt ? P.sk.tgt - 1 : Math.min(2, lv - 1) });
     if ((!P.sk.held && lv >= (P.sk.tgt || 1)) || (autoFire && lv >= skMax())) {
-      var sk0 = P.sk; P.sk0hc = sk0.hc; P.sk0et = sk0.et || null; var useDark = DARK_MODE === "each" ? true : DARK_MODE === "table" || DARK_MODE === "flash" ? d.dk === "show" : (DARK_MODE === "all" || lv >= 3 || !!sk0.tgt);   // 12-04 表のとおり：技ごとの印（見せ場だけ暗転）   // Lv をえらんだ技は、仲間に命じた技と同じく いつも暗転   // 「大技だけ」のときは Lv3 だけ暗転
-      if (useDark) dark = { t: 0, max: DARK_MODE === "each" && d.dk !== "show" ? (d.ps || PS_DEF) : DARK_T, name: d.name, lv: lv, i: sk0.i, set: sk0.set, show: (DARK_MODE === "table" || DARK_MODE === "each") && d.dk === "show" };   // 12-19 技ごと：ps＝止まる秒（なければ PS_DEF）。見せ場（dk:"show"）は技が終わるまで
+      var sk0 = P.sk; P.sk0hc = sk0.hc; P.sk0et = sk0.et || null; var useDark = DARK_MODE === "each" ? true : DARK_MODE === "table" || DARK_MODE === "flash" ? (d.dk === "show" || (DARK_MODE === "flash" && CAST_STOP)) : (DARK_MODE === "all" || lv >= 3 || !!sk0.tgt);   // 12-04 表のとおり：技ごとの印（見せ場だけ暗転）   // Lv をえらんだ技は、仲間に命じた技と同じく いつも暗転   // 「大技だけ」のときは Lv3 だけ暗転
+      if (useDark && DARK_MODE === "flash" && d.dk !== "show") { dark = castDark({ name: d.name, lv: lv, i: sk0.i, set: sk0.set }); if (!sk0.bu) { var bcd = pcenter(); castBurst(bcd.x, P.y + 6, d); } }
+      else if (useDark) dark = { t: 0, max: DARK_MODE === "each" && d.dk !== "show" ? (d.ps || PS_DEF) : DARK_T, name: d.name, lv: lv, i: sk0.i, set: sk0.set, show: (DARK_MODE === "table" || DARK_MODE === "each" || DARK_MODE === "flash") && d.dk === "show" };   // 12-19 技ごと：ps＝止まる秒（なければ PS_DEF）。見せ場（dk:"show"）は技が終わるまで
       if (useDark && d.dk === "show") WIDE_T = DARK_T + 2.2;   // 12-11 全体技：暗転から技が終わるまで部屋全体を映す
       note(CHARS[ctrl].name + "の " + d.name + " Lv" + lv, "skill");
       if (GAUGE) { gUse(ctrl, d, lv); if (SKCD) cdA(sk0.ck)[sk0.i] = d.cd[lv - 1]; } else cdA(sk0.ck)[sk0.i] = d.cd[lv - 1];
       if (!(TRAIN && TFREE)) CHARS[ctrl].mp = Math.max(0, CHARS[ctrl].mp - (sk0.tgt ? selfMp(d, lv) : d.mp)); refreshCards();
       if (d.fx !== "parry") CHARS[ctrl].parry = 0;   // 12-19 ほかの技を使うとパリィは解除
       P.sk = null; P.gauge = 0;   // キャラの行動のクールダウン：技を使ったら通常攻撃も1周待つ
-      if (!useDark && DARK_MODE === "flash" && !sk0.bu) { var bc = pcenter(); castBurst(bc.x, P.y + 6, d); }   // まだ光っていなければ（構えを手で止めていたときなど）出す瞬間に
+      if (!useDark && DARK_MODE === "flash" && !sk0.bu) { var bc = pcenter(); castBurst(bc.x, P.y + 6, d); }
+      if (!useDark && DARK_MODE === "flash" && CAST_DIM) dimRun = { t: 0, max: 0.3, ally: null };   // 暗転だけ（止めない）   // まだ光っていなければ（構えを手で止めていたときなど）出す瞬間に
       if (!useDark) doSkill(sk0.set, sk0.i, lv);
     }
   }
@@ -2571,7 +2580,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
   }
   function drawDark() {
-    if (!dark) return;
+    if (!dark || dark.nodim) return;   // 12-20 止まるだけ（暗転なし）
     var a = Math.min(1, dark.t / 0.08, (dark.max - dark.t) / 0.1);
     ctx.globalAlpha = 0.65 * Math.max(0, a); px(camX - 8, camY - 8, VW + 16, VH + 16, "#05040a"); ctx.globalAlpha = 1;
   }
@@ -2664,6 +2673,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (dark && dark.show) { updateShow(); refreshSkillButtons(); return; }   // 見せ場：技を出す人だけ動く
     if (dark) {                                   // 技の暗転：時間が止まる
       dark.t += 1 / 60 / GSPD;   // 暗転（技名の止まり）は、戦いの速さを変えても長くならない
+      for (var bi = effects.length - 1; bi >= 0; bi--) if (effects[bi].type === "burst") { effects[bi].t += 1 / 60; if (effects[bi].t >= effects[bi].max) effects.splice(bi, 1); }   // 12-20 止まっているあいだも光は動く
       if (dark.t >= dark.max) { var dk = dark; dark = null; if (dk.order) orderSkill(dk.ally, dk.order, dk.lv); else if (dk.ally) allySkill(dk.ally); else if (!dk.enemy) doSkill(dk.set, dk.i, dk.lv); else if (dk.enemy.slamPend) dk.enemy.wind = 0.0001; }
       refreshSkillButtons();
       return;
@@ -2673,6 +2683,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (enc.t >= enc.max) { var e0 = enc; enc = null; spawnBattle(e0); }
       return;
     }
+    if (dimRun) { dimRun.t += 1 / 60; if (dimRun.t >= dimRun.max) dimRun = null; }
     if (endPause > 0) { endPause -= 1 / 60; return; }   // 戦闘終了の止まり
     if (bossKO && bossKO.t < BOSS_STOP) { bossKO.t += 1 / 60; return; }   // ボスをたおした：少しのあいだ時間が止まる
     if (freeze > 0) { freeze--; return; }      // ヒットストップ（当たった瞬間に少し止まる）
@@ -4902,8 +4913,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (GAUGE) gUse(a.ci, o.sk, o.lv);
       note(C.name + "の " + o.sk.name + " Lv" + o.lv, "ally");
       a.healHc = o.hc; a.orderEt = o.et && !inactive(o.et) ? o.et : null;
-      if ((DARK_MODE === "table" || DARK_MODE === "flash") && o.sk.dk !== "show") { if (DARK_MODE === "flash" && !o.bu) castBurst(a.x + 8, a.y + 6, o.sk); orderSkill(a, o.sk, o.lv); }   // 12-04 表のとおり：ふつうの技は止めない（名前だけ）
-      else dark = { t: 0, max: DARK_MODE === "each" && o.sk.dk !== "show" ? (o.sk.ps || PS_DEF) : DARK_T, ally: a, order: o.sk, lv: o.lv, name: o.sk.name, show: DARK_MODE === "table" || (DARK_MODE === "each" && o.sk.dk === "show") };
+      if (DARK_MODE === "flash" && CAST_STOP && o.sk.dk !== "show") { if (!o.bu) castBurst(a.x + 8, a.y + 6, o.sk); dark = castDark({ ally: a, order: o.sk, lv: o.lv, name: o.sk.name }); }
+      else if ((DARK_MODE === "table" || DARK_MODE === "flash") && o.sk.dk !== "show") { if (DARK_MODE === "flash" && !o.bu) castBurst(a.x + 8, a.y + 6, o.sk); if (DARK_MODE === "flash" && CAST_DIM) dimRun = { t: 0, max: 0.3, ally: a }; orderSkill(a, o.sk, o.lv); }   // 12-04 表のとおり：ふつうの技は止めない（名前だけ）
+      else dark = { t: 0, max: DARK_MODE === "each" && o.sk.dk !== "show" ? (o.sk.ps || PS_DEF) : DARK_T, ally: a, order: o.sk, lv: o.lv, name: o.sk.name, show: DARK_MODE === "table" || ((DARK_MODE === "each" || DARK_MODE === "flash") && o.sk.dk === "show") };
     }
   }
   function drawAllyCharge(a) {
@@ -5768,7 +5780,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       drawDark();
       if (dark.ally) drawAlly(dark.ally); else if (dark.enemy) drawEnemy(dark.enemy); else drawPlayer();
     }
-    else drawActors();
+    else {
+      drawActors();
+      if (dimRun) {   // 12-20 暗転だけ（止めない）：うしろを暗くして、技を出す人を上に描きなおす
+        var da = Math.min(1, dimRun.t / 0.05, (dimRun.max - dimRun.t) / 0.1);
+        ctx.globalAlpha = 0.65 * Math.max(0, da); px(camX - 8, camY - 8, VW + 16, VH + 16, "#05040a"); ctx.globalAlpha = 1;
+        if (dimRun.ally) drawAlly(dimRun.ally); else drawPlayerBody();
+      }
+    }
     if ((alliesOut() || selfOn()) && !dark) { drawCtrlMark(); drawReadyMarks(); drawReadyFx(); }   // 操作キャラの ▼ は、ほかのキャラより上に描く
     drawAim();
     drawHealMark();
@@ -6028,6 +6047,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-wpn") === wpn ? "on" : "";
     bs = document.querySelectorAll("button[data-lay]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-lay") === layout ? "on" : "";
+    bs = document.querySelectorAll("button[data-cdim]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-cdim") === "1") === CAST_DIM ? "on" : "";
+    bs = document.querySelectorAll("button[data-cstop]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-cstop") === "1") === CAST_STOP ? "on" : "";
     bs = document.querySelectorAll("button[data-cdot]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-cdot") === "1") === CAST_DOT ? "on" : "";
     bs = document.querySelectorAll("button[data-vsty]");
@@ -6176,6 +6199,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-edk]", function () { EDARK_HIT = this.getAttribute("data-edk") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-stp]", function () { STP = this.getAttribute("data-stp"); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-elv]", function () { ELV = this.getAttribute("data-elv") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-cdim]", function () { CAST_DIM = this.getAttribute("data-cdim") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-cstop]", function () { CAST_STOP = this.getAttribute("data-cstop") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-cdot]", function () { CAST_DOT = this.getAttribute("data-cdot") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-dm]", function () { DARK_MODE = this.getAttribute("data-dm"); refreshButtons(); this.blur(); });
   bindAll("button[data-dk]", function () { DARK_T = +this.getAttribute("data-dk"); refreshButtons(); this.blur(); });
