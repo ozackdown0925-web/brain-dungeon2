@@ -456,8 +456,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       </div>
       <div class="grp">
         <div class="lbl">技・オーバードライブが使えるとき（12-20）</div>
-        <button data-fag="1">足もとの輪＋頭の上の印</button>
-        <button data-fag="0">ステータスだけ（前の形）</button>
+        <button data-fag="aura">足もとの輪＋オーラとベール</button>
+        <button data-fag="mark">足もとの輪＋頭の上の印</button>
+        <button data-fag="off">ステータスだけ（前の形）</button>
       </div>
     </div>
     <p id="info"></p>
@@ -5459,8 +5460,47 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     fxRing(c.x, c.y, 10, 1, "rgba(255,216,74,0.9)", null, false, { dash: true, track: false, ry: 0.45, w: 1.2 });
   }
   // 12-20 ユーザー「仲間もいつ使えるか見たい」：3人の頭の右上に印。◆（白・水色）＝行動ゲージ満タン（技が使える）、炎（だいだい）＝オーバードライブが使える
+  // 12-20 ユーザー案：印のかわりに、ドライブゲージ満タン＝体からオーラ（ドライブスキルのパッシブが出ている雰囲気）、
+  // 行動ゲージ満タン＝足もとの輪から上へ光のベール。3人とも
+  function drawReadyFx() {
+    if (RDY !== "aura" || !inBattle) return;
+    var t = performance.now() / 1000, ci, k;
+    for (ci = 0; ci < 3; ci++) {
+      var C = CHARS[ci]; if (C.down) continue;
+      var o = ci === ctrl ? P : null;
+      if (!o) for (k = 0; k < allies.length; k++) if (allies[k].ci === ci && allies[k].out) o = allies[k];
+      if (!o) continue;
+      var cx = o.x + 8, fy = o.y + 10, R = big ? 19 : 16, ry = 0.55;
+      if (typeof C.lim === "number" && C.lim >= 100) {   // オーラ：体のまわりにだいだいの光と、上へのぼる火の粉
+        fxc.save(); fxc.globalCompositeOperation = "lighter";
+        var top = o.y - (big ? 18 : 8), hgt = fy - top, pulse = 0.75 + 0.25 * Math.sin(t * 5 + ci);
+        var g = fxc.createRadialGradient(cx, fy - hgt * 0.45, 2, cx, fy - hgt * 0.45, hgt * 0.75);
+        g.addColorStop(0, "rgba(255,140,50," + (0.45 * pulse) + ")"); g.addColorStop(1, "rgba(255,90,30,0)");
+        fxc.fillStyle = g; fxc.beginPath(); fxc.ellipse(cx, fy - hgt * 0.45, hgt * 0.55, hgt * 0.8, 0, 0, Math.PI * 2); fxc.fill();
+        for (k = 0; k < 16; k++) {
+          var ph = (t * 0.9 + k / 16 + ci * 0.31) % 1, side = Math.sin(k * 2.39 + ci), ax = cx + side * (7 + 2 * Math.sin(t * 3 + k)) * (1 - ph * 0.4), ay = fy - 2 - ph * (hgt + 6);
+          var sz = 2.2 * (1 - ph) + 0.7;
+          fxc.fillStyle = ph < 0.5 ? "rgba(255,233,160," + (1 - ph) + ")" : "rgba(255,122,42," + (1 - ph) + ")";
+          fxc.beginPath(); fxc.ellipse(ax, ay, sz * 0.8, sz * 1.6, 0, 0, Math.PI * 2); fxc.fill();
+        }
+        fxc.restore();
+      }
+      if (GAUGE && C.ag >= 100) {   // ベール：足もとの輪から上へ、白と水色の光のすだれ（上ほど消える）
+        fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.lineCap = "round";
+        var N = 26, h0 = big ? 18 : 14;
+        for (k = 0; k < N; k++) {
+          var a = k / N * Math.PI * 2, px0 = cx + Math.cos(a) * R * 0.85, py0 = fy + Math.sin(a) * R * ry * 0.85, front = Math.sin(a) > 0;
+          var h = h0 * (0.6 + 0.4 * Math.sin(t * 4 + k * 1.7 + ci)), al = (front ? 0.5 : 0.65) * (0.8 + 0.2 * Math.sin(t * 6 + k));
+          var gv = fxc.createLinearGradient(px0, py0, px0, py0 - h);
+          gv.addColorStop(0, "rgba(234,248,255," + al + ")"); gv.addColorStop(0.5, "rgba(143,214,255," + (al * 0.5) + ")"); gv.addColorStop(1, "rgba(143,214,255,0)");
+          fxc.strokeStyle = gv; fxc.lineWidth = 2; fxc.beginPath(); fxc.moveTo(px0, py0); fxc.lineTo(px0, py0 - h); fxc.stroke();
+        }
+        fxc.restore();
+      }
+    }
+  }
   function drawReadyMarks() {
-    if (!FOOTAG || !inBattle) return;
+    if (RDY !== "mark" || !inBattle) return;
     for (var ci = 0; ci < 3; ci++) {
       var C = CHARS[ci]; if (C.down) continue;
       var o = ci === ctrl ? P : null, k;
@@ -5579,7 +5619,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (dark.ally) drawAlly(dark.ally); else if (dark.enemy) drawEnemy(dark.enemy); else drawPlayer();
     }
     else drawActors();
-    if ((alliesOut() || selfOn()) && !dark) { drawCtrlMark(); drawReadyMarks(); }   // 操作キャラの ▼ は、ほかのキャラより上に描く
+    if ((alliesOut() || selfOn()) && !dark) { drawCtrlMark(); drawReadyMarks(); drawReadyFx(); }   // 操作キャラの ▼ は、ほかのキャラより上に描く
     drawAim();
     drawHealMark();
     drawSkillRing();
@@ -5601,7 +5641,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // ---- 配置：スマホ＝プレイ画面の左右に操作 / iPad＝プレイ画面の下の帯に操作 ----
   var layout = "auto";
   var AGV = true;   // 行動ゲージを縦にする（12-10）
-  var FOOTAG = true;   // 12-20 行動ゲージを足もとの輪（操作キャラ）と頭の上の印（3人）にも出す
+  var FOOTAG = true;   // 12-20 行動ゲージを足もとの輪（操作キャラ）にも出す
+  var RDY = "aura";   // 12-20 使えるときの見せ方：aura＝オーラとベール / mark＝頭の上の印 / off＝ステータスだけ
   var STP = "right";   // 3人のステータスの場所（right＝右のコマンドの近く・12-10 / left＝前の形）
   function place(el, x, y, w, h) { el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; if (w) el.style.width = Math.round(w) + "px"; if (h) el.style.height = Math.round(h) + "px"; }
   // 仮のミニマップ：5x4 の部屋。今いる部屋=金・行った部屋=緑・まだ行っていない=暗、入口=青・出口=赤（前作の地図の決まりと同じ色）
@@ -5835,7 +5876,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     bs = document.querySelectorAll("button[data-lay]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-lay") === layout ? "on" : "";
     bs = document.querySelectorAll("button[data-fag]");
-    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-fag") === "1") === FOOTAG ? "on" : "";
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-fag") === RDY ? "on" : "";
     bs = document.querySelectorAll("button[data-agv]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-agv") === "1") === AGV ? "on" : "";
     document.body.classList.toggle("agv", AGV);
@@ -5964,7 +6005,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   document.getElementById("hudBtn").addEventListener("click", function () { showHud = !showHud; refreshButtons(); this.blur(); });
   bindAll("button[data-g]", function () { GAUGE = this.getAttribute("data-g") === "1"; skShown = ["", "", ""]; refreshButtons(); this.blur(); });
   bindAll("button[data-gr]", function () { GR = Number(this.getAttribute("data-gr")); refreshButtons(); this.blur(); });
-  bindAll("button[data-fag]", function () { FOOTAG = this.getAttribute("data-fag") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-fag]", function () { RDY = this.getAttribute("data-fag"); FOOTAG = RDY !== "off"; refreshButtons(); this.blur(); });
   bindAll("button[data-agv]", function () { AGV = this.getAttribute("data-agv") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-pb]", function () { PEACE_BTN = this.getAttribute("data-pb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-srch]", function () { SEARCH = this.getAttribute("data-srch"); refreshButtons(); this.blur(); });
@@ -6039,8 +6080,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-limset]", function () { var v = Number(this.getAttribute("data-limset")); CHARS.forEach(function (C) { C.lim = v; }); limSave(); limArm = null; skShown = ["", "", ""]; refreshLim(true); this.blur(); });   // 12-12 リミットのためし
   bindAll("button[data-big]", function () { big = this.getAttribute("data-big") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("grid").addEventListener("click", function () { showGrid = !showGrid; refreshButtons(); this.blur(); });
-  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.fag !== undefined) FOOTAG = !!saved.fag; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.lvs2) LVSEL = saved.lvs2; if (saved.lvt !== undefined) LVFLAT = !!saved.lvt; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
-  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, fag: FOOTAG, af: autoFire, lvs2: LVSEL, lvt: LVFLAT, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
+  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.rdy) { RDY = saved.rdy; FOOTAG = RDY !== "off"; } if (saved.af !== undefined) autoFire = !!saved.af; if (saved.lvs2) LVSEL = saved.lvs2; if (saved.lvt !== undefined) LVFLAT = !!saved.lvt; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
+  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, rdy: RDY, af: autoFire, lvs2: LVSEL, lvt: LVFLAT, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
   var TRAIN_START = false;   // 12-19 技の試作のページは true にして、開いたらすぐ訓練場（崖の部屋の試作は false のまま）
   if (TRAIN_START) { trainBack = roomCols; TRAIN = true; buildRoom(30); } else buildRoom(roomCols);
   refreshButtons();
