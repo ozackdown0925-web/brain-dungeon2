@@ -1096,6 +1096,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   // 12-20 ユーザー案（FF6 のように）：暗転のかわりに、技を使った人を中心に放射状の光が出る。止めない。術は属性の色をうっすら
   var BURST_COL = { fire: "#ffb070", water: "#8fd0ff", wind: "#a8f0b8", earth: "#e8c888", light: "#fff2a0", dark: "#c8a0ff" };
+  var BURST_LEAD = 0.3;   // 技が出る何秒前に光るか
   function castBurst(x, y, d) { effects.push({ type: "burst", x: x, y: y, t: 0, max: 0.5, col: (d && BURST_COL[d.el]) || "#ffffff", seed: Math.random() * 6.28 }); }
   function updateEffects() {
     var dt = 1 / 60, i;
@@ -2214,6 +2215,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var d = SKILLS[P.sk.set][P.sk.i], before = skLevel();
     P.sk.t += dt;
     var lv = skLevel();
+    // 12-20 ユーザー「発動から逆算で」：光るのは技が出る BURST_LEAD 秒前（ためが短い技は構えの始め）。待ちは増やさない
+    if (DARK_MODE === "flash" && !P.sk.bu && d.dk !== "show") {
+      var fireT = (P.sk.flat ? 1 : (P.sk.tgt || d.max)) * d.lap;
+      if (P.sk.t >= fireT - BURST_LEAD) { P.sk.bu = true; var bc0 = pcenter(); castBurst(bc0.x, P.y + 6, d); }
+    }
     if (lv > before && (!P.sk.tgt || lv >= P.sk.tgt)) effects.push({ type: "flash", t: 0, max: 0.25, lv: P.sk.tgt ? P.sk.tgt - 1 : Math.min(2, lv - 1) });
     if ((!P.sk.held && lv >= (P.sk.tgt || 1)) || (autoFire && lv >= skMax())) {
       var sk0 = P.sk; P.sk0hc = sk0.hc; P.sk0et = sk0.et || null; var useDark = DARK_MODE === "each" ? true : DARK_MODE === "table" || DARK_MODE === "flash" ? d.dk === "show" : (DARK_MODE === "all" || lv >= 3 || !!sk0.tgt);   // 12-04 表のとおり：技ごとの印（見せ場だけ暗転）   // Lv をえらんだ技は、仲間に命じた技と同じく いつも暗転   // 「大技だけ」のときは Lv3 だけ暗転
@@ -2224,7 +2230,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (!(TRAIN && TFREE)) CHARS[ctrl].mp = Math.max(0, CHARS[ctrl].mp - (sk0.tgt ? selfMp(d, lv) : d.mp)); refreshCards();
       if (d.fx !== "parry") CHARS[ctrl].parry = 0;   // 12-19 ほかの技を使うとパリィは解除
       P.sk = null; P.gauge = 0;   // キャラの行動のクールダウン：技を使ったら通常攻撃も1周待つ
-      if (!useDark && DARK_MODE === "flash") { var bc = pcenter(); castBurst(bc.x, P.y + 6, d); }
+      if (!useDark && DARK_MODE === "flash" && !sk0.bu) { var bc = pcenter(); castBurst(bc.x, P.y + 6, d); }   // まだ光っていなければ（構えを手で止めていたときなど）出す瞬間に
       if (!useDark) doSkill(sk0.set, sk0.i, lv);
     }
   }
@@ -4812,7 +4818,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     o.t += dt;
     var lvNow = o.flat ? (o.t >= ACYC ? o.lv : 0) : Math.min(o.lv, Math.floor(o.t / ACYC)), done = o.t >= (o.flat ? ACYC : o.lv * ACYC);
     if (lvNow > (o.shown || 0)) { o.shown = lvNow; }
-    var inReach = true;
+    var inReach = true, fireT2 = o.flat ? ACYC : o.lv * ACYC;
     if (o.sk.k !== "heal") {
       var tgt = o.et && !inactive(o.et) ? o.et : nearestTarget(a.x + 8, a.y + 8, 999, { x: a.x + 8, y: a.y + 8 }, a);   // 12-19 えらんだ敵がいればその敵へ
       if (tgt) {
@@ -4823,12 +4829,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (!inReach) goTo(a, tc.x - a.aimx * (rr - 6) - 8, tc.y - a.aimy * (rr - 6) - 8, 66); else a.moving = false;
       }
     } else a.moving = false;
+    if (DARK_MODE === "flash" && !o.bu && o.sk.dk !== "show" && inReach && !dark && o.t >= fireT2 - BURST_LEAD) { o.bu = true; castBurst(a.x + 8, a.y + 6, o.sk); }   // 12-20 出る少し前に光る（届く所にいるときだけ）
     if (done && inReach && !dark) {
       a.order = null;
       if (GAUGE) gUse(a.ci, o.sk, o.lv);
       note(C.name + "の " + o.sk.name + " Lv" + o.lv, "ally");
       a.healHc = o.hc; a.orderEt = o.et && !inactive(o.et) ? o.et : null;
-      if ((DARK_MODE === "table" || DARK_MODE === "flash") && o.sk.dk !== "show") { if (DARK_MODE === "flash") castBurst(a.x + 8, a.y + 6, o.sk); orderSkill(a, o.sk, o.lv); }   // 12-04 表のとおり：ふつうの技は止めない（名前だけ）
+      if ((DARK_MODE === "table" || DARK_MODE === "flash") && o.sk.dk !== "show") { if (DARK_MODE === "flash" && !o.bu) castBurst(a.x + 8, a.y + 6, o.sk); orderSkill(a, o.sk, o.lv); }   // 12-04 表のとおり：ふつうの技は止めない（名前だけ）
       else dark = { t: 0, max: DARK_MODE === "each" && o.sk.dk !== "show" ? (o.sk.ps || PS_DEF) : DARK_T, ally: a, order: o.sk, lv: o.lv, name: o.sk.name, show: DARK_MODE === "table" || (DARK_MODE === "each" && o.sk.dk === "show") };
     }
   }
