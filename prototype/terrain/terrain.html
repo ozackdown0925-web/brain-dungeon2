@@ -75,7 +75,7 @@ body:not(.nog) .card { padding-top: 2px; padding-bottom: 2px; }
 body:not(.nog) .card .bars { gap: 1px; }
 .card .ag.full i { background: #eaf8ff; box-shadow: 0 0 5px #8fd6ff; }
 body:not(.agv) .card .ag i { height: 100% !important; }
-/* 行動ゲージを縦にする（12-10）：カードの右はしに細い縦の棒。下からたまる */
+/* 技ゲージを縦にする（12-10）：カードの右はしに細い縦の棒。下からたまる */
 body.agv .card { padding-right: 15px; }
 body.agv .card .ag { position: absolute; right: 5px; top: 5px; bottom: 5px; width: 6px; height: auto; margin: 0; border-radius: 3px; background: #343a48; }
 body.agv .card .ag i { position: absolute; left: 0; bottom: 0; width: 100% !important; height: 100%; }
@@ -253,14 +253,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button data-tgs="1">相手をタップで出す</button><button data-tgs="0">えらばない（前の形）</button>
       </div>
       <div class="grp">
-        <div class="lbl">技の待ち（12-04：行動ゲージ。100で技が使え、出した瞬間に技の重さだけへる。戦闘開始は半分から）</div>
-        <button data-g="1">行動ゲージ</button>
+        <div class="lbl">技の待ち（12-04：技ゲージ。100で技が使え、出した瞬間に技の重さだけへる。戦闘開始は半分から）</div>
+        <button data-g="1">技ゲージ</button>
         <br><button data-skcd="1">＋技ごとの待ち（12-19 見比べ：同じ技は待ちが終わるまで使えない）</button><button data-skcd="0">ゲージだけ（12-09 の形）</button>
         <button data-g="0">前の形（技ごとの再使用）</button>
       </div>
       <div class="grp">
         <div class="lbl">ゲージがたまる速さ（0→100）</div>
-        <button data-gr="20">はやい 5秒</button><button data-gr="12.5">ふつう 8秒</button><button data-gr="8.4">おそい 12秒</button>
+        <button data-gr="20">はやい 5秒</button><button data-gr="12.5">ふつう 8秒</button><button data-gr="8.34">おそい 12秒（12-20 既定）</button>
       </div>
       <div class="grp">
         <div class="lbl">技の動き（12-04：キャラの絵はそのまま、コードで動かす）</div>
@@ -365,7 +365,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       </div>
       <div class="grp">
         <div class="lbl">暗転の長さ（時間が止まる）</div>
-        <button data-dk="0.5">短め</button>
+        <button data-dk="0.5">短め（12-20 既定）</button>
         <button data-dk="1">ふつう</button>
         <button data-dk="1.5">長め</button>
       </div>
@@ -450,9 +450,22 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button data-stp="left">左（前の形）</button>
       </div>
       <div class="grp">
-        <div class="lbl">行動ゲージの向き</div>
+        <div class="lbl">技ゲージの向き</div>
         <button data-agv="1">縦（12-10）</button>
         <button data-agv="0">横（前の形）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">技・オーバードライブが使えるとき（12-20）</div>
+        <button data-fag="aura">足もとの輪＋オーラとベール</button>
+        <button data-fag="mark">足もとの輪＋頭の上の印</button>
+        <button data-fag="off">ステータスだけ（前の形）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">ベールの描き方（12-20）</div>
+        <button data-vsty="D">ドット風の膜</button>
+        <button data-vsty="A">なめらかな膜</button>
+        <button data-vsty="B">たての光のすじ</button>
+        <button data-vsty="C">膜＋のぼる光の輪</button>
       </div>
     </div>
     <p id="info"></p>
@@ -475,6 +488,32 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   fxCv.style.position = "absolute"; fxCv.style.pointerEvents = "none";
   cv.parentNode.insertBefore(fxCv, cv.nextSibling);
   var fxc = fxCv.getContext("2d"), FXK = 2;
+  // 12-20 文字をくっきり・大きく（12-11 につなげた試作の枠の外 play/flow.js の sharpText で直したものを、試作の中にも入れた）。
+  // ゲームの絵は 480 ドットの canvas を拡大しているので、文字も同じ canvas だとぼやける。文字だけを画面の細かさの重ね canvas（fxCv）に描きなおす
+  (function () {
+    var c = cv.getContext("2d");
+    if (!c.getTransform || c.__sharp) return;
+    c.__sharp = true;   // つなげた試作（flow.js）も同じ印を見て二重にしない
+    function bigFont(font) {
+      return font.replace(/(\d+(?:\.\d+)?)px/, function (a, n) {
+        n = parseFloat(n);
+        var r = /monospace/.test(font) && n <= 9 ? 1.65 : n <= 7 ? 1.4 : n <= 8 ? 1.3 : n <= 10 ? 1.25 : n <= 15 ? 1.15 : 1.1;
+        return (Math.round(n * r * 2) / 2) + "px";
+      });
+    }
+    var mt = c.measureText;
+    c.measureText = function (t) { var o = c.font; c.font = bigFont(o); var r = mt.call(c, t); c.font = o; return r; };
+    c.fillText = function (t, x, y, mw) {
+      if (/EXP/.test(String(t)) && /monospace/.test(c.font)) return;   // 「+EXP +G」の影（大きい字で1回描いている）は描かない
+      var k = fxCv.width / cv.width, m = c.getTransform();
+      fxc.save();
+      fxc.setTransform(m.a * k, m.b * k, m.c * k, m.d * k, m.e * k, m.f * k);
+      fxc.font = bigFont(c.font); fxc.fillStyle = c.fillStyle; fxc.textAlign = c.textAlign; fxc.textBaseline = c.textBaseline;
+      fxc.globalAlpha = c.globalAlpha; fxc.globalCompositeOperation = "source-over";
+      if (mw === undefined) fxc.fillText(t, x, y); else fxc.fillText(t, x, y, mw);
+      fxc.restore();
+    };
+  })();
 
   // ---- 部屋（# 壁 / . 床 / o 柱）----
   var MAP0 = [
@@ -1246,7 +1285,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     return Math.abs(da) < FAN_HALF;
   }
   // 12-11 大技の危険エリア：構えのあいだ、当たる範囲を地面に赤くぬる（外の線＝当たる所）。
-  // タメゲージ（足もとの輪＝出るまでの時間）とは別の表示。直前に出す技など、タメゲージのない技でもこの範囲だけは出す
+  // ためゲージ（足もとの輪＝出るまでの時間）とは別の表示。直前に出す技など、ためゲージのない技でもこの範囲だけは出す
   var SLAM_R = 36;
   function drawHazards() {
     TARGETS.forEach(function (t) {
@@ -1344,7 +1383,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (!noBar) px(x + 8 - hw / 2 - 1, by - 6, hw + 2, 3, "#1a1420"); if (!noBar) px(x + 8 - hw / 2, by - 5, Math.round(hw * t.hp / t.max), 1, t.hp > t.max * 0.4 ? "#e05a4a" : "#ff9a3a");
       // 大技の構え：赤いリング
       if (t.big && t.wind > 0) {
-        var prog = 1 - t.wind / t.windMax, R = 20, cy = y + 12;   // タメゲージ（出るまでの時間）。危険エリアとは別（drawHazards）
+        var prog = 1 - t.wind / t.windMax, R = 20, cy = y + 12;   // ためゲージ（出るまでの時間）。危険エリアとは別（drawHazards）
         fxRing(x + 8, cy, R, prog, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
 
       }
@@ -1704,13 +1743,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     // 自動ため：攻撃の輪（1周目＝青の待ち→黄でふつうの攻撃OK、2周目＝橙、3周目＝赤）。技の構え中は出さない
     // 12-12 聖剣式：攻撃のあと輪が青でたまり、100%で黄。ためは1段だけ（Lv2・Lv3のためはなし）
     if (AUTO && !P.sk && (inBattle || P.gauge < AGF) && !(P.busy > 0)) {
-      var pr = Math.min(1, P.gauge / AGF), R0 = big ? 15 : 12, cy0 = P.y + 10;
+      var pr = Math.min(1, P.gauge / AGF), R0 = ringOut(), cy0 = P.y + 10;
       fxRing(c.x, cy0, R0, pr, pr >= 1 ? "#ffd84a" : "#6aa8ff", null, false);
     }
-    // ためのリング（足もとを中心に、1段ごとに一周）
+    // ためゲージ（足もとを中心に、1段ごとに一周）
     if (P.charging) {
       var lv = levelOf(P.charge), prog = lv === 0 ? (P.charge - TAP) / (CH1 - TAP) : lv === 1 ? (P.charge - CH1) / (CH2 - CH1) : 1;
-      var R = big ? 15 : 12, n = 48, cy = P.y + 10;
+      var R = ringOut(), n = 48, cy = P.y + 10;
       fxRing(c.x, cy, R, prog, LVCOL[Math.min(2, lv + 1)], lv === 0 ? null : LVCOL[lv], false);
       if (lv === 2 && Math.floor(P.charge * 12) % 2 === 0) {     // ため2：きらきら
         for (k = 0; k < 4; k++) { var a2 = P.charge * 6 + k * Math.PI / 2; fxDot(c.x + Math.cos(a2) * (R + 3), c.y - 6 + Math.sin(a2) * 10, 0.9, "#fff"); }
@@ -1783,7 +1822,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         ctx.globalAlpha = 1;
       } else if (e.type === "flash") {
         // 段階が上がった：足もとから その段階の色の輪が広がって消える
-        var fc = pcenter(), fr = (big ? 15 : 12) + p * 8; fxRing(fc.x, P.y + 10, fr, 1, LVCOL[Math.min(2, e.lv)], null, false, { track: false, a: 1 - p, w: 1.8 });
+        var fc = pcenter(), fr = ringOut() + p * 8; fxRing(fc.x, P.y + 10, fr, 1, LVCOL[Math.min(2, e.lv)], null, false, { track: false, a: 1 - p, w: 1.8 });
       }
     }
     flushRings();
@@ -1890,9 +1929,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var EDARK_HIT = true;   // 敵の大技：true＝発生の瞬間に暗転＋技名（12-10）／false＝構えの始めに暗転（前の形）
   var TGSEL = true, tgE = null;   // 12-19 相手をえらぶ：遠くの1体・1人の技（tg）。tgE＝えらんでいる敵
   var LVSEL = "auto", LVFLAT = true;   /* 12-19 ユーザー：はじめは えらばない */   // 12-19 技の Lv：pick＝えらぶ / auto＝えらばない（★の数の Lv）。LVFLAT＝えらばないとき、ためは Lv で長くならない
-  var autoFire = false, dark = null, DARK_T = 1, DARK_MODE = "each", PS_DEF = 0.5, MOTION = true;
-  // 12-04 行動ゲージ：100で技が使える。技を出した瞬間に重さ（g）だけへり、時間でもどる。構えているあいだは止まる
-  var GAUGE = true, GR = 12.5, SKCD = true;   // SKCD：12-19 行動ゲージ＋技ごとの待ち（cd 秒。自分の技だけ）
+  var autoFire = false, dark = null, DARK_T = 0.5 /* 12-20 ユーザー：短めを既定に */, DARK_MODE = "each", PS_DEF = 0.5, MOTION = true;
+  // 12-04 技ゲージ：100で技が使える。技を出した瞬間に重さ（g）だけへり、時間でもどる。構えているあいだは止まる
+  var GAUGE = true, GR = 8.34, SKCD = true;   /* 12-20 ユーザー：たまる長さは12秒を既定に */   // SKCD：12-19 技ゲージ＋技ごとの待ち（cd 秒。自分の技だけ）
   function gCost(sk, lv) { return sk.g ? sk.g[Math.min(lv, sk.g.length) - 1] : 20 * lv; }
   function gReady(ci) { return CHARS[ci].ag >= 100; }
   function skReady(i) { return GAUGE ? gReady(ctrl) && (!SKCD || cdA(ctrl + curSet)[i] <= 0) : cdA(ctrl + curSet)[i] <= 0; }
@@ -2430,7 +2469,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var d = SKILLS[P.sk.set][P.sk.i], lv = skLevel(), c = pcenter();
     var mx = skMax(), prog = lv >= mx ? 1 : (P.sk.t - lv * d.lap) / d.lap;
     var one = !!P.sk.tgt; if (one) prog = Math.min(1, P.sk.t / skNeed());   // Lv をえらんだ技：えらんだ Lv の色1つで、全部のためを1周
-    var R = big ? 16 : 13, n = 56, cy = P.y + 10, k;
+    var R = FOOTAG ? ringOut() + 1 : big ? 16 : 13, n = 56, cy = P.y + 10, k;
     var blink = lv >= mx && Math.floor(P.sk.t * 10) % 2 === 0;
     if (one) fxRing(c.x, cy, R, prog, SKCOL[mx - 1], null, blink);
     else fxRing(c.x, cy, R, lv >= mx ? 1 : prog, SKCOL[Math.min(2, lv)], lv === 0 ? null : SKCOL[lv - 1], blink);
@@ -2497,7 +2536,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       el.querySelector(".st").textContent = stars;
       // つぎに使えるまで：下から上へ青いゲージがたまる（ためは暖色、待ちは寒色）
       var fr = Math.round((1 - cd / full) * 100);
-      el.querySelector(".cd").style.background = cd > 0 ? (gw ? "rgba(0,0,0,0.6)" : "linear-gradient(to top, rgba(90,160,255,0.55) " + fr + "%, rgba(0,0,0,0.65) " + fr + "%)") : "none";   // 行動ゲージのときは暗くするだけ（たまる様子はステータスのゲージで見せる）
+      el.querySelector(".cd").style.background = cd > 0 ? (gw ? "rgba(0,0,0,0.6)" : "linear-gradient(to top, rgba(90,160,255,0.55) " + fr + "%, rgba(0,0,0,0.65) " + fr + "%)") : "none";   // 技ゲージのときは暗くするだけ（たまる様子はステータスのゲージで見せる）
       el.querySelector(".sec").textContent = cd > 0 ? (gw ? "" : Math.ceil(cd) + "") : (charging && AUTO ? (lvNow > 0 ? "Lv" + lvNow : "…") : "");
       var justReady = skWasCd[i] && !(cd > 0); skWasCd[i] = cd > 0;
       el.className = "sk" + (charging ? " charging" : "") + (cd > 0 || low ? " wait" : "") + (justReady && !low ? (GAUGE ? " gready" : " ready") : "");   // MPがたりない技は光らせない   // 使えるようになった瞬間に青く光る
@@ -5446,7 +5485,101 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 操作しているキャラの目印：足もとに金の輪、頭の上に金の ▼（ステータスの金わくと同じ色）
   function drawCtrlRing() {
     var c = { x: P.x + 8, y: P.y + 14 };
+    if (FOOTAG && GAUGE) {   // 12-20 ユーザー案：金の点線の輪のかわりに、技ゲージの輪（ためゲージの外がわ）。満タンで白く光る
+      var C = CHARS[ctrl], f = Math.min(1, C.ag / 100), full = f >= 1, gl = full ? 0.75 + 0.25 * Math.sin(performance.now() / 1000 * 6) : 1;
+      fxRing(c.x, P.y + 10, big ? 15 : 12, f, full ? "#eaf8ff" : "#8fb4e0", "rgba(52,58,72,0.9)", false, { ry: 0.55, w: full ? 1.8 : 1.4, a: gl });
+      return;
+    }
     fxRing(c.x, c.y, 10, 1, "rgba(255,216,74,0.9)", null, false, { dash: true, track: false, ry: 0.45, w: 1.2 });
+  }
+  // 12-20 ユーザー案：使えるときは、足もとの円から真上に うすい膜（ベール）が立つ。技（技ゲージ満タン）＝白と水色、
+  // ドライブゲージ満タン＝黄とだいだいの間（ドライブスキルのパッシブが出ている雰囲気）。両方のときは ドライブが外・技が内。3人とも
+  // 見た目の候補 VSTY：A＝なめらかな膜 / B＝たての光のすじ / C＝膜＋のぼる光の輪 / D＝ドット風の膜（3段のすけ方）
+  var VSTY = "D", VEIL_SKILL = [190, 232, 255], VEIL_DRIVE = [255, 190, 60];
+  function rgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")"; }
+  function drawVeil(cx, fy, R, ry, h, col, t, seed) {
+    var c = fxc, k, x, a, pulse = 0.85 + 0.15 * Math.sin(t * 3 + seed);
+    c.save();
+    if (VSTY === "D") {   // ドット風：1ドットごとに、高さに合わせて3段のすけ方
+      var lv = [0.75, 0.5, 0.26];   // 12-20 ユーザー「もうちょっと透過弱く」
+      for (x = Math.round(cx - R); x <= Math.round(cx + R); x++) {
+        var dx = (x + 0.5 - cx) / R; if (Math.abs(dx) > 1) continue;
+        var by = fy + Math.sqrt(1 - dx * dx) * R * ry, ty = fy - Math.sqrt(1 - dx * dx) * R * ry, rim = Math.abs(dx) > 0.82;
+        var hh = Math.round(h * (0.9 + 0.1 * Math.sin(t * 2 + x * 0.5 + seed)));
+        for (var yy = 0; yy < hh; yy++) {
+          var f = yy / hh, al = (f < 0.34 ? lv[0] : f < 0.67 ? lv[1] : lv[2]) * (rim ? 1.6 : 0.5) * pulse;   // 顔が見えるよう、中はうすく・ふちを濃く
+          c.fillStyle = rgba(col, al); c.fillRect(x, Math.round(by) - yy - 1, 1, 1);
+          if (!rim) { c.fillStyle = rgba(col, al * 0.7); c.fillRect(x, Math.round(ty) - yy - 1, 1, 1); }
+        }
+      }
+      c.fillStyle = rgba([255, 255, 255], 0.5 * pulse);
+      for (x = Math.round(cx - R); x <= Math.round(cx + R); x++) { var d2 = (x + 0.5 - cx) / R; if (Math.abs(d2) <= 1) c.fillRect(x, Math.round(fy + Math.sqrt(1 - d2 * d2) * R * ry) - 1, 1, 1); }
+      c.restore(); return;
+    }
+    if (VSTY === "B") {   // たての光のすじ（ゆれない、まっすぐ）。すじが少しずつ上へ流れる
+      c.lineCap = "butt";
+      for (k = 0; k < 30; k++) {
+        a = k / 30 * Math.PI * 2; x = cx + Math.cos(a) * R; var y0 = fy + Math.sin(a) * R * ry, front = Math.sin(a) > 0;
+        var g = c.createLinearGradient(x, y0, x, y0 - h);
+        var al0 = (front ? 0.45 : 0.6) * (0.6 + 0.4 * Math.abs(Math.cos(a))) * pulse;
+        g.addColorStop(0, rgba(col, al0)); g.addColorStop(1, rgba(col, 0));
+        c.strokeStyle = g; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0 - h); c.stroke();
+        var fl = (t * 0.8 + k * 0.37) % 1;   // 上へ流れる明るい所
+        c.strokeStyle = rgba([255, 255, 255], 0.5 * (1 - fl)); c.beginPath(); c.moveTo(x, y0 - fl * h); c.lineTo(x, y0 - fl * h - 3); c.stroke();
+      }
+      c.restore(); return;
+    }
+    // A・C：なめらかな膜。円柱の形にぬり、両はしの縁を明るく、上へ消える
+    var g2 = c.createLinearGradient(0, fy + R * ry, 0, fy - h);
+    g2.addColorStop(0, rgba(col, 0.5 * pulse)); g2.addColorStop(0.6, rgba(col, 0.25 * pulse)); g2.addColorStop(1, rgba(col, 0));
+    c.fillStyle = g2; c.beginPath(); c.ellipse(cx, fy, R, R * ry, 0, 0, Math.PI); c.lineTo(cx - R, fy - h); c.lineTo(cx + R, fy - h); c.closePath(); c.fill();
+    for (k = -1; k <= 1; k += 2) {   // 縁（左右のはし）を明るく＝膜のふち
+      var gr = c.createLinearGradient(0, fy, 0, fy - h);
+      gr.addColorStop(0, rgba([255, 255, 255], 0.6 * pulse)); gr.addColorStop(1, rgba([255, 255, 255], 0));
+      c.strokeStyle = gr; c.lineWidth = 1.2; c.beginPath(); c.moveTo(cx + k * (R - 0.6), fy); c.lineTo(cx + k * (R - 0.6), fy - h); c.stroke();
+    }
+    c.strokeStyle = rgba([255, 255, 255], 0.55 * pulse); c.lineWidth = 1; c.beginPath(); c.ellipse(cx, fy, R, R * ry, 0, 0, Math.PI); c.stroke();
+    if (VSTY === "C") for (k = 0; k < 2; k++) {   // のぼる光の輪
+      var p = (t * 0.7 + k * 0.5 + seed * 0.13) % 1, yr = fy - p * h;
+      c.strokeStyle = rgba(col, 0.7 * (1 - p)); c.lineWidth = 1.2; c.beginPath(); c.ellipse(cx, yr, R * (1 - p * 0.08), R * ry * (1 - p * 0.08), 0, 0, Math.PI * 2); c.stroke();
+    }
+    c.restore();
+  }
+  function drawReadyFx() {
+    if (RDY !== "aura" || !inBattle) return;
+    var t = performance.now() / 1000, ci, k;
+    for (ci = 0; ci < 3; ci++) {
+      var C = CHARS[ci]; if (C.down) continue;
+      var o = ci === ctrl ? P : null;
+      if (!o) for (k = 0; k < allies.length; k++) if (allies[k].ci === ci && allies[k].out) o = allies[k];
+      if (!o) continue;
+      var cx = o.x + 8, fy = o.y + 10, R = big ? 15 : 12, h = big ? 36 : 26, dr = typeof C.lim === "number" && C.lim >= 100, sk = GAUGE && C.ag >= 100;
+      if (dr) drawVeil(cx, fy, ringOut(), 0.55, h + 3, VEIL_DRIVE, t, ci);   // ドライブ＝外の輪から
+      if (sk) drawVeil(cx, fy, R, 0.55, h, VEIL_SKILL, t, ci + 7);          // 技＝技ゲージの輪（内）から
+    }
+  }
+  // 12-20 ユーザー「仲間もいつ使えるか見たい」：3人の頭の右上に印。◆（白・水色）＝技ゲージ満タン（技が使える）、炎（だいだい）＝オーバードライブが使える
+  function drawReadyMarks() {
+    if (RDY !== "mark" || !inBattle) return;
+    for (var ci = 0; ci < 3; ci++) {
+      var C = CHARS[ci]; if (C.down) continue;
+      var o = ci === ctrl ? P : null, k;
+      if (!o) for (k = 0; k < allies.length; k++) if (allies[k].ci === ci && allies[k].out) o = allies[k];
+      if (!o) continue;
+      var t = performance.now() / 1000, x = Math.round(o.x + 14), y = Math.round(o.y - (big ? 22 : 12)) + (Math.sin(t * 3 + ci) > 0 ? 0 : -1);
+      if (GAUGE && C.ag >= 100) {   // ◆ 5x5
+        ctx.fillStyle = "#1a1420"; ctx.fillRect(x + 1, y - 1, 3, 7); ctx.fillRect(x - 1, y + 1, 7, 3); ctx.fillRect(x, y, 5, 5);
+        ctx.fillStyle = "#8fd6ff"; ctx.fillRect(x + 2, y, 1, 5); ctx.fillRect(x, y + 2, 5, 1); ctx.fillRect(x + 1, y + 1, 3, 3);
+        ctx.fillStyle = "#eaf8ff"; ctx.fillRect(x + 2, y + 1, 1, 3); ctx.fillRect(x + 1, y + 2, 3, 1);
+        x += 7;
+      }
+      if (typeof C.lim === "number" && C.lim >= 100) {   // 炎 5x7（ゆらぐ）
+        var w = Math.floor(t * 8 + ci) % 2;
+        ctx.fillStyle = "#1a1420"; ctx.fillRect(x - 1, y + 1, 7, 6); ctx.fillRect(x + 1 + w - 1, y - 2, 3, 4); ctx.fillRect(x, y, 5, 2);
+        ctx.fillStyle = "#ff7a2a"; ctx.fillRect(x, y + 2, 5, 4); ctx.fillRect(x + 1, y + 1, 3, 1); ctx.fillRect(x + 1 + w, y - 1, 2, 2); ctx.fillRect(x + 2 + w - 1, y - 1, 1, 1);
+        ctx.fillStyle = "#ffe9a0"; ctx.fillRect(x + 1, y + 3, 3, 3); ctx.fillRect(x + 2, y + 2, 1, 1);
+      }
+    }
   }
   function drawCtrlMark() {
     var c = { x: P.x + 8 };
@@ -5546,7 +5679,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (dark.ally) drawAlly(dark.ally); else if (dark.enemy) drawEnemy(dark.enemy); else drawPlayer();
     }
     else drawActors();
-    if ((alliesOut() || selfOn()) && !dark) drawCtrlMark();   // 操作キャラの ▼ は、ほかのキャラより上に描く
+    if ((alliesOut() || selfOn()) && !dark) { drawCtrlMark(); drawReadyMarks(); drawReadyFx(); }   // 操作キャラの ▼ は、ほかのキャラより上に描く
     drawAim();
     drawHealMark();
     drawSkillRing();
@@ -5567,7 +5700,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // ---- 画面の大きさ ----
   // ---- 配置：スマホ＝プレイ画面の左右に操作 / iPad＝プレイ画面の下の帯に操作 ----
   var layout = "auto";
-  var AGV = true;   // 行動ゲージを縦にする（12-10）
+  var AGV = true;   // 技ゲージを縦にする（12-10）
+  var FOOTAG = true;   // 12-20 技ゲージを足もとの輪（操作キャラ）にも出す
+  var RDY = "aura";
+  // 12-20 ユーザー：技ゲージの輪を内がわに（ベールがその円周から立つので、たまった→使える がつながる）。攻撃・技のためゲージは外がわへ
+  function ringOut() { return FOOTAG ? (big ? 19 : 16) : (big ? 15 : 12); }   // 12-20 使えるときの見せ方：aura＝オーラとベール / mark＝頭の上の印 / off＝ステータスだけ
   var STP = "right";   // 3人のステータスの場所（right＝右のコマンドの近く・12-10 / left＝前の形）
   function place(el, x, y, w, h) { el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; if (w) el.style.width = Math.round(w) + "px"; if (h) el.style.height = Math.round(h) + "px"; }
   // 仮のミニマップ：5x4 の部屋。今いる部屋=金・行った部屋=緑・まだ行っていない=暗、入口=青・出口=赤（前作の地図の決まりと同じ色）
@@ -5800,6 +5937,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-wpn") === wpn ? "on" : "";
     bs = document.querySelectorAll("button[data-lay]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-lay") === layout ? "on" : "";
+    bs = document.querySelectorAll("button[data-vsty]");
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-vsty") === VSTY ? "on" : "";
+    bs = document.querySelectorAll("button[data-fag]");
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-fag") === RDY ? "on" : "";
     bs = document.querySelectorAll("button[data-agv]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-agv") === "1") === AGV ? "on" : "";
     document.body.classList.toggle("agv", AGV);
@@ -5928,6 +6069,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   document.getElementById("hudBtn").addEventListener("click", function () { showHud = !showHud; refreshButtons(); this.blur(); });
   bindAll("button[data-g]", function () { GAUGE = this.getAttribute("data-g") === "1"; skShown = ["", "", ""]; refreshButtons(); this.blur(); });
   bindAll("button[data-gr]", function () { GR = Number(this.getAttribute("data-gr")); refreshButtons(); this.blur(); });
+  bindAll("button[data-vsty]", function () { VSTY = this.getAttribute("data-vsty"); refreshButtons(); this.blur(); });
+  bindAll("button[data-fag]", function () { RDY = this.getAttribute("data-fag"); FOOTAG = RDY !== "off"; refreshButtons(); this.blur(); });
   bindAll("button[data-agv]", function () { AGV = this.getAttribute("data-agv") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-pb]", function () { PEACE_BTN = this.getAttribute("data-pb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-srch]", function () { SEARCH = this.getAttribute("data-srch"); refreshButtons(); this.blur(); });
@@ -6002,8 +6145,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-limset]", function () { var v = Number(this.getAttribute("data-limset")); CHARS.forEach(function (C) { C.lim = v; }); limSave(); limArm = null; skShown = ["", "", ""]; refreshLim(true); this.blur(); });   // 12-12 リミットのためし
   bindAll("button[data-big]", function () { big = this.getAttribute("data-big") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("grid").addEventListener("click", function () { showGrid = !showGrid; refreshButtons(); this.blur(); });
-  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.af !== undefined) autoFire = !!saved.af; if (saved.lvs2) LVSEL = saved.lvs2; if (saved.lvt !== undefined) LVFLAT = !!saved.lvt; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
-  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, af: autoFire, lvs2: LVSEL, lvt: LVFLAT, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
+  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.vsty) VSTY = saved.vsty; if (saved.rdy) { RDY = saved.rdy; FOOTAG = RDY !== "off"; } if (saved.af !== undefined) autoFire = !!saved.af; if (saved.lvs2) LVSEL = saved.lvs2; if (saved.lvt !== undefined) LVFLAT = !!saved.lvt; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
+  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, rdy: RDY, vsty: VSTY, af: autoFire, lvs2: LVSEL, lvt: LVFLAT, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
   var TRAIN_START = false;   // 12-19 技の試作のページは true にして、開いたらすぐ訓練場（崖の部屋の試作は false のまま）
   if (TRAIN_START) { trainBack = roomCols; TRAIN = true; buildRoom(30); } else buildRoom(roomCols);
   refreshButtons();
