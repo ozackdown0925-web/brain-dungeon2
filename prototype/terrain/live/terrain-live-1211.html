@@ -1842,15 +1842,21 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           fxc.shadowBlur = 0; fxc.strokeStyle = "#ffffff"; fxc.lineWidth = Math.max(1, w0 * 0.45); fxc.stroke();
           fxc.restore();
         }
-      } else if (e.type === "burst" && CAST_DOT) {   // ドット風の放射：3コマ（光の玉と短いすじ → 長いすじ → とぎれて消える）
-        var NB2 = 16, ph = p < 0.18 ? 0 : p < 0.5 ? 1 : 2;
+      } else if (e.type === "burst" && CAST_DOT) {   // ドット風の放射（12-20 ユーザー「中心から広がり、中心から消える」）：5コマ
+        // 0 光の玉 → 1 すじが中心から伸びる → 2 いちばん長い → 3 中心の方から消える → 4 先だけ残って消える
+        var NB2 = 16, ph = Math.min(4, Math.floor(p * 5)), rx = Math.round(e.x), ry2 = Math.round(e.y);
+        var R0 = [3, 5, 6, 14, 24][ph], R1f = [0.3, 0.65, 1, 1, 1][ph];
         fxc.save();
-        if (ph === 0) { fxc.fillStyle = "#ffffff"; fxc.globalAlpha = 1; fxc.fillRect(Math.round(e.x) - 5, Math.round(e.y) - 4, 10, 8); fxc.fillRect(Math.round(e.x) - 3, Math.round(e.y) - 6, 6, 12); fxc.globalAlpha = 0.5; fxc.fillStyle = e.col; fxc.fillRect(Math.round(e.x) - 7, Math.round(e.y) - 6, 14, 12); }
+        if (ph <= 1) {   // 中心の光の玉（2コマ目は小さく）
+          var cs2 = ph === 0 ? 5 : 3;
+          fxc.globalAlpha = 0.5; fxc.fillStyle = e.col; fxc.fillRect(rx - cs2 - 2, ry2 - cs2 - 1, cs2 * 2 + 4, cs2 * 2 + 2);
+          fxc.globalAlpha = 1; fxc.fillStyle = "#ffffff"; fxc.fillRect(rx - cs2, ry2 - cs2 + 1, cs2 * 2, cs2 * 2 - 2); fxc.fillRect(rx - cs2 + 1, ry2 - cs2, cs2 * 2 - 2, cs2 * 2);
+        }
         for (k = 0; k < NB2; k++) {
-          var ak2 = e.seed + k / NB2 * Math.PI * 2, big2 = k % 2 === 0, len = big2 ? 30 : 20;
-          if (ph === 0) { fxc.globalAlpha = 1; fxc.fillStyle = "#ffffff"; dotLine(e.x, e.y, ak2, 6, 6 + len * 0.35, big2 ? 2 : 1, 0.8); }
-          else if (ph === 1) { fxc.globalAlpha = 0.55; fxc.fillStyle = e.col; dotLine(e.x, e.y, ak2, 8, 8 + len, big2 ? 3 : 2, 0.8); fxc.globalAlpha = 1; fxc.fillStyle = "#ffffff"; dotLine(e.x, e.y, ak2, 9, 8 + len, 1, 0.8); }
-          else { fxc.globalAlpha = 0.3; fxc.fillStyle = "#ffffff"; for (var sg = 14; sg < 10 + len; sg += 5) dotLine(e.x, e.y, ak2, sg, sg + 2, 1, 0.8); }
+          var ak2 = e.seed + k / NB2 * Math.PI * 2, big2 = k % 2 === 0, len = big2 ? 30 : 20, r1b = 8 + len * R1f, r0b = Math.min(R0, r1b - 2);
+          var wb2 = ph === 4 ? 1 : big2 ? 3 : 2;
+          fxc.globalAlpha = ph === 4 ? 0.3 : 0.55; fxc.fillStyle = e.col; dotLine(e.x, e.y, ak2, r0b, r1b, wb2, 0.8);
+          fxc.globalAlpha = ph === 4 ? 0.6 : 1; fxc.fillStyle = "#ffffff"; dotLine(e.x, e.y, ak2, r0b + 1, r1b, 1, 0.8);
         }
         fxc.restore();
       } else if (e.type === "burst") {   // 放射状の光：中心から すじが のびて消える。はじめに白い光の玉
