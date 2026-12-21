@@ -301,6 +301,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <div class="lbl">通常攻撃（12-12：聖剣式。攻撃のあと輪がたまり、100%でふつうの威力。途中で出すと弱い）</div>
         <button data-ctl="auto">聖剣式（12-12）</button>
         <button data-ctl="hold">長押し（前の形）</button>
+        <button data-hp="dmg">長押しの強さ：100%で強・ダメージだけ（12-21）</button><button data-hp="range">100%で強・範囲も</button><button data-hp="old">前の形（0.6秒・1.3秒の段）</button>
         <button data-arm="1">長押しの技：えらんで攻撃ボタンでためる（12-21）</button><button data-arm="0">長押しの技：技ボタンを長押し</button>
       </div>
       <div class="grp">
@@ -660,6 +661,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (da0 && P.arm.set === curSet && !(P.busy > 0) && !P.dash && !P.mot && skReady(P.arm.i) && CHARS[ctrl].mp >= da0.mp) { var cap = da0.max; while (cap > 1 && CHARS[ctrl].mp < selfMp(da0, cap)) cap--; P.sk = { i: P.arm.i, t: 0, held: true, set: curSet, ck: ctrl + curSet, fromAtk: true, cap: cap }; P.charge = 0; P.charging = false; }
       setArm(null); return;
     }
+    if (!AUTO && !menuOpen && !P.sk) P.tapQ = true;   // 12-21 押してすぐはなした（1コマのうちに）ときも弱で出す
     if (!AUTO || menuOpen) return;
     if (P.sk) { P.sk.held = false; return; }   // 技の構え中に攻撃ボタン＝その Lv で出す（Lv1になる前なら Lv1 で出る）
     if (P.gauge >= AGMIN - 0.1) atkQ = 0.25;   // 12-12：100%前でも出せる（弱い）
@@ -817,6 +819,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // ================= ため攻撃 =================
   // 押してすぐ離す＝ふつうの攻撃。長押しで「ため」（1段目 0.6秒・2段目 1.3秒）、離すと出る。
   var CH1 = 0.6, CH2 = 1.3, TAP = 0.15;
+  // 12-21 ユーザー案：長押しも聖剣式と同じく 100% まで。すぐはなす＝弱、50% から＝中、100%＝強。HPCT＝"dmg"（強さはダメージだけ）／"range"（範囲・飛ぶ長さも変わる）／"old"（前の形：0.6秒・1.3秒の段）
+  var HPCT = "dmg", HFULL = 1.0, HWAIT = 0.3, HMUL = [0.7, 1.3, 2.0], ATKLV = -1;   // HMUL＝ふつうの攻撃の何倍か（弱・中・強）。HWAIT＝攻撃のあと次のためまでの待ち（すぐはなすのを連打するより、ためた方が少し得になるように）
   var SWORD = [
     { r: 30, arc: 100, dmg: 10, busy: 0.18, stop: 3 },   // ふつう：前に小さく（12-19 ユーザー「短い」→ 22 から 30 に）
     { r: 30, arc: 170, dmg: 20, busy: 0.26, stop: 5 },   // ため1：広く大きく
@@ -984,7 +988,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     return true;
   }
 
-  function levelOf(ch) { return ch >= CH2 ? 2 : ch >= CH1 ? 1 : 0; }
+  function levelOf(ch) { if (HPCT !== "old") return ch >= HFULL ? 2 : ch >= HFULL * 0.5 ? 1 : 0; return ch >= CH2 ? 2 : ch >= CH1 ? 1 : 0; }
   function autoLv() { return P.gauge >= AGF ? 1 : 0; }
   function updateAttack(d) {
     var dt = 1 / 60;
@@ -1008,16 +1012,21 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       return;
     }
     if (P.busy > 0) P.busy -= dt;
+    if (P.hwait > 0) P.hwait -= dt;
     if (!P.lockFace && (d.x || d.y)) { var l = Math.sqrt(d.x * d.x + d.y * d.y); P.ax = d.x / l; P.ay = d.y / l; }
     if (P.sk && P.sk.fromAtk && P.sk.held && !atkHeld) P.sk.held = false;   // 12-21 攻撃ボタンをはなした＝技を出す
-    if (atkHeld && P.busy <= 0 && !P.sk && !P.dash && !P.mot) {
+    if (atkHeld && P.busy <= 0 && !(P.hwait > 0 && HPCT !== "old") && !P.sk && !P.dash && !P.mot) {
       var before = levelOf(P.charge);
       P.charge += dt;
       P.charging = P.charge >= TAP;
       P.lockFace = P.charging && atkLock;           // ためている間は向きを固定（後ろへ下がりながらためられる）
       if (levelOf(P.charge) > before) effects.push({ type: "flash", t: 0, max: 0.18, lv: levelOf(P.charge) });
-    } else if (!atkHeld && P.charge > 0) {
-      release(levelOf(P.charge));
+    } else if (!atkHeld && P.charge <= 0 && P.tapQ && HPCT !== "old" && P.busy <= 0 && !(P.hwait > 0) && !P.sk && !P.dash && !P.mot) P.charge = 0.001;
+    if (!atkHeld) P.tapQ = false;
+    if (!atkHeld && P.charge > 0 && !P.sk) {
+      var hl = levelOf(P.charge);
+      if (HPCT === "old" || peaceShown) release(hl);
+      else { ATKPOW = HPCT === "dmg" ? HMUL[hl] : HMUL[hl] / [1, 2, 3.4][hl]; ATKLV = hl; release(HPCT === "dmg" ? 0 : hl); ATKPOW = 1; ATKLV = -1; P.hwait = HWAIT; }
       P.charge = 0; P.charging = false; P.lockFace = false;
     }
   }
@@ -1093,7 +1102,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var s = SWORD[lv];
       if (melee0) s = { r: s.r - 2, arc: s.arc, dmg: Math.round(s.dmg * 0.7), busy: s.busy, stop: s.stop };
       P.busy = s.busy; startSwing(P, ang, s.arc, Math.max(0.2, lv === 2 ? 0.28 : 0.16), s.arc >= 360 ? 1.6 : 2.5);
-      effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: s.r, arc: s.arc, t: 0, max: WIDE_SLASH ? (lv === 2 ? 0.32 : 0.22) : (lv === 2 ? 0.28 : 0.16), lv: lv });   // 太い斬撃のときは少し長く見せる
+      effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: s.r, arc: s.arc, t: 0, max: WIDE_SLASH ? (lv === 2 ? 0.32 : 0.22) : (lv === 2 ? 0.28 : 0.16), lv: ATKLV >= 0 ? ATKLV : lv });   // 太い斬撃のときは少し長く見せる
       var hit = false;
       TARGETS.forEach(function (t) {
         var tc = tcenter(t), dx = tc.x - c.x, dy = tc.y - c.y, dist = Math.sqrt(dx * dx + dy * dy);
@@ -1101,7 +1110,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         var da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
         if (s.arc >= 360 || da * 180 / Math.PI <= s.arc / 2 + 10) { if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, null, "slash", ang)) hit = true; }
       });
-      if (hit) { freeze = ATKPOW < 1 ? 1 : s.stop; if (lv === 2) shake = 0.2; }
+      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 7][ATKLV] : ATKPOW < 1 ? 1 : s.stop; if (lv === 2 || ATKLV === 2) shake = 0.2; }
     } else {
       var b = BOW[lv];
       P.busy = b.busy;
@@ -1830,7 +1839,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (P.charging) {
       var lv = levelOf(P.charge), prog = lv === 0 ? (P.charge - TAP) / (CH1 - TAP) : lv === 1 ? (P.charge - CH1) / (CH2 - CH1) : 1;
       var R = ringOut(), n = 48, cy = P.y + 10;
-      fxRing(c.x, cy, R, prog, LVCOL[Math.min(2, lv + 1)], lv === 0 ? null : LVCOL[lv], false);
+      if (HPCT !== "old") fxRing(c.x, cy, R, Math.min(1, P.charge / HFULL), LVCOL[lv], null, lv === 2 && Math.floor(P.charge * 10) % 2 === 0);   // 12-21 100% で1周（色は 弱 黄→中 だいだい→強 赤）
+      else fxRing(c.x, cy, R, prog, LVCOL[Math.min(2, lv + 1)], lv === 0 ? null : LVCOL[lv], false);
       if (lv === 2 && Math.floor(P.charge * 12) % 2 === 0) {     // ため2：きらきら
         for (k = 0; k < 4; k++) { var a2 = P.charge * 6 + k * Math.PI / 2; fxDot(c.x + Math.cos(a2) * (R + 3), c.y - 6 + Math.sin(a2) * 10, 0.9, "#fff"); }
       }
@@ -5327,6 +5337,16 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var pz = !!peaceShown && !skd;   // 12-10：戦闘の外は「先制」。ための段階（点・色）は出さない
     var armd = !AUTO && ARMSK && !skd ? (P.arm ? SKILLS[P.arm.set][P.arm.i] : P.sk && P.sk.fromAtk ? SKILLS[P.sk.set][P.sk.i] : null) : null;
     if (armd && !pz) { var ak = "arm|" + armd.name; if (ak !== atkShown) { atkShown = ak; atkBtn.innerHTML = "<span style='font-size:12px;line-height:1.1'>" + armd.name + "</span>"; atkBtn.style.background = "#3a3020"; atkBtn.className = atkBtn.className.indexOf("down") >= 0 ? "down" : ""; } return; }   // 12-21 えらんだ技の名前（操作の説明は出さない）
+    if (!AUTO && HPCT !== "old" && !pz) {   // 12-21 長押しも % で：待ち＝青がたまる、ため中＝弱 黄→中 だいだい→強 赤、100% で光る
+      var hw = P.hwait > 0 ? Math.max(0, 1 - P.hwait / HWAIT) : -1, hp = Math.min(1, P.charge / HFULL), hlv = levelOf(P.charge);
+      var hk = "h|" + (hw >= 0 ? "w" + Math.round(hw * 20) : Math.round(hp * 50)) + "|" + (atkBtn.className.indexOf("down") >= 0);
+      if (hk === atkShown) return; atkShown = hk;
+      atkBtn.innerHTML = "攻撃<span style='display:block;font-size:10px;line-height:1;margin-top:2px;color:" + (hw >= 0 ? "#9ac4ff" : LVCOL[hlv]) + "'>" + (hw >= 0 ? "" : P.charge > 0 ? Math.floor(hp * 100) + "%" : "") + "</span>";
+      var dn = atkBtn.className.indexOf("down") >= 0 ? "down" : "";
+      if (hw >= 0) { atkBtn.className = (dn + " wait").trim(); atkBtn.style.background = "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(hw * 100) + "%, #1c1a18 " + Math.round(hw * 100) + "%)"; }
+      else { atkBtn.className = dn + (hp >= 1 ? " ready" : ""); atkBtn.style.background = P.charge > 0 ? "conic-gradient(" + ["rgba(255,216,74,0.55)", "rgba(255,138,58,0.6)", "rgba(255,90,122,0.65)"][hlv] + " " + Math.round(hp * 360) + "deg, #3a2a1c 0deg)" : ""; }
+      return;
+    }
     var key = pz ? "pz|" + (autoLv() === 0 ? Math.round(P.gauge * 20) : "r") : AUTO ? (skd ? "sk|" + skd.name + "|" + ready + "|" + (P.sk.held ? 1 : 0) + "|" + Math.round(sfr * 40) + "|" + skLevel() : Math.floor(Math.min(1, P.gauge / AGF) * 100) + "|" + autoLv()) : "";
     if (key === atkShown) return; atkShown = key;
     if (pz) {
@@ -6082,6 +6102,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < bs.length; i++) bs[i].className = Number(bs[i].getAttribute("data-gs")) === GSPD ? "on" : "";
     bs = document.querySelectorAll("button[data-wide]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-wide") === "1") === WIDE ? "on" : "";
+    bs = document.querySelectorAll("button[data-hp]");
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-hp") === HPCT ? "on" : "";
     bs = document.querySelectorAll("button[data-ctl]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-ctl") === "auto") === AUTO ? "on" : "";
     bs = document.querySelectorAll("button[data-wpn]");
@@ -6244,6 +6266,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-elv]", function () { ELV = this.getAttribute("data-elv") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-cdim]", function () { CAST_DIM = this.getAttribute("data-cdim") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-cstop]", function () { CAST_STOP = this.getAttribute("data-cstop") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-hp]", function () { HPCT = this.getAttribute("data-hp"); P.charge = 0; P.charging = false; atkShown = "x"; refreshButtons(); this.blur(); });
   bindAll("button[data-arm]", function () { ARMSK = this.getAttribute("data-arm") === "1"; if (P.arm) setArm(null); refreshButtons(); this.blur(); });
   bindAll("button[data-cdot]", function () { CAST_DOT = this.getAttribute("data-cdot") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-dm]", function () { DARK_MODE = this.getAttribute("data-dm"); refreshButtons(); this.blur(); });
@@ -6308,8 +6331,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-limset]", function () { var v = Number(this.getAttribute("data-limset")); CHARS.forEach(function (C) { C.lim = v; }); limSave(); limArm = null; skShown = ["", "", ""]; refreshLim(true); this.blur(); });   // 12-12 リミットのためし
   bindAll("button[data-big]", function () { big = this.getAttribute("data-big") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("grid").addEventListener("click", function () { showGrid = !showGrid; refreshButtons(); this.blur(); });
-  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.vsty) VSTY = saved.vsty; if (saved.rdy) { RDY = saved.rdy; FOOTAG = RDY !== "off"; } if (saved.af !== undefined) autoFire = !!saved.af; if (saved.lvs2) LVSEL = saved.lvs2; if (saved.lvt !== undefined) LVFLAT = !!saved.lvt; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
-  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, rdy: RDY, vsty: VSTY, af: autoFire, lvs2: LVSEL, lvt: LVFLAT, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
+  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.vsty) VSTY = saved.vsty; if (saved.hp) HPCT = saved.hp; if (saved.rdy) { RDY = saved.rdy; FOOTAG = RDY !== "off"; } if (saved.af !== undefined) autoFire = !!saved.af; if (saved.lvs2) LVSEL = saved.lvs2; if (saved.lvt !== undefined) LVFLAT = !!saved.lvt; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
+  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, rdy: RDY, hp: HPCT, vsty: VSTY, af: autoFire, lvs2: LVSEL, lvt: LVFLAT, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
   var TRAIN_START = false;   // 12-19 技の試作のページは true にして、開いたらすぐ訓練場（崖の部屋の試作は false のまま）
   if (TRAIN_START) { trainBack = roomCols; TRAIN = true; buildRoom(30); } else buildRoom(roomCols);
   refreshButtons();
