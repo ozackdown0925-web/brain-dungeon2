@@ -6291,15 +6291,17 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       // 12-21 iPad 全画面：プレイ画面を画面いっぱいに（見える範囲を縦に広げる）。左上＝のこり時間と地図、右上＝3人、左下＝十字キー、右下＝ボタン4つ
       s = Math.max(aw / VW, ah / VH); cw = VW * s; ch = VH * s; cx = x0 + (aw - cw) / 2; cy = y0 + (ah - ch) / 2;
       band.style.display = "none";
-      var tcW = 230, tcH = 60;
-      for (i = 0; i < 3; i++) place(cards[i], x1 - tcW - 14, y0 + 14 + i * (tcH + 8), tcW, tcH);
       place(tm, x0 + 14, y0 + 14, 170, 0); tm.style.height = "";
       place(mini, x0 + 14, y0 + 14 + (tm.offsetHeight || 52) + 8, 170, 122); mini.style.display = "block"; drawMini();
       padS = Math.min(180, ah * 0.24);
       place(dp, x0 + 26, y1 - padS - 26, padS, padS);
       atkS = Math.min(112, ah * 0.14); skS = Math.round(atkS * 0.68);
       cluster(x1 - atkS / 2 - 30, y1 - atkS / 2 - 30);
-      nPan.w = 190; nPan.h = 58; nPan.f = 17; layPan();
+      // 12-21 ユーザー「右上までは目線がいかない」→ 3人は下のまん中に横に並べる（十字キーとボタンのあいだ）
+      var kq = atkS / 84, tL = x0 + 26 + padS + 18, tR = x1 - atkS / 2 - 30 - 80 * kq - 23 * kq - 16, tcH = 60, tcW = Math.min(240, (tR - tL - 20) / 3), tcY = y1 - tcH - 18;
+      var tX = tL + (tR - tL - (tcW * 3 + 20)) / 2;
+      for (i = 0; i < 3; i++) place(cards[i], tX + i * (tcW + 10), tcY, tcW, tcH);
+      nPan.w = 190; nPan.h = 58; nPan.f = 17; nPan.b = tcY - 10; layPan();   // 札は3人の上に
       mb.style.width = "96px"; place(mb, x1 - 110, y0 + 14);
     } else if (big2) {
       // スマホ（大きく）：プレイ画面を高さいっぱいにする。十字キーと技は、画面のすみ（部屋の外壁のあたり）に少し重ねる
