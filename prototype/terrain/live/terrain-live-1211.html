@@ -94,6 +94,16 @@ html.pop body.nui .nb { display: none; }
 #atk svg { display: block; margin: 0 auto; }
 #npan { position: absolute; display: none; z-index: 9; gap: 6px; grid-template-columns: 1fr 1fr; }
 #npan.on { display: grid; }
+#npan .pl { height: var(--ph, 36px); box-sizing: border-box; }
+#npan .tabs { grid-column: span 2; display: flex; gap: 6px; height: calc(var(--ph, 36px) * 0.78); }
+#npan .tabs button { flex: 1; padding: 0; border-radius: 10px 10px 4px 4px; font-weight: 700; color: rgba(255,255,255,0.75); background: rgba(12,10,22,0.6); border: 2px solid rgba(190,215,255,0.35); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); text-shadow: 0 1px 2px #000; }
+#npan .tabs button.on { color: #fff; border-color: rgba(190,215,255,0.95); background: linear-gradient(160deg, rgba(150,190,255,0.35), rgba(12,10,22,0.75) 70%); }
+#npan .tabs button.me.on { border-color: #ffd84a; }
+#npan .tabs button.odf { box-shadow: 0 0 8px rgba(255,160,60,0.9); }
+#npan .tabs button:disabled { opacity: 0.35; }
+#npan .pl.od { --c1: 255,170,70; border-color: #ffb54a; background: linear-gradient(160deg, rgba(255,170,70,0.55), rgba(60,24,8,0.8) 70%); box-shadow: 0 0 10px rgba(255,150,50,0.85); align-items: center; }
+#npan .pl.od .n { color: #fff2d0; }
+.nb.od { box-shadow: 0 0 12px 4px rgba(255,150,50,0.9); --c1: 255,190,100; --c2: 170,80,20; }
 #npan .pl { position: relative; overflow: hidden; border-radius: 10px; padding: 0 10px; text-align: left; color: #fff; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
   --c1: 150,190,255; background: linear-gradient(160deg, rgba(var(--c1),0.22), rgba(12,10,22,0.72) 60%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
   border: 2px solid rgba(var(--c1),0.85); box-shadow: 0 2px 6px rgba(0,0,0,0.5); line-height: 1.15; touch-action: manipulation; }
@@ -111,7 +121,7 @@ html.pop body.nui .nb { display: none; }
 #npan .pl .hb i b { position: absolute; left: 0; top: 0; bottom: 0; background: #5fd07a; }
 #npan .pl .hb i.m b { background: #5aa0ff; }
 #npan .pl .hn { font-size: 0.8em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#npan .nav { grid-column: span 2; display: flex; justify-content: center; align-items: center; gap: 18px; color: #fff; font-size: 0.85em; }
+#npan .nav { height: 28px; grid-column: span 2; display: flex; justify-content: center; align-items: center; gap: 18px; color: #fff; font-size: 0.85em; }
 #npan .nav button { padding: 2px 14px; background: rgba(12,10,22,0.6); border: 2px solid rgba(255,255,255,0.5); color: #fff; border-radius: 8px; }
 #nband { position: absolute; display: none; z-index: 9; transform: translateX(-50%); font-size: 16px; font-weight: 700; color: #fff; padding: 5px 22px; border-radius: 12px; white-space: nowrap;
   background: linear-gradient(160deg, rgba(150,190,255,0.25), rgba(12,10,22,0.72) 60%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
@@ -126,7 +136,7 @@ body.tfull .card .tag { font-size: 12px; }
 body.tfull .card .nmr span { font-size: 12px; }
 body.tfull .card .hp, body.tfull .card .mp { height: 6px; border-radius: 3px; }
 body.tfull #timer { font-size: 13px; }
-body.tfull #timer, body.tfull .card, body.tfull #mini { z-index: 3; }
+body.tfull #timer, body.tfull #mini { z-index: 3; }
 body.tfull #nband { font-size: 20px; padding: 6px 28px; }
 body.tfull #timer b { font-size: 22px; }
 body.tfull #dpad { background: rgba(12,10,22,0.35); border-color: rgba(190,215,255,0.45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
@@ -742,10 +752,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   window.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "j" || e.key === "J") { if (!e.repeat) atkPress(); atkHeld = true; e.preventDefault(); } });
   window.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "j" || e.key === "J") { atkHeld = false; e.preventDefault(); } });
   var atkBtn = document.getElementById("atk"), atkId = null;
-  atkBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); if (allyCh) return; if (nuiOn() && NP) { if (NP.k === "itT") nUseItem(); return; }   /* 12-21 道具の相手をえらんでいるとき＝使う */ if (popOn()) { if (path.length === 3) return; popSwitch(); return; } if (selfOn()) return;   /* 12-19 キャンセルは A/B の「もどる」だけ（攻撃ボタンは技の名前を出すだけ） */ atkId = e.pointerId; try { atkBtn.setPointerCapture(e.pointerId); } catch (err) {} atkPress(); atkHeld = true; atkBtn.className = "down"; });
+  atkBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); if (allyCh) return; if (nuiOn() && NP) { if (NP.k === "itT") nUseItem(); else if (NP.k === "oT") nIssue(); return; }   /* 12-21 道具の相手をえらんでいるとき＝使う・仲間の技＝出す */ if (popOn()) { if (path.length === 3) return; popSwitch(); return; } if (selfOn()) return;   /* 12-19 キャンセルは A/B の「もどる」だけ（攻撃ボタンは技の名前を出すだけ） */ atkId = e.pointerId; try { atkBtn.setPointerCapture(e.pointerId); } catch (err) {} atkPress(); atkHeld = true; atkBtn.className = "down"; });
   // 自動ため：押した瞬間に1回だけ。輪が1周する少し前（0.2秒）に押したら、1周したところで出る（予約）
   function atkPress() {
-    if (nuiOn() && NP) { if (NP.k === "itT") nUseItem(); return; }
+    if (nuiOn() && NP) { if (NP.k === "itT") nUseItem(); else if (NP.k === "oT") nIssue(); return; }
     if (limPopOn()) { closeMenu(); return; }   // 12-12 大技を待っているあいだの攻撃ボタン＝やめる
     if (!AUTO && ARMSK && P.arm && !menuOpen && !dark && !P.sk) {   // 12-21 えらんだ技を、攻撃ボタンの長押しでためる（はなすと出る）
       var da0 = SKILLS[P.arm.set] && SKILLS[P.arm.set][P.arm.i];
@@ -1154,7 +1164,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { var x = tc.x + q[0] * r, y = cy + q[1] * (r - 3); px(x - (q[0] > 0 ? 3 : 0), y, 4, 1, col); px(x, y - (q[1] > 0 ? 3 : 0), 1, 4, col); });
   }
   function drawAim() {
-    var at = armWait() && P.arm.et ? P.arm.et : enemyPickOn() ? tgE : (P.sk && P.sk.et && !inactive(P.sk.et) ? P.sk.et : (AIM ? aimT : null));
+    var at = nuiStop() && NP.k === "oT" ? (NP.et && !inactive(NP.et) ? NP.et : null) : armWait() && P.arm.et ? P.arm.et : enemyPickOn() ? tgE : (P.sk && P.sk.et && !inactive(P.sk.et) ? P.sk.et : (AIM ? aimT : null));
     if (!enemyPickOn()) allies.forEach(function (a) { if (a.order && a.order.et && !inactive(a.order.et)) drawAimAt(a.order.et, "#7fe08a"); });   // 仲間がねらう敵は緑の印
     if (!at || inactive(at) || dark) return;
     var tc = tcenter(at), r = (at.big ? 15 : 11) + Math.round(Math.sin(performance.now() / 150) * 1.5), cy = tc.y + 1, col = "#ff5a4a";
@@ -2116,7 +2126,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 回復の相手の頭の上に緑の ▼（えらんでいるあいだ・ためているあいだ）。Lv2 は まわりの輪も
   function drawHealMark() {
     var hc = -1, lv = 0;
-    if (armWait() && P.arm.hc != null) hc = P.arm.hc;
+    if (nuiStop() && NP.k === "oT" && NP.hc != null) hc = NP.hc;
+    else if (armWait() && P.arm.hc != null) hc = P.arm.hc;
     else if (isHealPick()) hc = healTgt;
     else if (P.sk && P.sk.hc != null) { hc = P.sk.hc; lv = P.sk.tgt; }
     else allies.forEach(function (a) { if (a.order && a.order.hc != null) { hc = a.order.hc; lv = a.order.lv; } });
@@ -5444,8 +5455,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var skd = AUTO && P.sk ? SKILLS[P.sk.set][P.sk.i] : null;
     if (selfOn()) return;
     if (nuiOn() && NP) {   // 12-21 札をえらんでいるあいだ：攻撃ボタンはうすい丸。道具の相手をえらんでいるときは「使う」
-      var nk = "np|" + (NP.k === "itT" ? "use" : "g");
-      if (nk !== atkShown) { atkShown = nk; atkBtn.innerHTML = NP.k === "itT" ? ico("use", nIc) : ""; atkBtn.style.background = ""; atkBtn.className = NP.k === "itT" ? "" : "ghost"; }
+      var nk = "np|" + NP.k;
+      if (nk !== atkShown) { atkShown = nk; atkBtn.innerHTML = NP.k === "itT" ? ico("use", nIc) : NP.k === "oT" ? ico("cast", nIc) : ""; atkBtn.style.background = ""; atkBtn.className = NP.k === "itT" || NP.k === "oT" ? "" : "ghost"; }
       return;
     }
     var ready = skd && skLevel() >= skMax();
@@ -5499,7 +5510,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     el.style.cursor = "pointer";
     el.addEventListener("pointerdown", function (e) { e.preventDefault(); fired = false; if (menuOpen || armWait() || nuiStop()) return; lp = setTimeout(function () { fired = true; lp = null; openMenu(i === ctrl ? ["tac"] : ["tac", i]); }, 450); });
     el.addEventListener("pointerup", function (e) { if (lp) { clearTimeout(lp); lp = null; } if (fired) return;
-      if (nuiStop()) { if (NP.k === "itT" && canGive(ITEMS[NP.i], CHARS[i])) NP.ci = i; return; }   // 12-21 道具の相手をステータスでも変えられる
+      if (nuiStop()) { if (NP.k === "itT" && canGive(ITEMS[NP.i], CHARS[i])) NP.ci = i; else if (NP.k === "oT" && NP.tg === "ally" && !CHARS[i].down) NP.hc = i; else if (NP.k === "sk" && nTabOk(i)) NP.ci = i; refreshCards(); return; }   // 12-21 道具・回復の相手をステータスでも変えられる。技の札のときは そのタブへ
+      if (nuiOn() && menuOpen && (path.length === 0 || path[0] === "swap")) { if (i !== ctrl && !CHARS[i].down) { closeMenu(); switchTo(i); } return; }   // 12-21 交代＝メニューを開いてステータスをタップ
+      if (nuiOn() && !menuOpen && !armWait()) { if (inBattle && nTabOk(i)) nOpen("sk", i); return; }   // 12-21 ふだんのステータスタップ＝その人のタブで技の札を開く（近道）
       if (armWait()) { if (armTg() === "ally" && !CHARS[i].down) { P.arm.hc = i; refreshCards(); } return; }   // 12-21 回復の相手を変える
       if (limPopOn()) { closeMenu(); if (i === ctrl) fireLimit(ctrl); else if (!CHARS[i].down) openSkPop(i); return; }   // 12-12 止まっているあいだ：自分をもう1回＝大技、仲間＝その仲間の技えらびへ
       if (popOn() && i === path[1] && limReady(i)) { closeMenu(); fireLimit(i); return; }   // 12-12 仲間：光ったステータスをもう1回タップ＝大技
@@ -5542,7 +5555,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 相手を選んでいるとき、各ステータスが選べるか
   function pickState(ci) {
     var C = CHARS[ci];
-    if (nuiStop()) return NP.k === "itT" && ci === NP.ci ? "pick" : "";
+    if (nuiStop()) return (NP.k === "itT" && ci === NP.ci) || (NP.k === "oT" && NP.tg === "ally" && ci === NP.hc) ? "pick" : "";
     if (armWait()) return armTg() === "ally" && ci === P.arm.hc ? "pick" : "";
     if (isHealPick()) return ci === healTgt ? "pick" : "";
     if (path[0] === "item" && path.length === 3) return ci === path[2] ? "pick" : "";
@@ -5652,6 +5665,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       btn("c:wpn", "持ちかえ", "", top === "wpn"),
       btn("c:tac", "作戦", "", top === "tac"),
       btn("c:run", "撤退", "", top === "run"),
+      nuiOn() ? btn("c:swap", "交代", "", top === "swap") : "",
       btn("c:set", "設定", "試作用", false, false)
     ], { past: deep > 0, root: true });
     if (top === "item") {
@@ -5707,6 +5721,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       h += win("", ["<div class='q'>次の階への道が開いた。</div><div class='desc'>この階はクリア。のこり時間のあいだは、このまま探索を続けられる。</div>", btn("stoneout", "ダンジョンを出る", "", false, false), btn("stonego", "探索を続ける", "", false, false)], { ask: true });
     } else if (top === "run") {
       h += win("", ["<div class='q'>ダンジョンから出る？</div><div class='desc'>拾ったものは持ち帰れる（仮）。<br>残りの時間はなくなる。</div>", btn("runok", "出る", "", false, false)], { ask: true });
+    } else if (top === "swap") {   // 12-21 交代（ステータスをタップしても同じ）
+      h += nameWin("だれと交代？", function (C, k) { return { sub: k === ctrl ? "操作中" : C.down ? "たおれた" : "", dis: k === ctrl || C.down }; }, "", false);
     } else if (top === "tac") {
       h += nameWin("だれの作戦？", function (C, k) { return { sub: k === ctrl ? "操作中" : TAC[C.tac].name, dis: C.down || k === ctrl }; }, "", deep > 1);
       if (deep > 1) {
@@ -5774,15 +5790,42 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function nItDefault(I) {   // ふつうの相手：使える人のうち HP の割合がいちばん少ない人（復活薬はたおれた人）
     var b = -1, br = 9; CHARS.forEach(function (C, k) { if (!canGive(I, C)) return; var r = C.down ? -1 : C.hp / C.hpMax; if (r < br) { br = r; b = k; } }); return b;
   }
-  function nOpen(k) {
+  function nAl(ci) { var r = null; allies.forEach(function (a) { if (a.ci === ci && a.out) r = a; }); return r; }
+  function nTabOk(ci) { return ci === ctrl || (!CHARS[ci].down && !!nAl(ci) && inBattle); }
+  function odOk(ci) { var C = CHARS[ci]; return C.lim >= 100 && !C.down && inBattle && (ci === ctrl || !!nAl(ci)); }
+  // 仲間の技（A・B をまとめて6つまで。同じ名前は1つ）
+  function nOrdList(ci) {
+    var S = ORDER_SETS[roleOf(ci)], L = [], seen = {};
+    if (S) ["A", "B"].forEach(function (b) { (S[b] || []).forEach(function (sk) { if (sk && !seen[sk.name]) { seen[sk.name] = 1; L.push({ sk: sk, set: b }); } }); });
+    return L.slice(0, 6);
+  }
+  function nOrdState(ci, o) { var C = CHARS[ci], gOk = !GAUGE || gReady(ci), mpOk = C.mp >= o.sk.mp; return { ok: gOk && mpOk && inBattle && !!nAl(ci), mpOk: mpOk, bar: !gOk ? C.ag / 100 : -1 }; }
+  function nPickOrd(k) {
+    var ci = NP.ci, o = nOrdList(ci)[k]; if (!o) return;
+    var st = nOrdState(ci, o), C = CHARS[ci];
+    if (!st.ok) return;
+    var lv = 3; while (lv > 1 && C.mp < lvMp(o.sk, lv)) lv--;   // MP のたりるいちばん上の Lv（えらばない形）
+    var a0 = nAl(ci), tg = o.sk.tg || "";
+    NP = { k: "oT", ci: ci, sk: o.sk, set: o.set, lv: lv, tg: tg, hc: tg === "ally" ? lowestHp() : null, et: tg === "enemy" ? defaultEnemy(a0 ? { x: a0.x + 8, y: a0.y + 8 } : null) : null };
+    nKey = ""; atkShown = "x"; refreshCards();
+  }
+  function nIssue() {   // 仲間に命じる（出すボタン）
+    var C = CHARS[NP.ci]; C.oset = NP.set;
+    var si = orderList(NP.ci).indexOf(NP.sk), q = NP;
+    NP = null; nKey = ""; atkShown = "x";
+    if (si >= 0) issueOrder(q.ci, si, q.lv, q.hc, q.tg === "enemy" ? q.et : null);
+    refreshCards();
+  }
+  function nOpen(k, ci) {
     if (!nuiOn() || menuOpen || dark || itemFx || P.sk || allyCh || document.documentElement.className) return;
     if (k === "sk" && !inBattle && PEACE_BTN) return;
     if (k === "it" && nItCd > 0) return;
     setArm(null); atkHeld = false; keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = "";
-    NP = k === "it" ? { k: "it", pg: 0 } : { k: "sk" }; nKey = ""; atkShown = "x";
+    NP = k === "it" ? { k: "it", pg: 0 } : { k: "sk", ci: ci != null && nTabOk(ci) ? ci : ctrl }; nKey = ""; atkShown = "x"; refreshCards();
   }
   function nBack() {
     if (NP && NP.k === "itT") NP = { k: "it", pg: NP.pg || 0 };
+    else if (NP && NP.k === "oT") NP = { k: "sk", ci: NP.ci };
     else if (NP) NP = null;
     else if (armWait()) { setArm(null); NP = { k: "sk" }; }
     nKey = ""; atkShown = "x"; refreshCards();
@@ -5808,7 +5851,24 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function renderNP() {
     var h = "", mode = NP ? NP.k : armWait() && armTg() === "ally" ? "heal" : "";
-    if (mode === "sk") {
+    if (mode === "sk" || mode === "oT") {
+      if (mode === "sk") {
+        h += "<div class='tabs'>";
+        for (var tb = 0; tb < 3; tb++) h += "<button class='" + (tb === ctrl ? "me" : "") + (tb === NP.ci ? " on" : "") + (odOk(tb) ? " odf" : "") + "' data-n='t:" + tb + "'" + (nTabOk(tb) ? "" : " disabled") + ">" + CHARS[tb].name + "</button>";
+        h += "</div>";
+        if (odOk(NP.ci)) h += "<button class='pl wd od' data-n='o:" + NP.ci + "'><span class='n'>" + LIMS[RACE[NP.ci]].name + "</span></button>";   // 12-21 オーバードライブ：満タンで札の上に
+      }
+    }
+    if (mode === "oT") {
+      if (NP.tg === "ally") for (var oc2 = 0; oc2 < 3; oc2++) h += allyPlate(oc2, oc2 === NP.hc, CHARS[oc2].down, "r");
+    } else if (mode === "sk" && NP.ci !== ctrl) {
+      var OL = nOrdList(NP.ci);
+      for (var oq = 0; oq < 6; oq++) {
+        var oo = OL[oq]; if (!oo) { h += "<button class='pl emp'></button>"; continue; }
+        var ost = nOrdState(NP.ci, oo);
+        h += "<button class='pl" + (ost.ok ? "" : " dis") + "' style='--c1:" + (oo.sk.k === "heal" ? "150,240,180" : oo.sk.k.indexOf("fire") >= 0 ? "255,170,110" : "150,190,255") + "' data-n='q:" + oq + "'><span class='n'>" + oo.sk.name + "</span><span class='s'>MP" + oo.sk.mp + "</span>" + (ost.bar >= 0 ? "<span class='bar' style='width:" + Math.round(ost.bar * 100) + "%'></span>" : "") + "</button>";
+      }
+    } else if (mode === "sk") {
       nSkList().forEach(function (o, k) {
         if (!o) { h += "<button class='pl emp'></button>"; return; }
         var st = nSkState(o), kc = skTint(o.d);
@@ -5831,13 +5891,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function layPan() {
     if (!npan.className) return;
-    var rows = Math.ceil(npan.children.length / 2), wd = npan.querySelector(".wd"), nav = npan.querySelector(".nav"), ph = nPan.h;
-    if (wd) rows = 3; else if (nav) rows = 4;
-    var hh = (wd || !nav ? rows * ph + (rows - 1) * 6 : 3 * ph + 3 * 6 + 28);
-    npan.style.width = (nPan.w * 2 + 6) + "px"; npan.style.fontSize = nPan.f + "px";
-    npan.style.gridAutoRows = ph + "px";
-    if (nav) npan.style.gridTemplateRows = ph + "px " + ph + "px " + ph + "px 28px"; else npan.style.gridTemplateRows = "";
-    npan.style.left = Math.round(nPan.r - nPan.w * 2 - 6) + "px"; npan.style.top = Math.round(nPan.b - hh) + "px";
+    npan.style.width = (nPan.w * 2 + 6) + "px"; npan.style.fontSize = nPan.f + "px"; npan.style.setProperty("--ph", nPan.h + "px");
+    npan.style.left = Math.round(nPan.r - nPan.w * 2 - 6) + "px"; npan.style.top = Math.round(nPan.b - npan.offsetHeight) + "px";   // 下はしをそろえる
   }
   npan.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button") : null; if (!b || b.disabled) return;
@@ -5847,6 +5902,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (a[0] === "p") { NP.pg += v; nKey = ""; }
     else if (a[0] === "a") { if (NP && NP.k === "itT" && canGive(ITEMS[NP.i], CHARS[v])) { NP.ci = v; nKey = ""; refreshCards(); } }
     else if (a[0] === "h") { if (armWait() && !CHARS[v].down) { P.arm.hc = v; nKey = ""; refreshCards(); } }
+    else if (a[0] === "t") { if (NP && NP.k === "sk" && nTabOk(v)) { NP.ci = v; nKey = ""; refreshCards(); } }
+    else if (a[0] === "q") nPickOrd(v);
+    else if (a[0] === "r") { if (NP && NP.k === "oT" && !CHARS[v].down) { NP.hc = v; nKey = ""; refreshCards(); } }
+    else if (a[0] === "o") { if (odOk(v)) { NP = null; nKey = ""; atkShown = "x"; fireLimit(v); } }
   });
   // 4つのボタンを攻撃ボタンのまわりに：道具＝左、技＝ななめ上、メニュー＝真上（小さめ）
   function nuiPlace(ax, ay, aS) {
@@ -5867,13 +5926,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var sel = nuiSel(), pz = !!peaceShown;
     var anyOk = false; nSkList().forEach(function (o) { if (o && nSkState(o).ok) anyOk = true; });
     var gp = GAUGE ? Math.round(Math.min(1, CHARS[ctrl].ag / 100) * 100) : 100;
-    nBtn(nSkEl, sel ? "back" : "skill", sel ? " back" : (pz ? " off" : "") + (anyOk ? "" : " wait"), sel ? 100 : gp);
+    var odAny = !sel && !pz && (odOk(0) || odOk(1) || odOk(2));   // 12-21 だれかのオーバードライブが満タン：技ボタンがだいだいに光る
+    nBtn(nSkEl, sel ? "back" : "skill", sel ? " back" : (pz ? " off" : "") + (anyOk || odAny ? "" : " wait") + (odAny ? " od" : ""), sel ? 100 : gp);
     nBtn(nItEl, "potion", sel || P.sk ? " off" : nItCd > 0 ? " wait" : "", nItCd > 0 ? Math.round((1 - nItCd / itemCDmax) * 100) : 100);
     nBtn(nMnEl, "menu", sel || P.sk ? " off" : "", 100);
-    var mode = NP ? NP.k + (NP.pg || 0) + "|" + (NP.ci != null ? NP.ci : "") : armWait() && armTg() === "ally" ? "heal" + P.arm.hc : "";
+    var mode = NP ? NP.k + (NP.pg || 0) + "|" + (NP.ci != null ? NP.ci : "") + "|" + (NP.hc != null ? NP.hc : "") + "|" + [0, 1, 2].map(odOk).join("") + (NP.k === "sk" && NP.ci !== ctrl ? nOrdList(NP.ci).map(function (o) { var q = nOrdState(NP.ci, o); return q.ok + "" + Math.round(q.bar * 20); }).join(",") : "") : armWait() && armTg() === "ally" ? "heal" + P.arm.hc : "";
     var k2 = mode + "|" + (NP && NP.k === "sk" ? nSkList().map(function (o) { return o ? o.d.name + nSkState(o).ok + Math.round(nSkState(o).bar * 20) : "-"; }).join(",") : "");
     if (k2 !== nKey) { nKey = k2; renderNP(); }
-    var bt = NP ? (NP.k === "sk" ? "技" : NP.k === "it" ? "道具" : ITEMS[NP.i].name) : armWait() ? pauseGuide() : "";
+    var bt = NP ? (NP.k === "sk" ? "技" : NP.k === "it" ? "道具" : NP.k === "oT" ? CHARS[NP.ci].name + "：" + NP.sk.name : ITEMS[NP.i].name) : armWait() ? pauseGuide() : "";
     if (nband.textContent !== bt) {
       nband.textContent = bt; nband.className = bt ? "on" : "";
       if (bt) { var r = cv.getBoundingClientRect(), ar = document.getElementById("app").getBoundingClientRect(); nband.style.left = Math.round(r.left - ar.left + r.width / 2) + "px"; nband.style.top = Math.round(r.top - ar.top + 8) + "px"; }
@@ -5897,6 +5957,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (v === "set") { menu.hidden = false; return; }
       path = [v]; renderMenu(); return;
     }
+    if (a.indexOf("n:") === 0 && path[0] === "swap") { closeMenu(); switchTo(Number(v)); return; }
     if (a.indexOf("n:") === 0) { if (path[0] === "item") cardPick(Number(v)); else if (path.length === 1) { path.push(Number(v)); renderMenu(); } return; }
     if (a.indexOf("pg:") === 0) { itemPage += Number(v); renderMenu(); return; }
     if (a.indexOf("i:") === 0) { path = ["item", Number(v)]; renderMenu(); return; }
@@ -6099,9 +6160,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (showGrid) { ctx.strokeStyle = "rgba(232,184,74,0.7)"; ctx.lineWidth = 1; ctx.strokeRect(P.x + 0.5, P.y + 0.5, 15, 15); }
     var popA = null;
     if (menuOpen && path[0] === "pop") allies.forEach(function (a) { if (a.ci === path[1] && a.out) popA = a; });
+    if (nuiStop() && NP.k === "oT") popA = nAl(NP.ci);   // 12-21 仲間の技の相手をえらんでいるあいだ：その仲間だけ明るく
     if (forestOn() && (popA || selfOn() || armWait() || nuiStop() || dark)) TREES.forEach(function (t) { if (treeVisible(t)) { t.see = false; drawTree(t); } });   // 12-18 時間が止まる場面では木を先に（キャラはみな手前）
     if (popA) {                                  // 技をえらんでいる仲間だけ明るく、足もとに緑の輪と ▼
-      var ep2 = enemyPickOn();
+      var ep2 = enemyPickOn() || (nuiStop() && NP.k === "oT" && NP.tg === "enemy");
       if (!ep2) TARGETS.forEach(drawEnemy); allies.forEach(function (a) { if (a !== popA) drawAlly(a); }); drawPlayer();
       ctx.globalAlpha = 0.55; px(camX - 8, camY - 8, VW + 16, VH + 16, "#05040a"); ctx.globalAlpha = 1;
       if (ep2) TARGETS.forEach(drawEnemy);
@@ -6378,6 +6440,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     place(cv, cx, cy, cw, ch);
     place(fxCv, cx, cy, cw, ch); var dpr = window.devicePixelRatio || 1; fxCv.width = Math.round(cw * dpr); fxCv.height = Math.round(ch * dpr); FXK = fxCv.width / VW;
     place(document.getElementById("dim"), cx, cy, cw, ch);
+    if (tfull) document.getElementById("dim").style.height = Math.round(tcY - 8 - cy) + "px";   // 12-21 iPad 全画面：メニューのあいだも下の3人はタップできるように（交代）
     place(document.getElementById("bm"), cx + 8, cy + 8, cw - 16); bmH = ch;
     if (menuOpen) renderMenu();
     place(hud, cx + 4, cy + 4);
@@ -6555,9 +6618,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   document.getElementById("swap").addEventListener("click", function () { if (allyCh) return; if (armWait()) { setArm(null); this.blur(); return; } if (selfOn()) { if (path.tg && path.lv) openSelfPop(path[1]); else closeMenu(); this.blur(); return; }   /* 相手えらび（Lv のあと）→ Lv えらびへ、ほかは とじる */ if (limPopOn()) { closeMenu(); this.blur(); return; } if (popOn() && path.length === 3) { path = ["pop", path[1]]; openSkPop(path[1]); this.blur(); return; } if (popOn()) { var C = CHARS[path[1]]; C.oset = C.oset === "B" ? "A" : "B"; openSkPop(path[1]); } else swapSet(); this.blur(); });
   // 仲間の技をえらんでいるとき、ボタンとステータス以外をタップしたら とじる
   document.addEventListener("pointerdown", function (e) {
-    if (!popOn() && !selfOn() && !armWait()) return;
+    if (!popOn() && !selfOn() && !armWait() && !(nuiStop() && NP.k === "oT")) return;
     var el = e.target;
     if (el.closest && el.closest(".sk, #atk, #swap, .card, #menu, #npan, .nb")) return;
+    if (nuiStop()) { if (NP.tg === "enemy" && el.closest && el.closest("#screen, #fxl")) { var po = pickEnemyAt(e.clientX, e.clientY); e.preventDefault(); if (po) NP.et = po; } return; }   // 12-21 仲間の技：敵をタップ＝ねらう敵を変える
     if (armWait()) { if (armTg() === "enemy" && el.closest && el.closest("#screen, #fxl")) { var pa = pickEnemyAt(e.clientX, e.clientY); e.preventDefault(); if (pa) P.arm.et = pa; } return; }   // 12-21 技をえらんでいるあいだ：敵をタップ＝ねらう敵を変える
     if (enemyPickOn() && el.closest && el.closest("#screen, #fxl")) { var pe = pickEnemyAt(e.clientX, e.clientY); e.preventDefault(); if (pe) tgFire(-1, pe); return; }   // 12-19 敵をタップ＝すぐ出す（敵のいない所は何もしない）
     // 12-19 まちがえてさわっても とじない（キャンセルは A/B の「もどる」だけ）
