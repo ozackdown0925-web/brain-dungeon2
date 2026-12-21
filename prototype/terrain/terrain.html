@@ -2200,7 +2200,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function limAdd(ci, v) {
     var C = CHARS[ci]; if (!C || C.down) return;
     var was = C.lim; C.lim = Math.min(100, C.lim + v);
-    if (was < 100 && C.lim >= 100) note(C.name + "の リミットが たまった", "win");
+    /* 12-21 ユーザー：たまったことはメッセージで出さない（キャラとステータスの表示で分かる） */
     if (Math.floor(was / 5) !== Math.floor(C.lim / 5)) limSave();
   }
   function stampBy(n0, ci) { for (var k = n0; k < arrows.length; k++) if (arrows[k].by == null) arrows[k].by = ci; }
@@ -2224,7 +2224,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function limTapSelf() {
     var C = CHARS[ctrl];
     if (C.lim < 100 || C.down) return;   // ふだんはタップしても何もおきない
-    if (!inBattle) { note("リミットは 戦闘中に使える", "info"); return; }
+    if (!inBattle) { note("オーバードライブは 戦闘中に使える", "info"); return; }
     if (dark || itemFx || P.mot || P.dash) return;
     openLimPop();
   }
@@ -5465,15 +5465,20 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var armd = !AUTO && ARMSK && !skd ? (P.arm ? SKILLS[P.arm.set][P.arm.i] : P.sk && P.sk.fromAtk ? SKILLS[P.sk.set][P.sk.i] : null) : null;
     if (armd && !pz && nuiOn()) {   // 12-21 技をえらんだあと：攻撃ボタン＝出す（光を放つ記号）。ためているあいだは Lv の色で1周ずつ
       var fs = P.sk && P.sk.fromAtk, dlap = armd.lap, flv = fs ? skLevel() : 0, fmx = fs ? skMax() : 0, ff = fs ? (flv >= fmx ? 1 : (P.sk.t - flv * dlap) / dlap) : 0;
-      var nk2 = "narm|" + (fs ? flv + "|" + Math.round(ff * 36) : "w") + "|" + (atkBtn.className.indexOf("down") >= 0);
+      var nk2 = "narm|" + (atkBtn.className.indexOf("down") >= 0);
       if (nk2 === atkShown) return; atkShown = nk2;
       atkBtn.innerHTML = ico("cast", nIc);
       var lc = ["rgba(255,216,74,0.6)", "rgba(255,138,58,0.65)", "rgba(255,90,122,0.7)"];
-      atkBtn.style.background = !fs ? "" : flv >= fmx ? lc[fmx - 1] : "conic-gradient(" + lc[flv] + " " + Math.round(ff * 360) + "deg, " + (flv ? lc[flv - 1] : "rgba(58,42,28,0.6)") + " 0deg)";
-      atkBtn.className = (atkBtn.className.indexOf("down") >= 0 ? "down" : "") + (fs && flv >= fmx ? " ready" : "");
+      atkBtn.style.background = "";   /* 12-21 ユーザー：ための進みはキャラのまわりの輪だけで見せる */
+      atkBtn.className = atkBtn.className.indexOf("down") >= 0 ? "down" : "";
       return;
     }
     if (armd && !pz) { var ak = "arm|" + armd.name; if (ak !== atkShown) { atkShown = ak; atkBtn.innerHTML = "<span style='font-size:12px;line-height:1.1'>" + armd.name + "</span>"; atkBtn.style.background = "#3a3020"; atkBtn.className = atkBtn.className.indexOf("down") >= 0 ? "down" : ""; } return; }   // 12-21 えらんだ技の名前（操作の説明は出さない）
+    if (nuiOn() && !pz) {   // 12-21 ユーザー：ためや待ちはキャラのまわりの輪で見る。ボタンは記号だけ（押した感じだけ変わる）
+      var dn2 = atkBtn.className.indexOf("down") >= 0 ? "down" : "", nk3 = "nh|" + dn2;
+      if (nk3 !== atkShown) { atkShown = nk3; atkBtn.innerHTML = ico("sword", nIc); atkBtn.style.background = ""; atkBtn.className = dn2; }
+      return;
+    }
     if (!AUTO && HPCT !== "old" && !pz) {   // 12-21 長押しも % で：待ち＝青がたまる、ため中＝弱 黄→中 だいだい→強 赤、100% で光る
       var hw = P.hwait > 0 ? Math.max(0, 1 - P.hwait / HWAIT) : -1, hp = Math.min(1, P.charge / HFULL), hlv = levelOf(P.charge);
       var hk = "h|" + (hw >= 0 ? "w" + Math.round(hw * 20) : Math.round(hp * 50)) + "|" + (atkBtn.className.indexOf("down") >= 0);
@@ -5927,7 +5932,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var anyOk = false; nSkList().forEach(function (o) { if (o && nSkState(o).ok) anyOk = true; });
     var gp = GAUGE ? Math.round(Math.min(1, CHARS[ctrl].ag / 100) * 100) : 100;
     var odAny = !sel && !pz && (odOk(0) || odOk(1) || odOk(2));   // 12-21 だれかのオーバードライブが満タン：技ボタンがだいだいに光る
-    nBtn(nSkEl, sel ? "back" : "skill", sel ? " back" : (pz ? " off" : "") + (anyOk || odAny ? "" : " wait") + (odAny ? " od" : ""), sel ? 100 : gp);
+    nBtn(nSkEl, sel ? "back" : "skill", sel ? " back" : (pz ? " off" : ""), 100);   // 12-21 ユーザー：使える・使えないはキャラ（足もとの輪・ベール）で見る。技ボタンはいつも同じ見た目
     nBtn(nItEl, "potion", sel || P.sk ? " off" : nItCd > 0 ? " wait" : "", nItCd > 0 ? Math.round((1 - nItCd / itemCDmax) * 100) : 100);
     nBtn(nMnEl, "menu", sel || P.sk ? " off" : "", 100);
     var mode = NP ? NP.k + (NP.pg || 0) + "|" + (NP.ci != null ? NP.ci : "") + "|" + (NP.hc != null ? NP.hc : "") + "|" + [0, 1, 2].map(odOk).join("") + (NP.k === "sk" && NP.ci !== ctrl ? nOrdList(NP.ci).map(function (o) { var q = nOrdState(NP.ci, o); return q.ok + "" + Math.round(q.bar * 20); }).join(",") : "") : armWait() && armTg() === "ally" ? "heal" + P.arm.hc : "";
