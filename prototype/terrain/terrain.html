@@ -2291,7 +2291,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (DARK_MODE === "flash" && !P.sk.bu && d.dk !== "show") {
       var fireT = (P.sk.flat ? 1 : (P.sk.tgt || d.max)) * d.lap;
       P.sk.fireT = fireT;
-      if (P.sk.t >= burstAt(fireT)) { P.sk.bu = true; var bc0 = pcenter(); castBurst(bc0.x, P.y + 6, d); }
+      /* 12-21 長押しのときは、はなした瞬間に光る（押しているあいだは粒が集まりつづける） */ if (!P.sk.held && P.sk.t >= burstAt(fireT)) { P.sk.bu = true; var bc0 = pcenter(); castBurst(bc0.x, P.y + 6, d); }
     }
     if (lv > before && (!P.sk.tgt || lv >= P.sk.tgt)) effects.push({ type: "flash", t: 0, max: 0.25, lv: P.sk.tgt ? P.sk.tgt - 1 : Math.min(2, lv - 1) });
     if ((!P.sk.held && lv >= (P.sk.tgt || 1)) || (autoFire && lv >= skMax())) {
