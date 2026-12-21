@@ -71,6 +71,52 @@ body.btnF .sk .cd { z-index: 1; }
 @keyframes lvpop { 0% { transform: scale(1); } 40% { transform: scale(1.15); box-shadow: 0 0 14px 6px rgba(255,255,255,0.95); } 100% { transform: scale(1); } }
 .sk, #swap { transition: opacity 0.25s, transform 0.25s; }
 body.peace .sk, body.peace #swap { opacity: 0 !important; transform: scale(0.6); pointer-events: none; }
+/* 12-21 ユーザー案：ボタンを 攻撃・技・道具・メニュー の4つ（記号）に。技・道具は札をえらぶ（NUI） */
+.nb { display: none; position: absolute; border-radius: 50%; padding: 0; touch-action: none; align-items: center; justify-content: center; border: none; color: #fff;
+  --c1: 150,190,255; --c2: 40,70,150; background: radial-gradient(circle at 50% 42%, rgba(var(--c1),0.38) 0, rgba(var(--c2),0.2) 45%, rgba(12,10,22,0.55) 72%);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: 0 0 8px rgba(var(--c1),0.35), 0 2px 6px rgba(0,0,0,0.5); transition: opacity 0.2s, transform 0.2s; }
+.nb::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 3px; pointer-events: none;
+  background: linear-gradient(160deg, rgba(255,255,255,0.95), rgba(var(--c1),0.95) 40%, rgba(var(--c2),0.95));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+.nb:active { filter: brightness(1.35); }
+#nIt { --c1: 150,240,180; --c2: 30,120,70; }
+#nMn { --c1: 200,200,220; --c2: 70,70,90; }
+#nSk.back { --c1: 220,220,235; --c2: 80,80,100; }
+.nb.wait { box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+.nb.wait svg { opacity: 0.45; }
+.nb.wait::before { background: conic-gradient(#8fc8ff 0 var(--cdp, 0%), rgba(255,255,255,0.15) var(--cdp, 0%) 100%); }
+.nb.glow { box-shadow: 0 0 12px 3px rgba(140,210,255,0.85); }
+body.nui .nb { display: flex; }
+body.nui .nb.off { opacity: 0; transform: scale(0.6); pointer-events: none; }
+html:not(.pop) body.nui .sk, html:not(.pop) body.nui #swap, body.nui #menuBtn { display: none !important; }
+html.pop body.nui .nb { display: none; }
+#atk.ghost { opacity: 0.3; pointer-events: none; }
+#atk svg { display: block; margin: 0 auto; }
+#npan { position: absolute; display: none; z-index: 9; gap: 6px; grid-template-columns: 1fr 1fr; }
+#npan.on { display: grid; }
+#npan .pl { position: relative; overflow: hidden; border-radius: 10px; padding: 0 10px; text-align: left; color: #fff; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  --c1: 150,190,255; background: linear-gradient(160deg, rgba(var(--c1),0.22), rgba(12,10,22,0.72) 60%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  border: 2px solid rgba(var(--c1),0.85); box-shadow: 0 2px 6px rgba(0,0,0,0.5); line-height: 1.15; touch-action: manipulation; }
+#npan .pl .n { font-weight: 700; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+#npan .pl .s { font-size: 0.72em; color: #ffe9a0; white-space: nowrap; text-shadow: 0 1px 1px #000; }
+#npan .pl.dis { opacity: 0.42; }
+#npan .pl.emp { visibility: hidden; }
+#npan .pl.last { border-color: #ffd84a; box-shadow: 0 0 7px rgba(255,216,74,0.7); }
+#npan .pl.sel { border-color: #7ff09a; background: linear-gradient(160deg, rgba(110,220,140,0.45), rgba(12,30,18,0.8) 70%); box-shadow: 0 0 9px rgba(110,230,140,0.85); }
+#npan .pl .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: #8fc8ff; }
+#npan .pl.wd { grid-column: span 2; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; }
+#npan .pl.wd .n { width: 4.2em; }
+#npan .pl .hb { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+#npan .pl .hb i { display: block; height: 5px; border-radius: 3px; background: #2a2632; position: relative; overflow: hidden; }
+#npan .pl .hb i b { position: absolute; left: 0; top: 0; bottom: 0; background: #5fd07a; }
+#npan .pl .hb i.m b { background: #5aa0ff; }
+#npan .pl .hn { font-size: 0.8em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#npan .nav { grid-column: span 2; display: flex; justify-content: center; align-items: center; gap: 18px; color: #fff; font-size: 0.85em; }
+#npan .nav button { padding: 2px 14px; background: rgba(12,10,22,0.6); border: 2px solid rgba(255,255,255,0.5); color: #fff; border-radius: 8px; }
+#nband { position: absolute; display: none; z-index: 9; transform: translateX(-50%); font-size: 16px; font-weight: 700; color: #fff; padding: 5px 22px; border-radius: 12px; white-space: nowrap;
+  background: linear-gradient(160deg, rgba(150,190,255,0.25), rgba(12,10,22,0.72) 60%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  border: 2px solid rgba(190,215,255,0.85); box-shadow: 0 2px 6px rgba(0,0,0,0.5); text-shadow: 0 1px 2px #000; pointer-events: none; }
+#nband.on { display: block; }
 #timer, .card { position: absolute; background: var(--panel); border: 2px solid var(--line); border-radius: 8px; box-sizing: border-box; }
 #timer { text-align: center; font-size: 11px; color: var(--dim); padding: 4px 0; line-height: 1.2; }
 #timer b { display: block; font-size: 20px; color: var(--fg); font-variant-numeric: tabular-nums; }
@@ -198,6 +244,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   <button id="swap">A<br>/B</button>
   <button id="atk">攻撃</button>
   <button id="menuBtn">☰ メニュー</button>
+  <button class="nb" id="nIt"></button><button class="nb" id="nSk"></button><button class="nb" id="nMn"></button>
+  <div id="npan"></div><div id="nband"></div>
 </div>
 
 <div id="menu" hidden>
@@ -479,6 +527,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button data-btnf="1">F ガラス＋色の光</button><button data-btnf="0">前の形</button>
       </div>
       <div class="grp">
+        <div class="lbl">ボタンの数（12-21）：4つ＝攻撃・技・道具・メニュー（記号）。技・道具は札をえらぶ（長押しの形のとき）</div>
+        <button data-nui="1">4つ（技・道具は札）</button><button data-nui="0">前の形（技3つ＋A/B）</button>
+      </div>
+      <div class="grp">
         <div class="lbl">3人のステータスの場所</div>
         <button data-stp="right">右（コマンドの上・12-10）</button>
         <button data-stp="left">左（前の形）</button>
@@ -675,9 +727,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   window.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "j" || e.key === "J") { if (!e.repeat) atkPress(); atkHeld = true; e.preventDefault(); } });
   window.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "j" || e.key === "J") { atkHeld = false; e.preventDefault(); } });
   var atkBtn = document.getElementById("atk"), atkId = null;
-  atkBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); if (allyCh) return; if (popOn()) { if (path.length === 3) return; popSwitch(); return; } if (selfOn()) return;   /* 12-19 キャンセルは A/B の「もどる」だけ（攻撃ボタンは技の名前を出すだけ） */ atkId = e.pointerId; try { atkBtn.setPointerCapture(e.pointerId); } catch (err) {} atkPress(); atkHeld = true; atkBtn.className = "down"; });
+  atkBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); if (allyCh) return; if (nuiOn() && NP) { if (NP.k === "itT") nUseItem(); return; }   /* 12-21 道具の相手をえらんでいるとき＝使う */ if (popOn()) { if (path.length === 3) return; popSwitch(); return; } if (selfOn()) return;   /* 12-19 キャンセルは A/B の「もどる」だけ（攻撃ボタンは技の名前を出すだけ） */ atkId = e.pointerId; try { atkBtn.setPointerCapture(e.pointerId); } catch (err) {} atkPress(); atkHeld = true; atkBtn.className = "down"; });
   // 自動ため：押した瞬間に1回だけ。輪が1周する少し前（0.2秒）に押したら、1周したところで出る（予約）
   function atkPress() {
+    if (nuiOn() && NP) { if (NP.k === "itT") nUseItem(); return; }
     if (limPopOn()) { closeMenu(); return; }   // 12-12 大技を待っているあいだの攻撃ボタン＝やめる
     if (!AUTO && ARMSK && P.arm && !menuOpen && !dark && !P.sk) {   // 12-21 えらんだ技を、攻撃ボタンの長押しでためる（はなすと出る）
       var da0 = SKILLS[P.arm.set] && SKILLS[P.arm.set][P.arm.i];
@@ -2756,7 +2809,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     // 12-10：戦闘の外では攻撃ボタンだけ（先制攻撃用）。戦闘が始まると技・A/B も出る（仲間の技えらびなどで使うときは出す）
     var pc = PEACE_BTN && !inBattle && !document.documentElement.className;
     if (pc !== peaceShown) { peaceShown = pc; document.body.classList.toggle("peace", pc); }
+    nuiTick();
     if (menuOpen) return;                         // メニュー中：時間が止まる
+    if (nuiOn() && NP) return;                    // 12-21 技・道具の札をえらんでいるあいだ：時間が止まる
     if (armWait()) { refreshSkillButtons(); refreshAtkBtn(); return; }   // 12-21 技をえらんでいるあいだ：時間が止まる
     markSeen();
     if (dark && dark.show) { updateShow(); refreshSkillButtons(); return; }   // 見せ場：技を出す人だけ動く
@@ -2789,6 +2844,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     updatePoison();
     updateItemFx();
     CHARS.forEach(function (C) { if (C.icd > 0) C.icd -= 1 / 60; });   // 道具の待ち時間（人ごと）
+    if (nItCd > 0) nItCd -= 1 / 60;   // 12-21 道具ボタンの待ち
     refreshMenuBtn();
     refreshSkillButtons();
     refreshAtkBtn();
@@ -5372,16 +5428,31 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (document.documentElement.className === "pop") { if (atkShown) { atkShown = ""; atkBtn.style.background = ""; } return; }
     var skd = AUTO && P.sk ? SKILLS[P.sk.set][P.sk.i] : null;
     if (selfOn()) return;
+    if (nuiOn() && NP) {   // 12-21 札をえらんでいるあいだ：攻撃ボタンはうすい丸。道具の相手をえらんでいるときは「使う」
+      var nk = "np|" + (NP.k === "itT" ? "use" : "g");
+      if (nk !== atkShown) { atkShown = nk; atkBtn.innerHTML = NP.k === "itT" ? ico("use", nIc) : ""; atkBtn.style.background = ""; atkBtn.className = NP.k === "itT" ? "" : "ghost"; }
+      return;
+    }
     var ready = skd && skLevel() >= skMax();
     var sfr = skd ? Math.min(1, P.sk.t / skNeed()) : 0;
     var pz = !!peaceShown && !skd;   // 12-10：戦闘の外は「先制」。ための段階（点・色）は出さない
     var armd = !AUTO && ARMSK && !skd ? (P.arm ? SKILLS[P.arm.set][P.arm.i] : P.sk && P.sk.fromAtk ? SKILLS[P.sk.set][P.sk.i] : null) : null;
+    if (armd && !pz && nuiOn()) {   // 12-21 技をえらんだあと：攻撃ボタン＝出す（光を放つ記号）。ためているあいだは Lv の色で1周ずつ
+      var fs = P.sk && P.sk.fromAtk, dlap = armd.lap, flv = fs ? skLevel() : 0, fmx = fs ? skMax() : 0, ff = fs ? (flv >= fmx ? 1 : (P.sk.t - flv * dlap) / dlap) : 0;
+      var nk2 = "narm|" + (fs ? flv + "|" + Math.round(ff * 36) : "w") + "|" + (atkBtn.className.indexOf("down") >= 0);
+      if (nk2 === atkShown) return; atkShown = nk2;
+      atkBtn.innerHTML = ico("cast", nIc);
+      var lc = ["rgba(255,216,74,0.6)", "rgba(255,138,58,0.65)", "rgba(255,90,122,0.7)"];
+      atkBtn.style.background = !fs ? "" : flv >= fmx ? lc[fmx - 1] : "conic-gradient(" + lc[flv] + " " + Math.round(ff * 360) + "deg, " + (flv ? lc[flv - 1] : "rgba(58,42,28,0.6)") + " 0deg)";
+      atkBtn.className = (atkBtn.className.indexOf("down") >= 0 ? "down" : "") + (fs && flv >= fmx ? " ready" : "");
+      return;
+    }
     if (armd && !pz) { var ak = "arm|" + armd.name; if (ak !== atkShown) { atkShown = ak; atkBtn.innerHTML = "<span style='font-size:12px;line-height:1.1'>" + armd.name + "</span>"; atkBtn.style.background = "#3a3020"; atkBtn.className = atkBtn.className.indexOf("down") >= 0 ? "down" : ""; } return; }   // 12-21 えらんだ技の名前（操作の説明は出さない）
     if (!AUTO && HPCT !== "old" && !pz) {   // 12-21 長押しも % で：待ち＝青がたまる、ため中＝弱 黄→中 だいだい→強 赤、100% で光る
       var hw = P.hwait > 0 ? Math.max(0, 1 - P.hwait / HWAIT) : -1, hp = Math.min(1, P.charge / HFULL), hlv = levelOf(P.charge);
       var hk = "h|" + (hw >= 0 ? "w" + Math.round(hw * 20) : Math.round(hp * 50)) + "|" + (atkBtn.className.indexOf("down") >= 0);
       if (hk === atkShown) return; atkShown = hk;
-      atkBtn.innerHTML = "攻撃<span style='display:block;font-size:10px;line-height:1;margin-top:2px;color:" + (hw >= 0 ? "#9ac4ff" : LVCOL[hlv]) + "'>" + (hw >= 0 ? "" : P.charge > 0 ? Math.floor(hp * 100) + "%" : "") + "</span>";
+      atkBtn.innerHTML = (nuiOn() ? ico("sword", nIc) : "攻撃") + "<span style='display:block;font-size:10px;line-height:1;margin-top:2px;color:" + (hw >= 0 ? "#9ac4ff" : LVCOL[hlv]) + "'>" + (hw >= 0 ? "" : P.charge > 0 ? Math.floor(hp * 100) + "%" : "") + "</span>";
       var dn = atkBtn.className.indexOf("down") >= 0 ? "down" : "";
       if (hw >= 0) { atkBtn.className = (dn + " wait").trim(); atkBtn.style.background = "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(hw * 100) + "%, " + (BTNF ? "rgba(12,10,22,0.55)" : "#1c1a18") + " " + Math.round(hw * 100) + "%)"; }
       else { atkBtn.className = dn + (hp >= 1 ? " ready" : ""); var hcol = ["rgba(255,216,74,0.55)", "rgba(255,138,58,0.6)", "rgba(255,90,122,0.65)"], hl2 = hlv >= 2 ? 1 : (P.charge - hlv * HFULL / 2) / (HFULL / 2); atkBtn.style.background = P.charge > 0 ? (hlv >= 2 ? hcol[2] : "conic-gradient(" + hcol[hlv + 1] + " " + Math.round(hl2 * 360) + "deg, " + (hlv ? hcol[hlv] : "#3a2a1c") + " 0deg)") : "";   /* 中・強でそれぞれ1周 */ }
@@ -5390,7 +5461,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var key = pz ? "pz|" + (autoLv() === 0 ? Math.round(P.gauge * 20) : "r") : AUTO ? (skd ? "sk|" + skd.name + "|" + ready + "|" + (P.sk.held ? 1 : 0) + "|" + Math.round(sfr * 40) + "|" + skLevel() : Math.floor(Math.min(1, P.gauge / AGF) * 100) + "|" + autoLv()) : "";
     if (key === atkShown) return; atkShown = key;
     if (pz) {
-      atkBtn.innerHTML = "先制";
+      atkBtn.innerHTML = nuiOn() ? ico("sword", nIc) : "先制";
       var w0 = AUTO && autoLv() === 0, pr0 = Math.min(1, P.gauge / AGF);
       atkBtn.className = (atkBtn.className.indexOf("down") >= 0 ? "down " : "") + (w0 ? "wait" : "");
       atkBtn.style.background = w0 ? "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(pr0 * 100) + "%, #1c1a18 " + Math.round(pr0 * 100) + "%)" : "";
@@ -5411,8 +5482,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   [0, 1, 2].forEach(function (i) {
     var el = document.getElementById("c" + i), lp = null, fired = false;
     el.style.cursor = "pointer";
-    el.addEventListener("pointerdown", function (e) { e.preventDefault(); fired = false; if (menuOpen || armWait()) return; lp = setTimeout(function () { fired = true; lp = null; openMenu(i === ctrl ? ["tac"] : ["tac", i]); }, 450); });
+    el.addEventListener("pointerdown", function (e) { e.preventDefault(); fired = false; if (menuOpen || armWait() || nuiStop()) return; lp = setTimeout(function () { fired = true; lp = null; openMenu(i === ctrl ? ["tac"] : ["tac", i]); }, 450); });
     el.addEventListener("pointerup", function (e) { if (lp) { clearTimeout(lp); lp = null; } if (fired) return;
+      if (nuiStop()) { if (NP.k === "itT" && canGive(ITEMS[NP.i], CHARS[i])) NP.ci = i; return; }   // 12-21 道具の相手をステータスでも変えられる
       if (armWait()) { if (armTg() === "ally" && !CHARS[i].down) { P.arm.hc = i; refreshCards(); } return; }   // 12-21 回復の相手を変える
       if (limPopOn()) { closeMenu(); if (i === ctrl) fireLimit(ctrl); else if (!CHARS[i].down) openSkPop(i); return; }   // 12-12 止まっているあいだ：自分をもう1回＝大技、仲間＝その仲間の技えらびへ
       if (popOn() && i === path[1] && limReady(i)) { closeMenu(); fireLimit(i); return; }   // 12-12 仲間：光ったステータスをもう1回タップ＝大技
@@ -5455,6 +5527,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 相手を選んでいるとき、各ステータスが選べるか
   function pickState(ci) {
     var C = CHARS[ci];
+    if (nuiStop()) return NP.k === "itT" && ci === NP.ci ? "pick" : "";
     if (armWait()) return armTg() === "ally" && ci === P.arm.hc ? "pick" : "";
     if (isHealPick()) return ci === healTgt ? "pick" : "";
     if (path[0] === "item" && path.length === 3) return ci === path[2] ? "pick" : "";
@@ -5647,6 +5720,156 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       P.busy = 0.9; P.sk = null; P.charge = 0; P.charging = false;
     }
   }
+
+  // ================= 12-21 ボタン4つ（攻撃・技・道具・メニュー）と札（NUI） =================
+  // 技ボタン → 時間が止まり 技の札6つ（A・B のセットをまとめて）→ 札をえらぶと札はとじ、近い敵（回復は HP の割合が少ない人）がえらばれる
+  // → 敵は画面をタップ・回復は人の札で変える → 攻撃ボタン（出す）の長押しでため、はなして出す。技ボタンの所は「戻る」
+  // 道具ボタン → 道具の札 → 人の札（同じ場所）→ 攻撃ボタンの所の「使う」で使う
+  var NUI = true, NP = null, nKey = "", nLastSk = "", nLastIt = -1, nItCd = 0, nIc = 36, nPan = { r: 0, b: 0, w: 118, h: 36, f: 13 };
+  var PIC = {
+    sword: '<path d="M19 3 L21 5 L9 17 L7 15 Z" fill="#fff"/><path d="M5 13 L11 19 L9.5 20.5 L3.5 14.5 Z" fill="#fff"/><path d="M6.5 18.5 L3 22 L2 21 L5.5 17.5 Z" fill="#fff"/>',
+    skill: '<path d="M12 1.5 L14.2 9.8 L22.5 12 L14.2 14.2 L12 22.5 L9.8 14.2 L1.5 12 L9.8 9.8 Z" fill="#fff"/><path d="M19 2.5 L19.8 4.7 L22 5.5 L19.8 6.3 L19 8.5 L18.2 6.3 L16 5.5 L18.2 4.7 Z" fill="#fff" opacity=".8"/>',
+    potion: '<path d="M9 2 H15 V4 H14 V8.2 L19.2 16.5 C20.6 18.8 19 21.8 16.3 21.8 H7.7 C5 21.8 3.4 18.8 4.8 16.5 L10 8.2 V4 H9 Z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 15 H17 L18.2 17 C19 18.5 18 20.2 16.3 20.2 H7.7 C6 20.2 5 18.5 5.8 17 Z" fill="#fff"/>',
+    use: '<g transform="translate(13 9) rotate(-40) scale(0.62) translate(-12 -12)"><path d="M9 2 H15 V4 H14 V8.2 L19.2 16.5 C20.6 18.8 19 21.8 16.3 21.8 H7.7 C5 21.8 3.4 18.8 4.8 16.5 L10 8.2 V4 H9 Z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><path d="M7 15 H17 L18.2 17 C19 18.5 18 20.2 16.3 20.2 H7.7 C6 20.2 5 18.5 5.8 17 Z" fill="#fff"/></g><path d="M7 13 C8.2 15 8.8 16 8.8 17 A1.8 1.8 0 0 1 5.2 17 C5.2 16 5.8 15 7 13 Z" fill="#fff"/><path d="M10.5 17.5 C11.4 19 11.8 19.7 11.8 20.4 A1.3 1.3 0 0 1 9.2 20.4 C9.2 19.7 9.6 19 10.5 17.5 Z" fill="#fff" opacity=".85"/><path d="M3 19 H21" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>',
+    back: '<path d="M9.5 5 L3.5 10.5 L9.5 16 V12.4 H14.5 C17.3 12.4 19 14.2 19 16.6 C19 18.9 17.4 20.4 15 20.4 H12 V22.6 H15 C18.7 22.6 21.4 20.2 21.4 16.6 C21.4 12.9 18.6 10.2 14.5 10.2 H9.5 Z" fill="#fff"/>',
+    menu: '<rect x="4" y="5.5" width="16" height="2.4" rx="1.2" fill="#fff"/><rect x="4" y="10.8" width="16" height="2.4" rx="1.2" fill="#fff"/><rect x="4" y="16.1" width="16" height="2.4" rx="1.2" fill="#fff"/>'
+  };
+  (function () { var c = '<circle cx="12" cy="12" r="3.6" fill="#fff"/>', a, r, cs, sn, l;
+    for (a = 0; a < 360; a += 45) { r = a * Math.PI / 180; cs = Math.cos(r); sn = Math.sin(r); l = a % 90 ? 7.2 : 9.6;
+      c += '<path d="M' + (12 + cs * 5.8) + ' ' + (12 + sn * 5.8) + ' L' + (12 + cs * l - sn * 1.1) + ' ' + (12 + sn * l + cs * 1.1) + ' L' + (12 + cs * (l + 2.2)) + ' ' + (12 + sn * (l + 2.2)) + ' L' + (12 + cs * l + sn * 1.1) + ' ' + (12 + sn * l - cs * 1.1) + ' Z" fill="#fff"/>'; }
+    PIC.cast = c; })();
+  function ico(n, sz) { return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))">' + PIC[n] + '</svg>'; }
+  function nuiOn() { return NUI && !AUTO && ARMSK; }
+  function nuiStop() { return nuiOn() && !!NP; }
+  function nuiSel() { return nuiOn() && (!!NP || armWait()); }   // 札・相手をえらんでいるあいだ
+  var nSkEl = document.getElementById("nSk"), nItEl = document.getElementById("nIt"), nMnEl = document.getElementById("nMn"), npan = document.getElementById("npan"), nband = document.getElementById("nband");
+  // 技の札6つ＝今の武器の A セット3つ＋B セット3つ（同じ技が2回出ないように）
+  function nSkList() {
+    var A = SKILLS[wpn + "A"] || [], B = SKILLS[wpn + "B"] || [], L = [], k, d;
+    for (k = 0; k < 6; k++) { d = k < 3 ? A[k] : B[k - 3]; if (d && k >= 3 && A.indexOf(d) >= 0) d = null; L.push(d ? { d: d, set: wpn + (k < 3 ? "A" : "B"), j: k % 3 } : null); }
+    return L;
+  }
+  function nSkState(o) {   // その技がいま使えるか
+    var d = o.d, cd = Math.max(0, cdA(ctrl + o.set)[o.j]), full = d.cd[d.cd.length - 1], gOk = !GAUGE || gReady(ctrl), mpOk = CHARS[ctrl].mp >= d.mp;
+    var ok = gOk && !(SKCD && cd > 0) && mpOk;
+    var bar = SKCD && cd > 0 ? 1 - cd / full : !gOk ? CHARS[ctrl].ag / 100 : -1;
+    return { ok: ok, mpOk: mpOk, bar: bar };
+  }
+  function nItList() { var L = []; ITEMS.forEach(function (I, k) { if (I.n > 0) L.push(k); }); return L; }
+  function nItDefault(I) {   // ふつうの相手：使える人のうち HP の割合がいちばん少ない人（復活薬はたおれた人）
+    var b = -1, br = 9; CHARS.forEach(function (C, k) { if (!canGive(I, C)) return; var r = C.down ? -1 : C.hp / C.hpMax; if (r < br) { br = r; b = k; } }); return b;
+  }
+  function nOpen(k) {
+    if (!nuiOn() || menuOpen || dark || itemFx || P.sk || allyCh || document.documentElement.className) return;
+    if (k === "sk" && !inBattle && PEACE_BTN) return;
+    if (k === "it" && nItCd > 0) return;
+    setArm(null); atkHeld = false; keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = "";
+    NP = k === "it" ? { k: "it", pg: 0 } : { k: "sk" }; nKey = ""; atkShown = "x";
+  }
+  function nBack() {
+    if (NP && NP.k === "itT") NP = { k: "it", pg: NP.pg || 0 };
+    else if (NP) NP = null;
+    else if (armWait()) { setArm(null); NP = { k: "sk" }; }
+    nKey = ""; atkShown = "x"; refreshCards();
+  }
+  function nPickSk(k) {
+    var o = nSkList()[k]; if (!o) return;
+    var st = nSkState(o);
+    if (!st.ok) { if (!st.mpOk) pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
+    var C = CHARS[ctrl]; C.ab[wpn] = o.set.slice(-1); syncWpn();
+    NP = null; nLastSk = o.set + o.j; nKey = ""; setArm({ i: o.j, set: curSet });
+  }
+  function nPickIt(idx) { var I = ITEMS[idx]; if (!I || !anyTarget(I)) return; NP = { k: "itT", i: idx, ci: nItDefault(I), pg: NP.pg }; nKey = ""; atkShown = "x"; refreshCards(); }
+  function nUseItem() {
+    var I = ITEMS[NP.i], ci = NP.ci, C = CHARS[ci];
+    if (!I || ci < 0 || !canGive(I, C) || I.n <= 0) return;
+    I.n--; C.icd = itemCDmax; nLastIt = NP.i; NP = null; nKey = ""; atkShown = "x"; nItCd = itemCDmax;
+    itemFx = { t: 0, max: 0.9, ci: ci, item: I, done: false };   // 演出はメニューから使うときと同じ
+    P.busy = 0.9; P.sk = null; P.charge = 0; P.charging = false; refreshCards();
+  }
+  function allyPlate(k, sel, dis, act) {
+    var C = CHARS[k];
+    return "<button class='pl wd" + (sel ? " sel" : "") + (dis ? " dis" : "") + "' data-n='" + act + ":" + k + "'><span class='n'>" + C.name + "</span><span class='hb'><i><b style='width:" + Math.round(C.hp / C.hpMax * 100) + "%'></b></i><i class='m'><b style='width:" + Math.round(C.mp / C.mpMax * 100) + "%'></b></i></span><span class='hn'>" + (C.down ? "たおれた" : C.hp + "/" + C.hpMax) + "</span></button>";
+  }
+  function renderNP() {
+    var h = "", mode = NP ? NP.k : armWait() && armTg() === "ally" ? "heal" : "";
+    if (mode === "sk") {
+      nSkList().forEach(function (o, k) {
+        if (!o) { h += "<button class='pl emp'></button>"; return; }
+        var st = nSkState(o), kc = skTint(o.d);
+        h += "<button class='pl" + (st.ok ? "" : " dis") + (nLastSk === o.set + o.j ? " last" : "") + "' style='--c1:" + kc[0] + "' data-n='s:" + k + "'><span class='n'>" + o.d.name + "</span><span class='s'>" + "★★★".slice(0, o.d.max) + "　MP" + o.d.mp + "</span>" + (st.bar >= 0 ? "<span class='bar' style='width:" + Math.round(st.bar * 100) + "%'></span>" : "") + "</button>";
+      });
+    } else if (mode === "it") {
+      var L = nItList(), pages = Math.max(1, Math.ceil(L.length / 6)); if (NP.pg >= pages) NP.pg = pages - 1;
+      for (var q = 0; q < 6; q++) {
+        var idx = L[NP.pg * 6 + q], I = ITEMS[idx];
+        if (idx == null) { h += "<button class='pl emp'></button>"; continue; }
+        h += "<button class='pl" + (anyTarget(I) ? "" : " dis") + (nLastIt === idx ? " last" : "") + "' style='--c1:150,240,180' data-n='i:" + idx + "'><span class='n'>" + I.name + "</span><span class='s'>のこり " + I.n + "</span></button>";
+      }
+      if (pages > 1) h += "<div class='nav'><button data-n='p:-1'" + (NP.pg ? "" : " disabled") + ">‹</button>" + (NP.pg + 1) + " / " + pages + "<button data-n='p:1'" + (NP.pg < pages - 1 ? "" : " disabled") + ">›</button></div>";
+    } else if (mode === "itT") {
+      for (var a = 0; a < 3; a++) h += allyPlate(a, a === NP.ci, !canGive(ITEMS[NP.i], CHARS[a]), "a");
+    } else if (mode === "heal") {
+      for (var b = 0; b < 3; b++) h += allyPlate(b, b === P.arm.hc, CHARS[b].down, "h");
+    }
+    npan.innerHTML = h; npan.className = h ? "on" : ""; layPan();
+  }
+  function layPan() {
+    if (!npan.className) return;
+    var rows = Math.ceil(npan.children.length / 2), wd = npan.querySelector(".wd"), nav = npan.querySelector(".nav"), ph = nPan.h;
+    if (wd) rows = 3; else if (nav) rows = 4;
+    var hh = (wd || !nav ? rows * ph + (rows - 1) * 6 : 3 * ph + 3 * 6 + 28);
+    npan.style.width = (nPan.w * 2 + 6) + "px"; npan.style.fontSize = nPan.f + "px";
+    npan.style.gridAutoRows = ph + "px";
+    if (nav) npan.style.gridTemplateRows = ph + "px " + ph + "px " + ph + "px 28px"; else npan.style.gridTemplateRows = "";
+    npan.style.left = Math.round(nPan.r - nPan.w * 2 - 6) + "px"; npan.style.top = Math.round(nPan.b - hh) + "px";
+  }
+  npan.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button") : null; if (!b || b.disabled) return;
+    var a = (b.getAttribute("data-n") || "").split(":"), v = Number(a[1]);
+    if (a[0] === "s") nPickSk(v);
+    else if (a[0] === "i") nPickIt(v);
+    else if (a[0] === "p") { NP.pg += v; nKey = ""; }
+    else if (a[0] === "a") { if (NP && NP.k === "itT" && canGive(ITEMS[NP.i], CHARS[v])) { NP.ci = v; nKey = ""; refreshCards(); } }
+    else if (a[0] === "h") { if (armWait() && !CHARS[v].down) { P.arm.hc = v; nKey = ""; refreshCards(); } }
+  });
+  // 4つのボタンを攻撃ボタンのまわりに：道具＝左、技＝ななめ上、メニュー＝真上（小さめ）
+  function nuiPlace(ax, ay, aS) {
+    var k = aS / 84, L = [[nItEl, 180, 80, 46], [nSkEl, 225, 84, 58], [nMnEl, 270, 80, 42]];
+    L.forEach(function (q) { var r = q[1] * Math.PI / 180, sz = q[3] * k; place(q[0], ax + Math.cos(r) * q[2] * k - sz / 2, ay + Math.sin(r) * q[2] * k - sz / 2, sz, sz); q[0].setAttribute("data-s", Math.round(sz * 0.5)); });
+    nIc = Math.round(aS * 0.44);
+    nPan = { r: ax - 80 * k - 23 * k - 10, b: ay + aS / 2, w: 118, h: 36, f: 13 };
+    nKey = ""; atkShown = "x"; layPan();
+  }
+  function nBtn(el, ic, cls, cdp) {
+    var key = ic + "|" + cls + "|" + cdp;
+    if (el.getAttribute("data-k") === key) return; el.setAttribute("data-k", key);
+    el.innerHTML = ico(ic, Number(el.getAttribute("data-s") || 24)); el.className = "nb" + cls; el.style.setProperty("--cdp", cdp + "%");
+  }
+  // 毎コマ：ボタンの記号・札・上の帯
+  function nuiTick() {
+    if (!nuiOn()) { if (npan.className) { npan.className = ""; nband.className = ""; } return; }
+    var sel = nuiSel(), pz = !!peaceShown;
+    var anyOk = false; nSkList().forEach(function (o) { if (o && nSkState(o).ok) anyOk = true; });
+    var gp = GAUGE ? Math.round(Math.min(1, CHARS[ctrl].ag / 100) * 100) : 100;
+    nBtn(nSkEl, sel ? "back" : "skill", sel ? " back" : (pz ? " off" : "") + (anyOk ? "" : " wait"), sel ? 100 : gp);
+    nBtn(nItEl, "potion", sel || P.sk ? " off" : nItCd > 0 ? " wait" : "", nItCd > 0 ? Math.round((1 - nItCd / itemCDmax) * 100) : 100);
+    nBtn(nMnEl, "menu", sel || P.sk ? " off" : "", 100);
+    var mode = NP ? NP.k + (NP.pg || 0) + "|" + (NP.ci != null ? NP.ci : "") : armWait() && armTg() === "ally" ? "heal" + P.arm.hc : "";
+    var k2 = mode + "|" + (NP && NP.k === "sk" ? nSkList().map(function (o) { return o ? o.d.name + nSkState(o).ok + Math.round(nSkState(o).bar * 20) : "-"; }).join(",") : "");
+    if (k2 !== nKey) { nKey = k2; renderNP(); }
+    var bt = NP ? (NP.k === "sk" ? "技" : NP.k === "it" ? "道具" : ITEMS[NP.i].name) : armWait() ? pauseGuide() : "";
+    if (nband.textContent !== bt) {
+      nband.textContent = bt; nband.className = bt ? "on" : "";
+      if (bt) { var r = cv.getBoundingClientRect(), ar = document.getElementById("app").getBoundingClientRect(); nband.style.left = Math.round(r.left - ar.left + r.width / 2) + "px"; nband.style.top = Math.round(r.top - ar.top + 8) + "px"; }
+    }
+    if (NP) refreshAtkBtn();
+  }
+  nSkEl.addEventListener("pointerdown", function (e) { e.preventDefault(); if (nuiSel()) nBack(); else nOpen("sk"); });
+  nItEl.addEventListener("pointerdown", function (e) { e.preventDefault(); nOpen("it"); });
+  nMnEl.addEventListener("pointerdown", function (e) { e.preventDefault(); if (!nuiSel()) openMenu(); });
+  [nSkEl, nItEl, nMnEl].forEach(function (el) { el.addEventListener("contextmenu", function (e) { e.preventDefault(); }); });
+  window.addEventListener("keydown", function (e) { if (e.repeat || !nuiOn() || !menu.hidden) return; if (e.key === "e" || e.key === "E") { if (nuiSel()) nBack(); else nOpen("sk"); e.preventDefault(); } if (e.key === "i" || e.key === "I") { nOpen("it"); e.preventDefault(); } });
   bm.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button") : null; if (!b || b.disabled) return;
     var a = b.getAttribute("data-act"), v = a.split(":")[1];
@@ -5857,7 +6080,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (showGrid) { ctx.strokeStyle = "rgba(232,184,74,0.7)"; ctx.lineWidth = 1; ctx.strokeRect(P.x + 0.5, P.y + 0.5, 15, 15); }
     var popA = null;
     if (menuOpen && path[0] === "pop") allies.forEach(function (a) { if (a.ci === path[1] && a.out) popA = a; });
-    if (forestOn() && (popA || selfOn() || armWait() || dark)) TREES.forEach(function (t) { if (treeVisible(t)) { t.see = false; drawTree(t); } });   // 12-18 時間が止まる場面では木を先に（キャラはみな手前）
+    if (forestOn() && (popA || selfOn() || armWait() || nuiStop() || dark)) TREES.forEach(function (t) { if (treeVisible(t)) { t.see = false; drawTree(t); } });   // 12-18 時間が止まる場面では木を先に（キャラはみな手前）
     if (popA) {                                  // 技をえらんでいる仲間だけ明るく、足もとに緑の輪と ▼
       var ep2 = enemyPickOn();
       if (!ep2) TARGETS.forEach(drawEnemy); allies.forEach(function (a) { if (a !== popA) drawAlly(a); }); drawPlayer();
@@ -5868,7 +6091,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       drawAlly(popA);
       var ay2 = popA.y - (big ? 24 : 16) - Math.round(Math.sin(ph * Math.PI * 2) * 2);
       ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1a1420"; ctx.fillText("▼", pc2.x + 1, ay2 + 1); ctx.fillStyle = "#6ccf7a"; ctx.fillText("▼", pc2.x, ay2);
-    } else if (selfOn() || armWait()) {                  // 自分の技の Lv えらび・技をえらんでいるあいだ（12-21）：自分だけ明るく
+    } else if (selfOn() || armWait() || nuiStop()) {                  // 自分の技の Lv えらび・技をえらんでいるあいだ（12-21）：自分だけ明るく
       var ep = enemyPickOn() || (armWait() && armTg() === "enemy");   // 12-21 敵をタップで変えられるので、敵も明るく
       if (!ep) TARGETS.forEach(drawEnemy); if (alliesOut()) allies.forEach(drawAlly);
       ctx.globalAlpha = 0.55; px(camX - 8, camY - 8, VW + 16, VH + 16, "#05040a"); ctx.globalAlpha = 1;
@@ -5891,7 +6114,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (dimRun.ally) drawAlly(dimRun.ally); else drawPlayerBody();
       }
     }
-    if ((alliesOut() || selfOn() || armWait()) && !dark) { drawCtrlMark(); drawReadyMarks(); drawReadyFx(); }   // 操作キャラの ▼ は、ほかのキャラより上に描く
+    if ((alliesOut() || selfOn() || armWait() || nuiStop()) && !dark) { drawCtrlMark(); drawReadyMarks(); drawReadyFx(); }   // 操作キャラの ▼ は、ほかのキャラより上に描く
     drawAim();
     drawHealMark();
     drawSkillRing();
@@ -5903,7 +6126,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     drawEncounter();
     ctx.setTransform(1, 0, 0, 1, 0, 0);       // ここから下は画面に固定（スクロールしない）
     if (dark && dark.show) { drawDarkName(); if (dark.t < 0.3) { ctx.globalAlpha = 0.75 * (1 - dark.t / 0.3); px(0, 0, VW, VH, "#ffffff"); ctx.globalAlpha = 1; } }
-    else if (pauseGuide()) drawPauseGuide();
+    else if (pauseGuide() && !nuiOn()) drawPauseGuide();   // 12-21 4つのボタンの形では、上の帯（ガラス）に出す
     else { drawNamedBar(); drawNotes(); }
     drawBossFlash();
     drawCBanner();
@@ -6038,6 +6261,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       }
       var swS = Math.round(skS * 0.8), r2 = 225 * Math.PI / 180, d2 = dd + skS * 0.95;
       place(sw, ax + Math.cos(r2) * d2 - swS / 2, ay + Math.sin(r2) * d2 - swS / 2, swS, swS);
+      nuiPlace(ax, ay, atkS);
     }
     mini.style.display = "none";
     if (big2) {
@@ -6103,6 +6327,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       }
       place(tm, tx, by + 10, 96, 0); tm.style.height = "";
       cluster(x1 - atkS / 2 - 20, by + bh - atkS / 2 - 14);
+      if (nuiOn()) { nPan = { r: x1 - 20, b: by - 8, w: 178, h: 54, f: 15 }; layPan(); }   // 12-21 iPad（帯）：札はプレイ画面の右下に（全画面はあとで）
       place(mb, tx, by + 10 + tm.offsetHeight + 10); mb.style.width = "96px";
       // ミニマップ（仮・12-10）：ステータスを右に寄せたときだけ、残り時間とメニューの右の空いた所に出す
       if (STP === "right") {
@@ -6153,6 +6378,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     bs = document.querySelectorAll("button[data-btnf]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-btnf") === "1") === BTNF ? "on" : "";
     document.body.classList.toggle("btnF", BTNF);
+    bs = document.querySelectorAll("button[data-nui]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-nui") === "1") === NUI ? "on" : "";
+    if (document.body.classList.contains("nui") !== nuiOn()) { document.body.classList.toggle("nui", nuiOn()); NP = null; nKey = ""; atkShown = "x"; skShown = ["", "", ""]; setTimeout(fit, 0); }
     bs = document.querySelectorAll("button[data-lay]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-lay") === layout ? "on" : "";
     bs = document.querySelectorAll("button[data-arm]");
@@ -6282,6 +6510,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     refreshButtons(); this.blur();
   });
   bindAll("button[data-spd]", function () { spd = Number(this.getAttribute("data-spd")); refreshButtons(); this.blur(); });
+  bindAll("button[data-nui]", function () { NUI = this.getAttribute("data-nui") === "1"; if (NUI) AUTO = false; setArm(null); refreshButtons(); this.blur(); });
   bindAll("button[data-btnf]", function () { BTNF = this.getAttribute("data-btnf") === "1"; skShown = ["", "", ""]; refreshButtons(); refreshSkillButtons(); this.blur(); });
   bindAll("button[data-lay]", function () { layout = this.getAttribute("data-lay"); refreshButtons(); fit(); this.blur(); });
   document.getElementById("swap").addEventListener("click", function () { if (allyCh) return; if (armWait()) { setArm(null); this.blur(); return; } if (selfOn()) { if (path.tg && path.lv) openSelfPop(path[1]); else closeMenu(); this.blur(); return; }   /* 相手えらび（Lv のあと）→ Lv えらびへ、ほかは とじる */ if (limPopOn()) { closeMenu(); this.blur(); return; } if (popOn() && path.length === 3) { path = ["pop", path[1]]; openSkPop(path[1]); this.blur(); return; } if (popOn()) { var C = CHARS[path[1]]; C.oset = C.oset === "B" ? "A" : "B"; openSkPop(path[1]); } else swapSet(); this.blur(); });
@@ -6289,7 +6518,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   document.addEventListener("pointerdown", function (e) {
     if (!popOn() && !selfOn() && !armWait()) return;
     var el = e.target;
-    if (el.closest && el.closest(".sk, #atk, #swap, .card, #menu")) return;
+    if (el.closest && el.closest(".sk, #atk, #swap, .card, #menu, #npan, .nb")) return;
     if (armWait()) { if (armTg() === "enemy" && el.closest && el.closest("#screen, #fxl")) { var pa = pickEnemyAt(e.clientX, e.clientY); e.preventDefault(); if (pa) P.arm.et = pa; } return; }   // 12-21 技をえらんでいるあいだ：敵をタップ＝ねらう敵を変える
     if (enemyPickOn() && el.closest && el.closest("#screen, #fxl")) { var pe = pickEnemyAt(e.clientX, e.clientY); e.preventDefault(); if (pe) tgFire(-1, pe); return; }   // 12-19 敵をタップ＝すぐ出す（敵のいない所は何もしない）
     // 12-19 まちがえてさわっても とじない（キャンセルは A/B の「もどる」だけ）
@@ -6370,6 +6599,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   menu.addEventListener("click", function (e) { if (e.target === menu) menu.hidden = true; });
   window.addEventListener("keydown", function (e) {
     if (!menu.hidden) { if (e.key === "Escape") menu.hidden = true; return; }
+    if (e.key === "Escape" && nuiSel()) { nBack(); e.preventDefault(); return; }
     if (e.key === "Escape") { if (menuOpen) back(); else openMenu(); e.preventDefault(); }
     if (e.key === "m" || e.key === "M") { if (menuOpen) closeMenu(); else openMenu(); e.preventDefault(); }
   });
@@ -6378,8 +6608,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-limset]", function () { var v = Number(this.getAttribute("data-limset")); CHARS.forEach(function (C) { C.lim = v; }); limSave(); limArm = null; skShown = ["", "", ""]; refreshLim(true); this.blur(); });   // 12-12 リミットのためし
   bindAll("button[data-big]", function () { big = this.getAttribute("data-big") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("grid").addEventListener("click", function () { showGrid = !showGrid; refreshButtons(); this.blur(); });
-  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.vsty) VSTY = saved.vsty; if (saved.hp) HPCT = saved.hp; if (saved.btnf !== undefined) BTNF = !!saved.btnf; if (saved.rdy) { RDY = saved.rdy; FOOTAG = RDY !== "off"; } if (saved.af !== undefined) autoFire = !!saved.af; if (saved.lvs2) LVSEL = saved.lvs2; if (saved.lvt !== undefined) LVFLAT = !!saved.lvt; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
-  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, rdy: RDY, hp: HPCT, btnf: BTNF, vsty: VSTY, af: autoFire, lvs2: LVSEL, lvt: LVFLAT, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
+  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.vsty) VSTY = saved.vsty; if (saved.hp) HPCT = saved.hp; if (saved.btnf !== undefined) BTNF = !!saved.btnf; if (saved.nui !== undefined) NUI = !!saved.nui; if (saved.rdy) { RDY = saved.rdy; FOOTAG = RDY !== "off"; } if (saved.af !== undefined) autoFire = !!saved.af; if (saved.lvs2) LVSEL = saved.lvs2; if (saved.lvt !== undefined) LVFLAT = !!saved.lvt; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
+  if (NUI) AUTO = false;   // 12-21 ボタン4つの形は長押しの形で使う
+  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, rdy: RDY, hp: HPCT, btnf: BTNF, nui: NUI, vsty: VSTY, af: autoFire, lvs2: LVSEL, lvt: LVFLAT, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
   var TRAIN_START = false;   // 12-19 技の試作のページは true にして、開いたらすぐ訓練場（崖の部屋の試作は false のまま）
   if (TRAIN_START) { trainBack = roomCols; TRAIN = true; buildRoom(30); } else buildRoom(roomCols);
   refreshButtons();
