@@ -726,7 +726,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 自動ため（11-12）：通常攻撃は、攻撃したあと足もとの輪が自動でたまる。1周で次の攻撃ができ、待てば2周目・3周目でため攻撃。
   // 技は1回押すと構え→輪が自動でたまる→もう1回押すとそのLvで出る（押しっぱなしにしなくてよい）
   var GSPD = 0.85, WIDE = false, WIDE_T = 0, wideNow = false, AIM = true, aimT = null;   // オートエイム：ねらう敵（印をつける）   // 戦いの速さ（試作で比べる）
-  var AUTO = true, AG1 = 0.5, AG2 = 1.3, AG3 = 2.2, atkQ = 0;
+  var AUTO = false /* 12-21 長押し式に決定 */, AG1 = 0.5, AG2 = 1.3, AG3 = 2.2, atkQ = 0;
   // 12-12 聖剣式：攻撃のあと輪が AGF 秒で100%にたまる。100%でふつうの威力、途中で出すと弱い（POWMIN〜0.8倍）。AGMIN 秒までは出せない（クールダウン）
   var AGF = 1.0, AGMIN = 0.15, POWMIN = 0.2, ATKPOW = 1;
   function atkPow(g) { var f = Math.min(1, g / AGF); return f >= 1 ? 1 : POWMIN + (0.8 - POWMIN) * f; }
