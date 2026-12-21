@@ -296,6 +296,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <div class="lbl">通常攻撃（12-12：聖剣式。攻撃のあと輪がたまり、100%でふつうの威力。途中で出すと弱い）</div>
         <button data-ctl="auto">聖剣式（12-12）</button>
         <button data-ctl="hold">長押し（前の形）</button>
+        <button data-arm="1">長押しの技：えらんで攻撃ボタンでためる（12-21）</button><button data-arm="0">長押しの技：技ボタンを長押し</button>
       </div>
       <div class="grp">
         <div class="lbl">歩き方</div>
@@ -649,6 +650,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 自動ため：押した瞬間に1回だけ。輪が1周する少し前（0.2秒）に押したら、1周したところで出る（予約）
   function atkPress() {
     if (limPopOn()) { closeMenu(); return; }   // 12-12 大技を待っているあいだの攻撃ボタン＝やめる
+    if (!AUTO && ARMSK && P.arm && !menuOpen && !dark && !P.sk) {   // 12-21 えらんだ技を、攻撃ボタンの長押しでためる（はなすと出る）
+      var da0 = SKILLS[P.arm.set] && SKILLS[P.arm.set][P.arm.i];
+      if (da0 && P.arm.set === curSet && !(P.busy > 0) && !P.dash && !P.mot && skReady(P.arm.i) && CHARS[ctrl].mp >= da0.mp) { P.sk = { i: P.arm.i, t: 0, held: true, set: curSet, ck: ctrl + curSet, fromAtk: true }; P.charge = 0; P.charging = false; }
+      P.arm = null; atkShown = "x"; refreshSkillButtons(); return;
+    }
     if (!AUTO || menuOpen) return;
     if (P.sk) { P.sk.held = false; return; }   // 技の構え中に攻撃ボタン＝その Lv で出す（Lv1になる前なら Lv1 で出る）
     if (P.gauge >= AGMIN - 0.1) atkQ = 0.25;   // 12-12：100%前でも出せる（弱い）
@@ -998,6 +1004,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
     if (P.busy > 0) P.busy -= dt;
     if (!P.lockFace && (d.x || d.y)) { var l = Math.sqrt(d.x * d.x + d.y * d.y); P.ax = d.x / l; P.ay = d.y / l; }
+    if (P.sk && P.sk.fromAtk && P.sk.held && !atkHeld) P.sk.held = false;   // 12-21 攻撃ボタンをはなした＝技を出す
     if (atkHeld && P.busy <= 0 && !P.sk && !P.dash && !P.mot) {
       var before = levelOf(P.charge);
       P.charge += dt;
@@ -1110,6 +1117,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   // 12-20 ユーザー「スピード感がない、斬撃と同じでなめらかすぎる？」→ ドット風（1ドット単位・コマ送り・すけ方3段）を既定に
   var CAST_DOT = true;
+  var ARMSK = true;   // 12-21 ユーザー案：長押しの形のとき、技ボタン＝技をえらぶ、攻撃ボタンの長押し＝ためる、はなす＝出す
   function dotLine(x, y, ang, r0, r1, w, ry) {
     var cs = Math.cos(ang), sn = Math.sin(ang), q;
     for (q = r0; q <= r1; q += 1) fxc.fillRect(Math.round(x + cs * q - w / 2), Math.round(y + sn * q * ry - w / 2), w, w);
@@ -2178,6 +2186,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var d0 = SKILLS[curSet][i];
     if (menuOpen || !d0 || P.sk || dark || P.busy > 0 || P.charge > 0 || P.dash || P.mot || !skReady(i)) return;
     if (CHARS[ctrl].mp < d0.mp) { pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
+    if (ARMSK) { P.arm = P.arm && P.arm.i === i && P.arm.set === curSet ? null : { i: i, set: curSet }; atkShown = "x"; refreshSkillButtons(); return; }   // 12-21 技をえらぶだけ（もう1回でやめる）。ためは攻撃ボタン
     P.sk = { i: i, t: 0, held: true, set: curSet, ck: ctrl + curSet };
   }
   // 12-19 えらばない形：MP のたりるいちばん上の Lv（ふつうは★の数）で、すぐためはじめる。回復の相手は HP の割合がいちばん少ない人
@@ -2189,7 +2198,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     refreshCards();
   }
   function skNeed() { var d = SKILLS[P.sk.set][P.sk.i]; return P.sk.flat ? d.lap : d.lap * skMax(); }   // 出せるまでの時間
-  function skRelease(i) { if (allyCh && allyCh.i === i) { allyCh.held = false; return; } if (AUTO) return; if (P.sk && P.sk.i === i) P.sk.held = false; }
+  function skRelease(i) { if (allyCh && allyCh.i === i) { allyCh.held = false; return; } if (AUTO || ARMSK) return; if (P.sk && P.sk.i === i) P.sk.held = false; }
   function skMax() { var d = SKILLS[P.sk.set][P.sk.i]; return P.sk.tgt || d.max; }
   function skLevel() { if (P.sk.flat) return P.sk.t >= SKILLS[P.sk.set][P.sk.i].lap ? skMax() : 0; return Math.min(skMax(), Math.floor(P.sk.t / SKILLS[P.sk.set][P.sk.i].lap)); }
   function selfMp(d, lv) { return Math.round(d.mp * [1, 1.5, 2][lv - 1]); }   // Lv が高いほど MP を多く使う（仲間と同じ）
@@ -2623,9 +2632,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var gw = false;
       if (GAUGE) { if (SKCD && cd > 0) { full = d.cd[d.cd.length - 1]; } else { full = 1; cd = CHARS[ctrl].ag >= 100 ? 0 : 1; gw = true; } }   // 12-19 技ごとの待ちがあるときは、その技の残りを青く出す
       var stars = "★★★".slice(0, d.max) + "☆☆☆".slice(0, 3 - d.max) + (d.mv > 0 ? " 歩" : "");
-      var charging = P.sk && P.sk.i === i && P.sk.set === curSet;
+      var charging = (P.sk && P.sk.i === i && P.sk.set === curSet) || (!AUTO && P.arm && P.arm.i === i && P.arm.set === curSet);   // 12-21 えらんでいる技も光らせる
       var low = CHARS[ctrl].mp < d.mp;
-      var lvNow = charging ? skLevel() : -1;
+      var lvNow = charging && P.sk ? skLevel() : -1;
       var key = d.name + "|" + stars + "|" + (cd > 0 ? Math.round(cd / full * 60) + 1 : 0) + "|" + (charging ? 1 : 0) + "|" + low + "|" + lvNow;
       if (skShown[i] === key) continue;
       skShown[i] = key;
@@ -5286,6 +5295,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var ready = skd && skLevel() >= skMax();
     var sfr = skd ? Math.min(1, P.sk.t / skNeed()) : 0;
     var pz = !!peaceShown && !skd;   // 12-10：戦闘の外は「先制」。ための段階（点・色）は出さない
+    var armd = !AUTO && ARMSK && P.arm && !skd ? SKILLS[P.arm.set][P.arm.i] : null;
+    if (armd && !pz) { var ak = "arm|" + armd.name; if (ak !== atkShown) { atkShown = ak; atkBtn.innerHTML = "<span style='font-size:12px;line-height:1.1'>" + armd.name + "</span>"; atkBtn.style.background = "#3a3020"; atkBtn.className = atkBtn.className.indexOf("down") >= 0 ? "down" : ""; } return; }   // 12-21 えらんだ技の名前（操作の説明は出さない）
     var key = pz ? "pz|" + (autoLv() === 0 ? Math.round(P.gauge * 20) : "r") : AUTO ? (skd ? "sk|" + skd.name + "|" + ready + "|" + (P.sk.held ? 1 : 0) + "|" + Math.round(sfr * 40) + "|" + skLevel() : Math.floor(Math.min(1, P.gauge / AGF) * 100) + "|" + autoLv()) : "";
     if (key === atkShown) return; atkShown = key;
     if (pz) {
@@ -6047,6 +6058,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-wpn") === wpn ? "on" : "";
     bs = document.querySelectorAll("button[data-lay]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-lay") === layout ? "on" : "";
+    bs = document.querySelectorAll("button[data-arm]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-arm") === "1") === ARMSK ? "on" : "";
     bs = document.querySelectorAll("button[data-cdim]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-cdim") === "1") === CAST_DIM ? "on" : "";
     bs = document.querySelectorAll("button[data-cstop]");
@@ -6201,6 +6214,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-elv]", function () { ELV = this.getAttribute("data-elv") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-cdim]", function () { CAST_DIM = this.getAttribute("data-cdim") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-cstop]", function () { CAST_STOP = this.getAttribute("data-cstop") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-arm]", function () { ARMSK = this.getAttribute("data-arm") === "1"; P.arm = null; atkShown = "x"; refreshButtons(); this.blur(); });
   bindAll("button[data-cdot]", function () { CAST_DOT = this.getAttribute("data-cdot") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-dm]", function () { DARK_MODE = this.getAttribute("data-dm"); refreshButtons(); this.blur(); });
   bindAll("button[data-dk]", function () { DARK_T = +this.getAttribute("data-dk"); refreshButtons(); this.blur(); });
