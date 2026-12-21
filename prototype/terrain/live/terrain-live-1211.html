@@ -117,6 +117,20 @@ html.pop body.nui .nb { display: none; }
   background: linear-gradient(160deg, rgba(150,190,255,0.25), rgba(12,10,22,0.72) 60%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
   border: 2px solid rgba(190,215,255,0.85); box-shadow: 0 2px 6px rgba(0,0,0,0.5); text-shadow: 0 1px 2px #000; pointer-events: none; }
 #nband.on { display: block; }
+/* 12-21 iPad 全画面：プレイ画面を画面いっぱいにして、のこり時間・地図・ステータス・十字キーをガラスの枠で重ねる */
+body.tfull #timer, body.tfull .card, body.tfull #mini { background: linear-gradient(160deg, rgba(150,190,255,0.16), rgba(12,10,22,0.66) 60%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  border: 2px solid rgba(190,215,255,0.6); border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.45); }
+body.tfull .card.me { border-color: rgba(255,216,74,0.95); }
+body.tfull .card { font-size: 15px; padding: 6px 10px; }
+body.tfull .card .tag { font-size: 12px; }
+body.tfull .card .nmr span { font-size: 12px; }
+body.tfull .card .hp, body.tfull .card .mp { height: 6px; border-radius: 3px; }
+body.tfull #timer { font-size: 13px; }
+body.tfull #timer, body.tfull .card, body.tfull #mini { z-index: 3; }
+body.tfull #nband { font-size: 20px; padding: 6px 28px; }
+body.tfull #timer b { font-size: 22px; }
+body.tfull #dpad { background: rgba(12,10,22,0.35); border-color: rgba(190,215,255,0.45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+body.tfull #dpad::before, body.tfull #dpad::after { background: rgba(60,66,84,0.6); }
 #timer, .card { position: absolute; background: var(--panel); border: 2px solid var(--line); border-radius: 8px; box-sizing: border-box; }
 #timer { text-align: center; font-size: 11px; color: var(--dim); padding: 4px 0; line-height: 1.2; }
 #timer b { display: block; font-size: 20px; color: var(--fg); font-variant-numeric: tabular-nums; }
@@ -521,6 +535,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button id="l-phone2" data-lay="phone2">スマホ（大きく）</button>
         <button id="l-phone" data-lay="phone">スマホ（重ねない）</button>
         <button id="l-tablet" data-lay="tablet">iPad</button>
+        <button id="l-tabfull" data-lay="tabfull">iPad 全画面（ボタン4つのとき。12-21）</button>
       </div>
       <div class="grp">
         <div class="lbl">ボタンの見た目（12-21）</div>
@@ -961,7 +976,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var rows = cols === 48 ? 27 : cols === 46 ? 25 : cols === 30 ? 17 : cols === 26 ? 15 : 12;
     roomCols = cols; COLS = cols; ROWS = rows; W = cols * T; H = rows * T; roomCv = null; wideNow = false; WIDE_T = 0; TREES = [];
     VW = Math.min(480, W); VH = Math.min(272, H);
-    if (cols === 46) { if (roomView === "fit") { VW = W; VH = H; } else { VW = 480; VH = 261; } }   // 部屋全体を1画面 ／ 同じ比率の窓をカメラが追う
+    if (cols === 46) { if (roomView === "fit") { VW = W; VH = H; } else { VW = 480; VH = viewH(); } }   // 部屋全体を1画面 ／ 同じ比率の窓をカメラが追う
     cv.width = VW; cv.height = VH;
     if (cols === 48) { MAP = makeBig(); mkSquads([[8, 7, 1], [12, 9, 1], [8, 20, 1], [13, 21, 1], [24, 9, 3, true], [27, 18, 1], [31, 16, 1], [40, 13, 1], [42, 7, 1], [38, 21, 1]]);   /* 聖剣風：ほとんど単独。大スライムだけ手下つきの群れ */ startC = 3; startR = 13; }
     else if (cols === 46) {
@@ -6057,17 +6072,21 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function updateCam() {
     var tx = P.x + 8 - VW / 2, ty = P.y + 4 - VH / 2;
-    camX = Math.round(Math.max(0, Math.min(W - VW, tx))); camY = Math.round(Math.max(0, Math.min(H - VH, ty)));
+    var mx = FULLV && VW < W ? 40 : 0, my = FULLV && VH < H ? 32 : 0;   // 12-21 iPad 全画面：すみではボタンにかくれないよう、カメラが部屋の外まで少し動く
+    camX = Math.round(Math.max(-mx, Math.min(W - VW + mx, tx))); camY = Math.round(Math.max(-my, Math.min(H - VH + my, ty)));
   }
+  var FULLV = false, FULLH = 261;
+  function viewH() { return FULLV ? FULLH : 261; }
   function setWide(on) {                           // 12-11 全体技のあいだだけ部屋全体を映す（同じ比率なので画面の大きさは変わらない）
     if (!on && roomView !== "scroll") { wideNow = false; return; }
-    wideNow = on; VW = on ? W : 480; VH = on ? H : 261; cv.width = VW; cv.height = VH; fit();
+    wideNow = on; VW = on ? W : 480; VH = on ? H : viewH(); cv.width = VW; cv.height = VH; fit();
   }
   function draw() {
     var wantWide = WIDE && WIDE_T > 0 && roomView === "scroll" && roomCols === 46;
     if (wantWide !== wideNow && (wantWide || wideNow)) setWide(wantWide);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, VW, VH);
+    if (FULLV) { ctx.fillStyle = "#08070c"; ctx.fillRect(0, 0, VW, VH); }
     updateCam();
     var sx = 0, sy = 0;
     if (shake > 0 && !menuOpen && (!dark || dark.show)) { sx = Math.round((Math.random() - 0.5) * 4); sy = Math.round((Math.random() - 0.5) * 4); }
@@ -6264,7 +6283,25 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       nuiPlace(ax, ay, atkS);
     }
     mini.style.display = "none";
-    if (big2) {
+    var tfull = !phone && nuiOn() && (layout === "tabfull" || (layout === "auto" && tablet));
+    document.body.classList.toggle("tfull", !!tfull);
+    FULLV = !!tfull; FULLH = Math.max(261, Math.min(H, Math.round(480 * ah / aw)));
+    if (roomCols === 46 && roomView === "scroll" && !wideNow && VH !== viewH()) { VH = viewH(); cv.width = VW; cv.height = VH; }
+    if (tfull) {
+      // 12-21 iPad 全画面：プレイ画面を画面いっぱいに（見える範囲を縦に広げる）。左上＝のこり時間と地図、右上＝3人、左下＝十字キー、右下＝ボタン4つ
+      s = Math.max(aw / VW, ah / VH); cw = VW * s; ch = VH * s; cx = x0 + (aw - cw) / 2; cy = y0 + (ah - ch) / 2;
+      band.style.display = "none";
+      var tcW = 230, tcH = 60;
+      for (i = 0; i < 3; i++) place(cards[i], x1 - tcW - 14, y0 + 14 + i * (tcH + 8), tcW, tcH);
+      place(tm, x0 + 14, y0 + 14, 170, 0); tm.style.height = "";
+      place(mini, x0 + 14, y0 + 14 + (tm.offsetHeight || 52) + 8, 170, 122); mini.style.display = "block"; drawMini();
+      padS = Math.min(180, ah * 0.24);
+      place(dp, x0 + 26, y1 - padS - 26, padS, padS);
+      atkS = Math.min(112, ah * 0.14); skS = Math.round(atkS * 0.68);
+      cluster(x1 - atkS / 2 - 30, y1 - atkS / 2 - 30);
+      nPan.w = 190; nPan.h = 58; nPan.f = 17; layPan();
+      mb.style.width = "96px"; place(mb, x1 - 110, y0 + 14);
+    } else if (big2) {
       // スマホ（大きく）：プレイ画面を高さいっぱいにする。十字キーと技は、画面のすみ（部屋の外壁のあたり）に少し重ねる
       s = Math.min((ah - 6) / VH, (aw - 2 * 92) / VW);   // 左右に最低 92px 残す（ステータスとメニューが画面に重ならないように）
       cw = VW * s; ch = VH * s; cx = x0 + (aw - cw) / 2; cy = y0 + (ah - ch) / 2;
