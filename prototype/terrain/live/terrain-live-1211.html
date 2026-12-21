@@ -46,6 +46,25 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @keyframes readyflash { 0% { box-shadow: 0 0 0 0 rgba(120,190,255,0.9); border-color: #9ad0ff; } 100% { box-shadow: 0 0 0 10px rgba(120,190,255,0); } }
 .sk.wait .nm, .sk.wait .st { opacity: 0.35; }
 .sk.lvg { background: #15121c; }
+/* 12-21 ユーザー「F（ガラス＋色の光）」：すけるガラスのボタン。技の色はまん中の光と縁に少し。縁は少し太め */
+body.btnF .sk, body.btnF #atk, body.btnF #swap { --c1: var(--k1, 150,190,255); --c2: var(--k2, 40,70,150); border: none; color: #fff; overflow: visible;
+  background: radial-gradient(circle at 50% 42%, rgba(var(--c1),0.38) 0, rgba(var(--c2),0.2) 45%, rgba(12,10,22,0.55) 72%);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: 0 0 8px rgba(var(--c1),0.35), 0 2px 6px rgba(0,0,0,0.5); }
+body.btnF .sk::before, body.btnF #atk::before, body.btnF #swap::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: var(--rw, 3px); pointer-events: none; z-index: 2;
+  background: linear-gradient(160deg, rgba(255,255,255,0.95), rgba(var(--c1),0.95) 40%, rgba(var(--c2),0.95));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+body.btnF #atk { --k1: 255,225,140; --k2: 170,110,20; --rw: 4px; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+body.btnF #swap { --k1: 200,200,220; --k2: 70,70,90; --rw: 2px; }
+body.btnF #atk.down, body.btnF .sk:active { filter: brightness(1.35); }
+body.btnF .sk .nm { text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+body.btnF .sk .st { color: #ffe9a0; text-shadow: 0 1px 1px #000; }
+body.btnF .sk .sec { font-size: 10px; align-items: flex-end; padding-bottom: 6px; box-sizing: border-box; color: #cfe6ff; }
+body.btnF .sk.charging { --c1: 255,225,140; --c2: 170,110,20; }
+body.btnF .sk.wait { box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+body.btnF .sk.wait::before { background: linear-gradient(160deg, rgba(255,255,255,0.35), rgba(120,120,140,0.3)); }
+body.btnF .sk.cool::before { background: conic-gradient(#8fc8ff 0 var(--cdp, 0%), rgba(255,255,255,0.15) var(--cdp, 0%) 100%); }
+body.btnF .sk.lvfull { box-shadow: 0 0 10px 3px rgba(255,240,190,0.8); }
+body.btnF .sk .cd { z-index: 1; }
 .sk.lvg .nm, .sk.lvg .st { color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
 .sk.lvg.wait { background: #08070c; border-color: #2a2630; }
 .sk.lvfull { border-color: #fff; animation: lvpop 0.3s ease-out; box-shadow: 0 0 8px 2px rgba(255,240,190,0.75); }
@@ -454,6 +473,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button id="l-phone2" data-lay="phone2">スマホ（大きく）</button>
         <button id="l-phone" data-lay="phone">スマホ（重ねない）</button>
         <button id="l-tablet" data-lay="tablet">iPad</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">ボタンの見た目（12-21）</div>
+        <button data-btnf="1">F ガラス＋色の光</button><button data-btnf="0">前の形</button>
       </div>
       <div class="grp">
         <div class="lbl">3人のステータスの場所</div>
@@ -2665,15 +2688,28 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var key = d.name + "|" + stars + "|" + (cd > 0 ? Math.round(cd / full * 60) + 1 : 0) + "|" + (charging ? 1 : 0) + "|" + low + "|" + lvNow;
       if (skShown[i] === key) continue;
       skShown[i] = key;
+      var kc = skTint(d); el.style.setProperty("--k1", kc[0]); el.style.setProperty("--k2", kc[1]);
       el.querySelector(".nm").textContent = charging && AUTO ? "" : d.name;
       el.querySelector(".st").textContent = stars;
       // つぎに使えるまで：下から上へ青いゲージがたまる（ためは暖色、待ちは寒色）
       var fr = Math.round((1 - cd / full) * 100);
-      el.querySelector(".cd").style.background = cd > 0 ? (gw ? "rgba(0,0,0,0.6)" : "linear-gradient(to top, rgba(90,160,255,0.55) " + fr + "%, rgba(0,0,0,0.65) " + fr + "%)") : "none";   // 技ゲージのときは暗くするだけ（たまる様子はステータスのゲージで見せる）
+      el.style.setProperty("--cdp", fr + "%");
+      el.querySelector(".cd").style.background = cd > 0 && BTNF && !gw ? "conic-gradient(transparent 0 " + fr + "%, rgba(0,0,0,0.5) " + fr + "% 100%)" : cd > 0 ? (gw ? "rgba(0,0,0,0.6)" : "linear-gradient(to top, rgba(90,160,255,0.55) " + fr + "%, rgba(0,0,0,0.65) " + fr + "%)") : "none";   // 技ゲージのときは暗くするだけ（たまる様子はステータスのゲージで見せる）
       el.querySelector(".sec").textContent = cd > 0 ? (gw ? "" : Math.ceil(cd) + "") : (charging && AUTO ? (lvNow > 0 ? "Lv" + lvNow : "…") : "");
       var justReady = skWasCd[i] && !(cd > 0); skWasCd[i] = cd > 0;
-      el.className = "sk" + (charging ? " charging" : "") + (cd > 0 || low ? " wait" : "") + (justReady && !low ? (GAUGE ? " gready" : " ready") : "");   // MPがたりない技は光らせない   // 使えるようになった瞬間に青く光る
+      el.className = "sk" + (charging ? " charging" : "") + (cd > 0 || low ? " wait" : "") + (cd > 0 && !gw ? " cool" : "") + (justReady && !low ? (GAUGE ? " gready" : " ready") : "");   // MPがたりない技は光らせない   // 使えるようになった瞬間に青く光る
     }
+  }
+  // 12-21 ボタンの色（F の形）：火・回復は術の色、ほかは武器の色
+  var BTNF = true;
+  function hx3(h) { return parseInt(h.substr(1, 2), 16) + "," + parseInt(h.substr(3, 2), 16) + "," + parseInt(h.substr(5, 2), 16); }
+  function skTint(d) {
+    if (d.fx === "fire") return ["255,170,110", "150,50,20"];
+    if (d.fx === "heal") return ["150,240,180", "30,120,70"];
+    var w = curSet.replace(/[AB]$/, "");
+    if (w === "bow") return ["190,230,130", "70,110,30"];
+    if (w === "staff") return ["200,165,255", "80,50,150"];
+    return ["150,190,255", "40,70,150"];
   }
   // 12-21 ユーザー案：攻撃ボタンでためているあいだ、技ボタン3つが Lv1〜3 のゲージになる（左下から Lv1・Lv2・Lv3）。使えない Lv は黒っぽく
   function refreshLvGauges() {
@@ -2687,6 +2723,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       el.querySelector(".st").textContent = j < d.max ? "MP" + selfMp(d, j + 1) : "";
       el.querySelector(".sec").textContent = "";
       el.querySelector(".cd").style.background = !ok ? "rgba(0,0,0,0.75)" : "linear-gradient(to top, " + SKCOL[j] + " " + pc + "%, #4a4256 " + pc + "%)";
+      var lc = hx3(SKCOL[j]); el.style.setProperty("--k1", lc); el.style.setProperty("--k2", lc);
       el.className = "sk lvg" + (!ok ? " wait" : "") + (full ? " lvfull" : "");
     }
   }
@@ -5346,7 +5383,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (hk === atkShown) return; atkShown = hk;
       atkBtn.innerHTML = "攻撃<span style='display:block;font-size:10px;line-height:1;margin-top:2px;color:" + (hw >= 0 ? "#9ac4ff" : LVCOL[hlv]) + "'>" + (hw >= 0 ? "" : P.charge > 0 ? Math.floor(hp * 100) + "%" : "") + "</span>";
       var dn = atkBtn.className.indexOf("down") >= 0 ? "down" : "";
-      if (hw >= 0) { atkBtn.className = (dn + " wait").trim(); atkBtn.style.background = "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(hw * 100) + "%, #1c1a18 " + Math.round(hw * 100) + "%)"; }
+      if (hw >= 0) { atkBtn.className = (dn + " wait").trim(); atkBtn.style.background = "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(hw * 100) + "%, " + (BTNF ? "rgba(12,10,22,0.55)" : "#1c1a18") + " " + Math.round(hw * 100) + "%)"; }
       else { atkBtn.className = dn + (hp >= 1 ? " ready" : ""); var hcol = ["rgba(255,216,74,0.55)", "rgba(255,138,58,0.6)", "rgba(255,90,122,0.65)"], hl2 = hlv >= 2 ? 1 : (P.charge - hlv * HFULL / 2) / (HFULL / 2); atkBtn.style.background = P.charge > 0 ? (hlv >= 2 ? hcol[2] : "conic-gradient(" + hcol[hlv + 1] + " " + Math.round(hl2 * 360) + "deg, " + (hlv ? hcol[hlv] : "#3a2a1c") + " 0deg)") : "";   /* 中・強でそれぞれ1周 */ }
       return;
     }
@@ -5366,7 +5403,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var pr = Math.min(1, P.gauge / AGF), nowWait = pr < 1;
     atkBtn.className = (atkBtn.className.indexOf("down") >= 0 ? "down " : "") + (nowWait ? "wait" : (atkWasWait ? "ready" : (atkBtn.className.indexOf("ready") >= 0 ? "ready" : "")));
     atkWasWait = nowWait;
-    if (nowWait) atkBtn.style.background = "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(pr * 100) + "%, #1c1a18 " + Math.round(pr * 100) + "%)";
+    if (nowWait) atkBtn.style.background = "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(pr * 100) + "%, " + (BTNF ? "rgba(12,10,22,0.55)" : "#1c1a18") + " " + Math.round(pr * 100) + "%)";
     else atkBtn.style.background = "rgba(255,216,74,0.4)";
   }
   function refreshMenuBtn() { var t = "☰ メニュー"; if (t !== mbShown) { mbShown = t; mbEl.textContent = t; } }
@@ -6113,6 +6150,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-ctl") === "auto") === AUTO ? "on" : "";
     bs = document.querySelectorAll("button[data-wpn]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-wpn") === wpn ? "on" : "";
+    bs = document.querySelectorAll("button[data-btnf]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-btnf") === "1") === BTNF ? "on" : "";
+    document.body.classList.toggle("btnF", BTNF);
     bs = document.querySelectorAll("button[data-lay]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-lay") === layout ? "on" : "";
     bs = document.querySelectorAll("button[data-arm]");
@@ -6242,6 +6282,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     refreshButtons(); this.blur();
   });
   bindAll("button[data-spd]", function () { spd = Number(this.getAttribute("data-spd")); refreshButtons(); this.blur(); });
+  bindAll("button[data-btnf]", function () { BTNF = this.getAttribute("data-btnf") === "1"; skShown = ["", "", ""]; refreshButtons(); refreshSkillButtons(); this.blur(); });
   bindAll("button[data-lay]", function () { layout = this.getAttribute("data-lay"); refreshButtons(); fit(); this.blur(); });
   document.getElementById("swap").addEventListener("click", function () { if (allyCh) return; if (armWait()) { setArm(null); this.blur(); return; } if (selfOn()) { if (path.tg && path.lv) openSelfPop(path[1]); else closeMenu(); this.blur(); return; }   /* 相手えらび（Lv のあと）→ Lv えらびへ、ほかは とじる */ if (limPopOn()) { closeMenu(); this.blur(); return; } if (popOn() && path.length === 3) { path = ["pop", path[1]]; openSkPop(path[1]); this.blur(); return; } if (popOn()) { var C = CHARS[path[1]]; C.oset = C.oset === "B" ? "A" : "B"; openSkPop(path[1]); } else swapSet(); this.blur(); });
   // 仲間の技をえらんでいるとき、ボタンとステータス以外をタップしたら とじる
@@ -6337,8 +6378,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-limset]", function () { var v = Number(this.getAttribute("data-limset")); CHARS.forEach(function (C) { C.lim = v; }); limSave(); limArm = null; skShown = ["", "", ""]; refreshLim(true); this.blur(); });   // 12-12 リミットのためし
   bindAll("button[data-big]", function () { big = this.getAttribute("data-big") === "1"; refreshButtons(); this.blur(); });
   document.getElementById("grid").addEventListener("click", function () { showGrid = !showGrid; refreshButtons(); this.blur(); });
-  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.vsty) VSTY = saved.vsty; if (saved.hp) HPCT = saved.hp; if (saved.rdy) { RDY = saved.rdy; FOOTAG = RDY !== "off"; } if (saved.af !== undefined) autoFire = !!saved.af; if (saved.lvs2) LVSEL = saved.lvs2; if (saved.lvt !== undefined) LVFLAT = !!saved.lvt; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
-  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, rdy: RDY, hp: HPCT, vsty: VSTY, af: autoFire, lvs2: LVSEL, lvt: LVFLAT, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
+  try { var saved = JSON.parse(localStorage.getItem("battle-menu-test4") || "null"); if (saved) { mode = saved.mode || mode; spd = saved.spd || spd; showGrid = !!saved.grid; if (saved.big !== undefined) big = !!saved.big; if (saved.icd !== undefined) itemCDmax = saved.icd; if (saved.lay) layout = saved.lay; if (saved.stp) STP = saved.stp; if (saved.agv !== undefined) AGV = !!saved.agv; if (saved.vsty) VSTY = saved.vsty; if (saved.hp) HPCT = saved.hp; if (saved.btnf !== undefined) BTNF = !!saved.btnf; if (saved.rdy) { RDY = saved.rdy; FOOTAG = RDY !== "off"; } if (saved.af !== undefined) autoFire = !!saved.af; if (saved.lvs2) LVSEL = saved.lvs2; if (saved.lvt !== undefined) LVFLAT = !!saved.lvt; if (saved.hud !== undefined) showHud = !!saved.hud; if (saved.lk !== undefined) atkLock = !!saved.lk; if (saved.rv) { roomView = saved.rv; if (saved.oc) origCols = saved.oc; roomCols = roomView === "orig" ? origCols : 46; } if (saved.ctl !== undefined) AUTO = !!saved.ctl; if (saved.gs) GSPD = saved.gs; if (saved.aim !== undefined) AIM = !!saved.aim; if (saved.wide !== undefined) WIDE = !!saved.wide; } } catch (e) {}
+  setInterval(function () { try { localStorage.setItem("battle-menu-test4", JSON.stringify({ mode: mode, spd: spd, grid: showGrid, big: big, icd: itemCDmax, lay: layout, stp: STP, agv: AGV, rdy: RDY, hp: HPCT, btnf: BTNF, vsty: VSTY, af: autoFire, lvs2: LVSEL, lvt: LVFLAT, hud: showHud, lk: atkLock, rv: roomView, oc: origCols, ctl: AUTO, gs: GSPD, aim: AIM, wide: WIDE })); } catch (e) {} }, 2000);
   var TRAIN_START = false;   // 12-19 技の試作のページは true にして、開いたらすぐ訓練場（崖の部屋の試作は false のまま）
   if (TRAIN_START) { trainBack = roomCols; TRAIN = true; buildRoom(30); } else buildRoom(roomCols);
   refreshButtons();
