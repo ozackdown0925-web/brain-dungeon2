@@ -658,7 +658,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (limPopOn()) { closeMenu(); return; }   // 12-12 大技を待っているあいだの攻撃ボタン＝やめる
     if (!AUTO && ARMSK && P.arm && !menuOpen && !dark && !P.sk) {   // 12-21 えらんだ技を、攻撃ボタンの長押しでためる（はなすと出る）
       var da0 = SKILLS[P.arm.set] && SKILLS[P.arm.set][P.arm.i];
-      if (da0 && P.arm.set === curSet && !(P.busy > 0) && !P.dash && !P.mot && skReady(P.arm.i) && CHARS[ctrl].mp >= da0.mp) { var cap = da0.max; while (cap > 1 && CHARS[ctrl].mp < selfMp(da0, cap)) cap--; P.sk = { i: P.arm.i, t: 0, held: true, set: curSet, ck: ctrl + curSet, fromAtk: true, cap: cap }; P.charge = 0; P.charging = false; }
+      if (da0 && P.arm.set === curSet && !(P.busy > 0) && !P.dash && !P.mot && skReady(P.arm.i) && CHARS[ctrl].mp >= da0.mp) { var cap = da0.max; while (cap > 1 && CHARS[ctrl].mp < selfMp(da0, cap)) cap--; P.sk = { i: P.arm.i, t: 0, held: true, set: curSet, ck: ctrl + curSet, fromAtk: true, cap: cap, et: P.arm.et && !inactive(P.arm.et) ? P.arm.et : null, hc: da0.fx === "heal" && P.arm.hc != null ? P.arm.hc : null }; P.charge = 0; P.charging = false; }
       setArm(null); return;
     }
     if (!AUTO && !menuOpen && !P.sk) P.tapQ = true;   // 12-21 押してすぐはなした（1コマのうちに）ときも弱で出す
@@ -1063,7 +1063,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { var x = tc.x + q[0] * r, y = cy + q[1] * (r - 3); px(x - (q[0] > 0 ? 3 : 0), y, 4, 1, col); px(x, y - (q[1] > 0 ? 3 : 0), 1, 4, col); });
   }
   function drawAim() {
-    var at = enemyPickOn() ? tgE : (P.sk && P.sk.et && !inactive(P.sk.et) ? P.sk.et : (AIM ? aimT : null));
+    var at = armWait() && P.arm.et ? P.arm.et : enemyPickOn() ? tgE : (P.sk && P.sk.et && !inactive(P.sk.et) ? P.sk.et : (AIM ? aimT : null));
     if (!enemyPickOn()) allies.forEach(function (a) { if (a.order && a.order.et && !inactive(a.order.et)) drawAimAt(a.order.et, "#7fe08a"); });   // 仲間がねらう敵は緑の印
     if (!at || inactive(at) || dark) return;
     var tc = tcenter(at), r = (at.big ? 15 : 11) + Math.round(Math.sin(performance.now() / 150) * 1.5), cy = tc.y + 1, col = "#ff5a4a";
@@ -1132,7 +1132,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-20 ユーザー「スピード感がない、斬撃と同じでなめらかすぎる？」→ ドット風（1ドット単位・コマ送り・すけ方3段）を既定に
   var CAST_DOT = true;
   var ARMSK = true;   // 12-21 ユーザー案：長押しの形のとき、技ボタン＝技をえらぶ、攻撃ボタンの長押し＝ためる、はなす＝出す
-  function setArm(v) { P.arm = v; atkShown = "x"; if (v) document.getElementById("swap").innerHTML = "もどる"; else syncWpn(); refreshSkillButtons(); }   // 12-21 えらんでいるあいだ A/B は「もどる」
+  function armTg() { var d = P.arm && SKILLS[P.arm.set] && SKILLS[P.arm.set][P.arm.i]; return d && (d.tg === "ally" || d.fx === "heal") ? "ally" : "enemy"; }
+  function setArm(v) { P.arm = v; if (v) { if (armTg() === "ally") v.hc = lowestHp(); else v.et = defaultEnemy(); }   // 12-21 ふつうの相手（近い敵・HP の割合が少ない人）をえらんでおく。タップで変えられる
+    atkShown = "x"; if (v) document.getElementById("swap").innerHTML = "もどる"; else syncWpn(); refreshSkillButtons(); }   // 12-21 えらんでいるあいだ A/B は「もどる」
   function armWait() { return !AUTO && ARMSK && !!P.arm && !P.sk; }   // 12-21 技をえらんでいるあいだは時間が止まる（攻撃ボタンを押すと動き出す）
   function dotLine(x, y, ang, r0, r1, w, ry) {
     var cs = Math.cos(ang), sn = Math.sin(ang), q;
@@ -1839,7 +1841,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (P.charging) {
       var lv = levelOf(P.charge), prog = lv === 0 ? (P.charge - TAP) / (CH1 - TAP) : lv === 1 ? (P.charge - CH1) / (CH2 - CH1) : 1;
       var R = ringOut(), n = 48, cy = P.y + 10;
-      if (HPCT !== "old") fxRing(c.x, cy, R, Math.min(1, P.charge / HFULL), LVCOL[lv], null, lv === 2 && Math.floor(P.charge * 10) % 2 === 0);   // 12-21 100% で1周（色は 弱 黄→中 だいだい→強 赤）
+      if (HPCT !== "old") { var hh = HFULL / 2, hp2 = lv >= 2 ? 1 : (P.charge - lv * hh) / hh; fxRing(c.x, cy, R, hp2, LVCOL[Math.min(2, lv + 1)], lv === 0 ? null : LVCOL[lv], lv === 2 && Math.floor(P.charge * 10) % 2 === 0); }   // 12-21 中・強でそれぞれ1周（技と同じ）
       else fxRing(c.x, cy, R, prog, LVCOL[Math.min(2, lv + 1)], lv === 0 ? null : LVCOL[lv], false);
       if (lv === 2 && Math.floor(P.charge * 12) % 2 === 0) {     // ため2：きらきら
         for (k = 0; k < 4; k++) { var a2 = P.charge * 6 + k * Math.PI / 2; fxDot(c.x + Math.cos(a2) * (R + 3), c.y - 6 + Math.sin(a2) * 10, 0.9, "#fff"); }
@@ -2023,7 +2025,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 回復の相手の頭の上に緑の ▼（えらんでいるあいだ・ためているあいだ）。Lv2 は まわりの輪も
   function drawHealMark() {
     var hc = -1, lv = 0;
-    if (isHealPick()) hc = healTgt;
+    if (armWait() && P.arm.hc != null) hc = P.arm.hc;
+    else if (isHealPick()) hc = healTgt;
     else if (P.sk && P.sk.hc != null) { hc = P.sk.hc; lv = P.sk.tgt; }
     else allies.forEach(function (a) { if (a.order && a.order.hc != null) { hc = a.order.hc; lv = a.order.lv; } });
     if (hc < 0 || CHARS[hc].down) return;
@@ -5314,7 +5317,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       hi.style.width = Math.round(C.hp / C.hpMax * 100) + "%"; hi.style.background = C.poison > 0 ? "#b46ad8" : "";
       el.querySelector(".mp i").style.width = Math.round(C.mp / C.mpMax * 100) + "%";
       // 相手を選ぶあいだは、Lv のところに HP の数を出す（場所は動かさない）
-      var pk = menuOpen ? pickState(i) : "";
+      var pk = menuOpen || armWait() ? pickState(i) : "";
       if (pk) el.className += " " + pk;
       el.querySelector(".nmr span").textContent = pk && path[0] === "item" ? "HP" + C.hp + (C.poison > 0 ? " 毒" : "") : "Lv" + C.lv;
     }
@@ -5344,7 +5347,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       atkBtn.innerHTML = "攻撃<span style='display:block;font-size:10px;line-height:1;margin-top:2px;color:" + (hw >= 0 ? "#9ac4ff" : LVCOL[hlv]) + "'>" + (hw >= 0 ? "" : P.charge > 0 ? Math.floor(hp * 100) + "%" : "") + "</span>";
       var dn = atkBtn.className.indexOf("down") >= 0 ? "down" : "";
       if (hw >= 0) { atkBtn.className = (dn + " wait").trim(); atkBtn.style.background = "linear-gradient(to top, rgba(90,160,255,0.55) " + Math.round(hw * 100) + "%, #1c1a18 " + Math.round(hw * 100) + "%)"; }
-      else { atkBtn.className = dn + (hp >= 1 ? " ready" : ""); atkBtn.style.background = P.charge > 0 ? "conic-gradient(" + ["rgba(255,216,74,0.55)", "rgba(255,138,58,0.6)", "rgba(255,90,122,0.65)"][hlv] + " " + Math.round(hp * 360) + "deg, #3a2a1c 0deg)" : ""; }
+      else { atkBtn.className = dn + (hp >= 1 ? " ready" : ""); var hcol = ["rgba(255,216,74,0.55)", "rgba(255,138,58,0.6)", "rgba(255,90,122,0.65)"], hl2 = hlv >= 2 ? 1 : (P.charge - hlv * HFULL / 2) / (HFULL / 2); atkBtn.style.background = P.charge > 0 ? (hlv >= 2 ? hcol[2] : "conic-gradient(" + hcol[hlv + 1] + " " + Math.round(hl2 * 360) + "deg, " + (hlv ? hcol[hlv] : "#3a2a1c") + " 0deg)") : "";   /* 中・強でそれぞれ1周 */ }
       return;
     }
     var key = pz ? "pz|" + (autoLv() === 0 ? Math.round(P.gauge * 20) : "r") : AUTO ? (skd ? "sk|" + skd.name + "|" + ready + "|" + (P.sk.held ? 1 : 0) + "|" + Math.round(sfr * 40) + "|" + skLevel() : Math.floor(Math.min(1, P.gauge / AGF) * 100) + "|" + autoLv()) : "";
@@ -5371,8 +5374,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   [0, 1, 2].forEach(function (i) {
     var el = document.getElementById("c" + i), lp = null, fired = false;
     el.style.cursor = "pointer";
-    el.addEventListener("pointerdown", function (e) { e.preventDefault(); fired = false; if (menuOpen) return; lp = setTimeout(function () { fired = true; lp = null; openMenu(i === ctrl ? ["tac"] : ["tac", i]); }, 450); });
+    el.addEventListener("pointerdown", function (e) { e.preventDefault(); fired = false; if (menuOpen || armWait()) return; lp = setTimeout(function () { fired = true; lp = null; openMenu(i === ctrl ? ["tac"] : ["tac", i]); }, 450); });
     el.addEventListener("pointerup", function (e) { if (lp) { clearTimeout(lp); lp = null; } if (fired) return;
+      if (armWait()) { if (armTg() === "ally" && !CHARS[i].down) { P.arm.hc = i; refreshCards(); } return; }   // 12-21 回復の相手を変える
       if (limPopOn()) { closeMenu(); if (i === ctrl) fireLimit(ctrl); else if (!CHARS[i].down) openSkPop(i); return; }   // 12-12 止まっているあいだ：自分をもう1回＝大技、仲間＝その仲間の技えらびへ
       if (popOn() && i === path[1] && limReady(i)) { closeMenu(); fireLimit(i); return; }   // 12-12 仲間：光ったステータスをもう1回タップ＝大技
       if (TGSEL && tgKind() === "ally") { if (!CHARS[i].down) tgFire(i, null); return; }   // 12-19 相手をタップ＝すぐ出す
@@ -5414,6 +5418,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 相手を選んでいるとき、各ステータスが選べるか
   function pickState(ci) {
     var C = CHARS[ci];
+    if (armWait()) return armTg() === "ally" && ci === P.arm.hc ? "pick" : "";
     if (isHealPick()) return ci === healTgt ? "pick" : "";
     if (path[0] === "item" && path.length === 3) return ci === path[2] ? "pick" : "";
     if (path[0] === "tac" && path.length === 2) return ci === path[1] ? "pick" : "";
@@ -5827,7 +5832,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var ay2 = popA.y - (big ? 24 : 16) - Math.round(Math.sin(ph * Math.PI * 2) * 2);
       ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1a1420"; ctx.fillText("▼", pc2.x + 1, ay2 + 1); ctx.fillStyle = "#6ccf7a"; ctx.fillText("▼", pc2.x, ay2);
     } else if (selfOn() || armWait()) {                  // 自分の技の Lv えらび・技をえらんでいるあいだ（12-21）：自分だけ明るく
-      var ep = enemyPickOn();
+      var ep = enemyPickOn() || (armWait() && armTg() === "enemy");   // 12-21 敵をタップで変えられるので、敵も明るく
       if (!ep) TARGETS.forEach(drawEnemy); if (alliesOut()) allies.forEach(drawAlly);
       ctx.globalAlpha = 0.55; px(camX - 8, camY - 8, VW + 16, VH + 16, "#05040a"); ctx.globalAlpha = 1;
       if (ep) TARGETS.forEach(drawEnemy);                // 12-19 敵をえらぶときは敵も明るく（タップしやすく）
@@ -6241,9 +6246,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   document.getElementById("swap").addEventListener("click", function () { if (allyCh) return; if (armWait()) { setArm(null); this.blur(); return; } if (selfOn()) { if (path.tg && path.lv) openSelfPop(path[1]); else closeMenu(); this.blur(); return; }   /* 相手えらび（Lv のあと）→ Lv えらびへ、ほかは とじる */ if (limPopOn()) { closeMenu(); this.blur(); return; } if (popOn() && path.length === 3) { path = ["pop", path[1]]; openSkPop(path[1]); this.blur(); return; } if (popOn()) { var C = CHARS[path[1]]; C.oset = C.oset === "B" ? "A" : "B"; openSkPop(path[1]); } else swapSet(); this.blur(); });
   // 仲間の技をえらんでいるとき、ボタンとステータス以外をタップしたら とじる
   document.addEventListener("pointerdown", function (e) {
-    if (!popOn() && !selfOn()) return;
+    if (!popOn() && !selfOn() && !armWait()) return;
     var el = e.target;
     if (el.closest && el.closest(".sk, #atk, #swap, .card, #menu")) return;
+    if (armWait()) { if (armTg() === "enemy" && el.closest && el.closest("#screen, #fxl")) { var pa = pickEnemyAt(e.clientX, e.clientY); e.preventDefault(); if (pa) P.arm.et = pa; } return; }   // 12-21 技をえらんでいるあいだ：敵をタップ＝ねらう敵を変える
     if (enemyPickOn() && el.closest && el.closest("#screen, #fxl")) { var pe = pickEnemyAt(e.clientX, e.clientY); e.preventDefault(); if (pe) tgFire(-1, pe); return; }   // 12-19 敵をタップ＝すぐ出す（敵のいない所は何もしない）
     // 12-19 まちがえてさわっても とじない（キャンセルは A/B の「もどる」だけ）
   }, true);
