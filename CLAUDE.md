@@ -19,6 +19,7 @@
 - `prototype/soul/soul.html`：魂の脈流（種族の盤をSPで開く）の試作（12-12。背景 bg.jpg＝丸の絵・bg2.jpg＝線の絵はどちらも保護者の絵。線の絵では種族ごとに盤の形がちがう）。claude.ai の「魂の脈流の試作」と同じ中身。
 - `docs/terrain-rules.md`：地形の描き方の決まり（決まったら足す）。
 - `docs/decisions.md`：判断待ちの一覧。
+- `docs/release-roadmap.md`：2月リリースまでの全体のロードマップ（12-24〜）。毎週日曜の見直し（定期実行）で状態と遅れを直す。
 - `docs/dungeon-roadmap.md`：ダンジョン作りの道筋の表。毎日の定期実行はこの表の次の作業を1つ進める。
 
 企画の決まりのくわしい記録は、claude.ai のプロジェクト「Brain Dungeon2」のメモにある。
