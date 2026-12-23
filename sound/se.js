@@ -29,7 +29,7 @@ var SE = (function () {
     }
     if (ctx.state === "suspended" && ctx.resume) ctx.resume();
   }
-  ["pointerdown", "touchstart", "keydown"].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
+  ["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
   document.addEventListener("visibilitychange", function () {
     if (!ctx) return;
     if (document.hidden) { if (ctx.suspend) ctx.suspend(); } else if (ctx.resume) ctx.resume();
