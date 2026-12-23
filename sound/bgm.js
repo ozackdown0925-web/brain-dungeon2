@@ -1,0 +1,70 @@
+// 曲（BGM）を鳴らすしくみ（2026-12-24）。前作 brain-dungeon の js/game/sound.js の BGM の部分をもとにした。
+// 使い方：BGM.play("title")。曲は頭から最後までをくり返す。BGM.play("") で止める。
+// 曲の割り当ては下の BGM_MAP。曲は保護者が Suno で作ったもの（sound/README.md）。
+// 決まり（2026-12-24）：ダンジョンの中は同じ曲のまま。ボス・ネームド・幹部の戦いだけ、それぞれ別の曲に変わる。
+var BGM_MAP = {
+  "title":   "bgm_title.mp3",     // タイトル「旅立ちのうた」
+  "general": "bgm_general.mp3",   // 幹部との戦い「解放への闘い」
+  "boss":    "",                  // ボス戦（まだ）
+  "named":   "",                  // ネームドとの戦い（まだ）
+  "dungeon": "",                  // ダンジョンの中（まだ）
+  "town":    ""                   // 村（まだ）
+};
+var BGM = (function () {
+  "use strict";
+  var DIR = (function () {
+    var s = document.currentScript, src = s && s.src ? s.src : "";
+    return src ? src.replace(/[^\/]*$/, "") + "bgm/" : "sound/bgm/";
+  })();
+  var STORE = "bd2-bgm", VOL = 0.45;
+  var ctx = null, gain = null, src = null, now = "", want = "", buffers = {}, loading = {};
+  var on = true;
+  try { on = localStorage.getItem(STORE) !== "off"; } catch (e) { /* そのまま */ }
+
+  function unlock() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!ctx) {
+      try { ctx = new AC(); } catch (e) { ctx = null; return; }
+      gain = ctx.createGain(); gain.gain.value = VOL; gain.connect(ctx.destination);
+      try { var b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch (e) { /* そのまま */ }
+    }
+    if (ctx.state === "suspended" && ctx.resume) ctx.resume();
+    if (want && !src) start(want);
+  }
+  ["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
+  document.addEventListener("visibilitychange", function () {
+    if (!ctx) return;
+    if (document.hidden) { if (ctx.suspend) ctx.suspend(); } else if (ctx.resume) ctx.resume();
+  });
+
+  function load(file) {
+    if (buffers[file]) return Promise.resolve(buffers[file]);
+    if (loading[file]) return loading[file];
+    loading[file] = fetch(DIR + file).then(function (r) { if (!r.ok) throw new Error("no file"); return r.arrayBuffer(); })
+      .then(function (data) { return new Promise(function (ok, ng) { ctx.decodeAudioData(data, ok, ng); }); })
+      .then(function (buf) { buffers[file] = buf; return buf; }, function (e) { delete loading[file]; throw e; });
+    return loading[file];
+  }
+  function stop() { if (src) { try { src.stop(0); } catch (e) { /* そのまま */ } src = null; } now = ""; }
+  function start(name) {
+    if (!ctx || !on) return;
+    var file = BGM_MAP[name];
+    if (!file) return;
+    now = name;
+    load(file).then(function (buf) {
+      if (want !== name || src || !on) return;
+      var s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(gain); s.start(0);
+      src = s;
+    }, function () { now = ""; });
+  }
+  function play(name) {
+    want = name || "";
+    if (want === now && src) return;
+    stop();
+    if (want) start(want);
+  }
+  function setOn(v) { on = !!v; try { localStorage.setItem(STORE, on ? "on" : "off"); } catch (e) { /* そのまま */ } if (on) { unlock(); if (want) start(want); } else stop(); }
+
+  return { play: play, unlock: unlock, setOn: setOn, isOn: function () { return on; } };
+})();
