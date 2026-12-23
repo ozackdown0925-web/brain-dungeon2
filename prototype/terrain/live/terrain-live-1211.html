@@ -970,8 +970,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     wolfL: { nm: "森オオカミ（大）", lv: 8, hp: 110, spd: 38, reach: 22, wind: 0.35, cd: 1.3, dmg: 12, atk: "hop", body: "wolf", scale: 1.4, wk: { fire: 1.5, earth: 0.5 } },
     kshd:  { nm: "コボルト（盾持ち）", lv: 6, hp: 80, spd: 20, reach: 20, wind: 0.5, cd: 2.0, dmg: 8, atk: "hop", body: "kob", gear: "shield", guard: true, cl: ["#4a6a8a", "#2a3a5a"], wk: { blunt: 1.5, slash: 0.5 } },
     kmag:  { nm: "コボルト（術師）", lv: 6, hp: 45, spd: 20, reach: 90, keep: 64, wind: 0.7, cd: 2.8, dmg: 9, atk: "shot", shot: "fire", heal: true, body: "kob", gear: "staff", cl: ["#6a3a8a", "#3a1a5a"], wk: { slash: 1.5, pierce: 1.5, fire: 0.5 } },
-    kcap:  { nm: "コボルトの隊長", lv: 7, hp: 200, spd: 22, reach: 26, wind: 1.3, cd: 5.0, dmg: 22, atk: "big", big: true, bigNm: "一斉射撃", body: "kob", gear: "sword", cape: true, scale: 1.4, cl: ["#c8a040", "#8a6a20"], named: "コボルトの隊長", wk: { pierce: 1.5, light: 1.5, dark: 0.5 } },
-    orc:   { nm: "オークの荒くれ", lv: 10, hp: 240, spd: 16, reach: 28, wind: 1.1, cd: 4.5, dmg: 24, atk: "big", big: true, bigNm: "地ならし", body: "orc", named: "オークの荒くれ", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } }
+    kcap:  { nm: "コボルトの隊長", lv: 7, hp: 200, spd: 22, reach: 150, wind: 1.4, cd: 7.0, dmg: 20, atk: "big", big: true, bigNm: "一斉射撃", volley: true, call: true, sub: { r: 24, dmg: 12, wind: 0.45, cd: 1.8 }, body: "kob", gear: "sword", cape: true, scale: 1.4, cl: ["#c8a040", "#8a6a20"], named: "コボルトの隊長", wk: { pierce: 1.5, light: 1.5, dark: 0.5 } },
+    orc:   { nm: "オークの荒くれ", lv: 10, hp: 240, spd: 16, reach: 28, wind: 1.1, cd: 5.5, dmg: 24, atk: "big", big: true, bigNm: "地ならし", sub: { r: 28, dmg: 18, wind: 0.6, cd: 2.4 }, body: "orc", named: "オークの荒くれ", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } }
   };
   // 森1階の部屋ごとのグループ（docs/enemies/1-1.md の組。試作なので1つの階にぜんぶの組を出す）
   var FGRP = { A: ["slime", "slime", "frog"], B: ["kob", "kob", "kbow"], C: ["frog", "frog", "moth"], D: ["wolf", "wolf", "kbow"], E: ["kob", "moth", "moth"], F: ["wolfL"],
@@ -989,12 +989,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function ekTxt(x, y, s, col) { EFX.push({ type: "txt", x: x, y: y, s: s, col: col, t: 0, max: 0.8 }); }
   function ekShoot(t, m) {
     var K = t.K, c = tcenter(t), dx = m.x + 8 - c.x, dy = m.y + 8 - c.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-    if (K.atk === "tongue") { ESHOT.push({ k: "tongue", t0: t, x: c.x, y: c.y + 2, vx: dx / d * 260, vy: dy / d * 260, dist: 0, max: K.reach + 6, dmg: K.dmg, back: false }); return; }
+    if (K.atk === "tongue") { ESHOT.push({ k: "tongue", t0: t, x: c.x, y: c.y + 2, vx: dx / d * 260, vy: dy / d * 260, dist: 0, max: K.reach + 6, dmg: ekD(t), back: false }); return; }
     var sp = K.shot === "fire" ? 120 : 190;
-    ESHOT.push({ k: K.shot, x: c.x, y: c.y, vx: dx / d * sp, vy: dy / d * sp, dist: 0, max: K.reach + 40, dmg: K.dmg });
+    ESHOT.push({ k: K.shot, x: c.x, y: c.y, vx: dx / d * sp, vy: dy / d * sp, dist: 0, max: K.reach + 40, dmg: ekD(t) });
   }
   function ekUpdate(party) {
     var dt = 1 / 60;
+    SQ.forEach(function (q) { if (q.buff > 0) q.buff -= dt; });
     for (var i = ESHOT.length - 1; i >= 0; i--) {
       var s = ESHOT[i];
       if (s.k === "tongue") {
@@ -1016,9 +1017,36 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
     for (var j = EFX.length - 1; j >= 0; j--) { EFX[j].t += dt; if (EFX[j].t >= EFX[j].max) EFX.splice(j, 1); }
   }
+  // 12-23 号令「かかれ」：しばらくチームの攻撃が 1.3 倍
+  function ekD(t, base) { return Math.round((base != null ? base : t.K.dmg) * ((SQ[t.sq].buff || 0) > 0 ? 1.3 : 1)); }
+  function ekShooters(t) { var n = 0; SQ[t.sq].members.forEach(function (j) { var o = TARGETS[j]; if (o !== t && !inactive(o) && o.K && o.K.atk === "shot") n++; }); return n; }
   // 敵の種類ごとの動き（戦闘中）。true を返したら、いつもの動きはしない
   function ekAct(t, best, bd, party) {
     var K = t.K; if (!K) return false;
+    var dt0 = 1 / 60;
+    if (t.cd2 > 0) t.cd2 -= dt0;
+    if (K.call) {   // 隊長の号令
+      t.callT = (t.callT == null ? 3 : t.callT) - dt0;
+      if (t.callT <= 0) { t.callT = 10; SQ[t.sq].buff = 6; var cc0 = tcenter(t); ekTxt(cc0.x, cc0.y - 30, "かかれ！", "#ffb040"); note(K.nm + "の 号令「かかれ」", "enemy"); }
+    }
+    if (K.atk === "big") {
+      var vrange = K.volley ? (ekShooters(t) > 0 ? K.reach : 0) : K.reach;
+      if (t.cd <= 0 && bd < vrange && !dark) {   // 大技の始まり
+        t.wind = t.windMax = K.wind; t.cd = K.cd; t.sub = false;
+        if (K.volley) {   // 一斉射撃：弓兵・術師の数＋1 か所に赤い円（ねらった時の位置。動けばよけられる）
+          var n = Math.min(party.length, ekShooters(t) + 1), L = party.slice().sort(function () { return Math.random() - 0.5; });
+          t.vol = []; for (var q = 0; q < n; q++) t.vol.push({ x: L[q].x + 8, y: L[q].y + 10 });
+          if (n < 3) t.vol.push({ x: best.x + 8 + (Math.random() < 0.5 ? -26 : 26), y: best.y + 10 + (Math.random() < 0.5 ? -18 : 18) });
+        } else t.vol = null;
+        if (CPU_GUARD) party.forEach(function (m) { if (m.me || !m.al) return; (t.vol || [tcenter(t)]).forEach(function (v) { var ddx = m.x + 8 - v.x, ddy = m.y + 8 - v.y, rr = t.vol ? VOL_R + 10 : 52; if (ddx * ddx + ddy * ddy < rr * rr && Math.random() < CPU_DODGE) m.al.flee = { x: v.x, y: v.y, d: 0.25 + Math.random() * 0.25, t: 1.6 }; }); });   /* 仲間も赤い円を見てにげる */
+        if (!EDARK_HIT) { dark = { t: 0, max: DARK_T, enemy: t }; note(K.nm + "の " + K.bigNm, "enemy"); }
+        return true;
+      }
+      if (K.sub && t.cd > 0.8 && bd < K.sub.r && !(t.cd2 > 0)) {   // ふつうの攻撃（ふりおろし・連続切り）
+        t.sub = true; t.wind = t.windMax = K.sub.wind; t.cd2 = K.sub.cd; return true;
+      }
+      return false;
+    }
     if (K.heal && t.cd <= 0 && Math.random() < 0.02) {   // 術師：弱った仲間を回復
       var low = null; SQ[t.sq].members.forEach(function (j) { var o = TARGETS[j]; if (!inactive(o) && o.hp < o.max * 0.6 && (!low || o.hp / o.max < low.hp / low.max)) low = o; });
       if (low) { low.hp = Math.min(low.max, low.hp + 25); t.cd = 4; var lc = tcenter(low); EFX.push({ type: "heal", x: lc.x, y: lc.y, t: 0, max: 0.6 }); ekTxt(lc.x, lc.y - 14, "+25", "#8aff8a"); return true; }
@@ -1034,10 +1062,16 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function ekRelease(t, party) {   // 構えが終わった瞬間
     var K = t.K;
+    if (t.sub) {   // 大きい敵のふつうの攻撃：前の扇
+      t.sub = false; var c1 = tcenter(t), fa = Math.atan2(t.ay, t.ax);
+      EFX.push({ type: "swipe", x: c1.x, y: c1.y, a: fa, r: K.sub.r, t: 0, max: 0.25 });
+      party.forEach(function (m) { var dx = m.x + 8 - c1.x, dy = m.y + 8 - c1.y, d = Math.sqrt(dx * dx + dy * dy); if (d < K.sub.r + 6 && (d < 8 || Math.cos(Math.atan2(dy, dx) - fa) > 0.3)) hurt(m, ekD(t, K.sub.dmg)); });
+      return true;
+    }
     if (K.atk === "shot" || K.atk === "tongue") { if (t.aim) ekShoot(t, t.aim); return true; }
     if (K.atk === "spore") {
       var c = tcenter(t); EFX.push({ type: "spore", x: c.x, y: c.y, t: 0, max: 0.6, r: K.reach });
-      party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < K.reach * K.reach) hurt(m, K.dmg); });
+      party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < K.reach * K.reach) hurt(m, ekD(t)); });
       return true;
     }
     return false;
@@ -1054,6 +1088,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var p = e.t / e.max;
       if (e.type === "txt") { ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.globalAlpha = 1 - p * p; ctx.fillStyle = "#1a1420"; ctx.fillText(e.s, e.x + 1, e.y - p * 10 + 1); ctx.fillStyle = e.col; ctx.fillText(e.s, e.x, e.y - p * 10); ctx.globalAlpha = 1; }
       else if (e.type === "spore") { for (var k = 0; k < 18; k++) { var an = k * 0.35 + e.t * 2, rr = e.r * (0.3 + 0.7 * p) * (0.6 + 0.4 * ((k * 7) % 5) / 4); ctx.globalAlpha = 1 - p; px(Math.round(e.x + Math.cos(an) * rr), Math.round(e.y + Math.sin(an) * rr * 0.7), 2, 2, k % 2 ? "#e8e0a0" : "#c8b870"); } ctx.globalAlpha = 1; }
+      else if (e.type === "swipe") { ctx.save(); ctx.globalAlpha = 1 - p; ctx.strokeStyle = "#fff0c0"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (0.6 + 0.4 * p), e.a - 1, e.a + 1); ctx.stroke(); ctx.restore(); }
+      else if (e.type === "volley") { ctx.globalAlpha = 1 - p; for (var k3 = 0; k3 < 7; k3++) { var an3 = k3 * 0.9, rr3 = 14 * p + (k3 % 3) * 3; px(Math.round(e.x + Math.cos(an3) * rr3), Math.round(e.y + Math.sin(an3) * rr3 * 0.6), 2, 2, k3 % 2 ? "#e8d8b0" : "#ff9a3a"); } ctx.globalAlpha = 1; }
       else if (e.type === "puff") { ctx.globalAlpha = 1 - p; px(Math.round(e.x) - 4, Math.round(e.y) - 4, 8, 8, e.col); ctx.globalAlpha = 1; }
       else if (e.type === "heal") { ctx.globalAlpha = 1 - p; for (var k2 = 0; k2 < 5; k2++) px(Math.round(e.x - 8 + k2 * 4), Math.round(e.y + 4 - p * 16 - (k2 % 2) * 4), 2, 2, "#8aff8a"); ctx.globalAlpha = 1; }
     });
@@ -1654,10 +1690,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   // 12-11 大技の危険エリア：構えのあいだ、当たる範囲を地面に赤くぬる（外の線＝当たる所）。
   // ためゲージ（足もとの輪＝出るまでの時間）とは別の表示。直前に出す技など、ためゲージのない技でもこの範囲だけは出す
-  var SLAM_R = 36;
+  var SLAM_R = 36, VOL_R = 22;
   function drawHazards() {
     TARGETS.forEach(function (t) {
-      if (!t.big || inactive(t) || !(t.wind > 0 || t.slamPend)) return;
+      if (!t.big || inactive(t) || !(t.wind > 0 || t.slamPend) || t.sub) return;
+      if (t.vol) { var bl2 = 0.5 + 0.5 * Math.sin(performance.now() / 90); t.vol.forEach(function (v) { ctx.save(); ctx.beginPath(); ctx.arc(v.x, v.y, VOL_R, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,40,30," + (0.16 + 0.1 * bl2).toFixed(3) + ")"; ctx.fill(); ctx.strokeStyle = "rgba(255,90,70,0.95)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }); return; }
       var cx = t.x + 8, cy = t.y + 8;
       var blink = 0.5 + 0.5 * Math.sin(performance.now() / 90);
       ctx.save();
@@ -1738,8 +1775,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         drawKindBody(t, x, y, f, lf);
         var hw2 = t.big ? 22 : 14, top = y - Math.round(((t.K.body === "orc" ? 28 : t.K.body === "moth" ? 18 : 22) - 15) * (t.K.scale || 1));
         if (!noBar) { px(x + 8 - hw2 / 2 - 1, top - 4, hw2 + 2, 3, "#1a1420"); px(x + 8 - hw2 / 2, top - 3, Math.round(hw2 * t.hp / t.max), 1, t.hp > t.max * 0.4 ? "#e05a4a" : "#ff9a3a"); }
-        if (t.big && t.wind > 0) fxRing(x + 8, y + 12, 20, 1 - t.wind / t.windMax, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
-        else if (t.wind > 0 && t.K.atk !== "hop") { ctx.globalAlpha = 0.8; px(x + 7, top - 9, 2, 4, "#ffd84a"); px(x + 7, top - 4, 2, 1, "#ffd84a"); ctx.globalAlpha = 1; }   // 飛び道具などの構え：頭の上に「！」
+        if (t.big && t.wind > 0 && !t.sub) fxRing(x + 8, y + 12, 20, 1 - t.wind / t.windMax, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
+        else if (t.wind > 0 && (t.K.atk !== "hop" || t.sub)) { ctx.globalAlpha = 0.8; px(x + 7, top - 9, 2, 4, "#ffd84a"); px(x + 7, top - 4, 2, 1, "#ffd84a"); ctx.globalAlpha = 1; }   // 飛び道具などの構え：頭の上に「！」
         return;
       }
       var w = t.big ? 22 : 14, h = t.big ? 16 : 10, lift = 0;
@@ -2053,23 +2090,27 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (t.wind > 0) {
         t.wind -= dt;
         if (t.wind <= 0) {
-          if (t.big && EDARK_HIT && !t.slamPend) {
+          if (t.big && !t.sub && EDARK_HIT && !t.slamPend) {
             // 12-10：構えのあいだは止めずに赤い輪だけ。発生の瞬間に暗転＋技名で止め、明けてから当たる
             if (!dark) { t.slamPend = true; t.wind = 0.0001; dark = { t: 0, max: DARK_T, enemy: t }; note(t.K && t.K.bigNm ? t.K.nm + "の " + t.K.bigNm : "大スライムの のしかかり", "enemy"); return; }
           }
-          if (t.big) {
+          if (t.big && t.vol && !t.sub) {   // 12-23 一斉射撃：赤い円ごとに矢と火の玉が落ちる
+            t.slamPend = false;
+            t.vol.forEach(function (v) { EFX.push({ type: "volley", x: v.x, y: v.y, t: 0, max: 0.4 }); party.forEach(function (m) { var dx = m.x + 8 - v.x, dy = m.y + 10 - v.y; if (dx * dx + dy * dy < VOL_R * VOL_R) hurt(m, m.me || !CPU_GUARD ? ekD(t) : Math.round(ekD(t) * CPU_BIGDMG), true, true); }); });
+            t.vol = null; shake = 0.15;
+          } else if (t.big && !t.sub) {
             t.slamPend = false;
             var c = tcenter(t);
             effects.push({ type: "slam", x: c.x, y: c.y + 4, r: 34, t: 0, max: 0.35 });
             shake = 0.25;
-            party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < SLAM_R * SLAM_R) { var bd0 = t.K ? t.K.dmg : 24; hurt(m, m.me || !CPU_GUARD ? bd0 : Math.round(bd0 * CPU_BIGDMG), true, true); } });
+            party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < SLAM_R * SLAM_R) { var bd0 = t.K ? ekD(t) : 24; hurt(m, m.me || !CPU_GUARD ? bd0 : Math.round(bd0 * CPU_BIGDMG), true, true); } });
           } else if (t.K && ekRelease(t, party)) { /* 12-22 飛び道具・舌・粉 */ } else { t.hop = 0.22; t.hopHit = false; }
         }
         return;
       }
       if (t.hop > 0) {
         t.hop -= dt; emove(t, t.ax * 130 * dt, t.ay * 130 * dt);
-        if (!t.hopHit) party.forEach(function (m) { if (!t.hopHit && Math.abs(m.x - t.x) < 12 && Math.abs(m.y - t.y) < 12) { t.hopHit = true; hurt(m, t.K ? t.K.dmg : 8); } });
+        if (!t.hopHit) party.forEach(function (m) { if (!t.hopHit && Math.abs(m.x - t.x) < 12 && Math.abs(m.y - t.y) < 12) { t.hopHit = true; hurt(m, t.K ? ekD(t) : 8); } });
         return;
       }
       // 聖剣風：敵はそれぞれ「受けもち」の1人をねらう（みんなが1人に集まらないように）
