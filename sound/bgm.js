@@ -7,7 +7,7 @@ var BGM_MAP = {
   "general": "bgm_general.mp3",   // 幹部との戦い「解放への闘い」
   "boss":    "",                  // ボス戦（まだ）
   "named":   "",                  // ネームドとの戦い（まだ）
-  "dungeon": "",                  // ダンジョンの中（まだ）
+  "forest":  "bgm_forest.mp3",    // 森のダンジョン「静かな森の中で」
   "town":    ""                   // 村（まだ）
 };
 var BGM = (function () {
