@@ -61,7 +61,7 @@ BD.scenes = BD.scenes || {};
   };
 
   BD.scenes.temple = {
-    enter: function () {
+    enter: function (from) {   // from＝"map" なら地図から来た（もどる先も地図。play/temple.html と同じ）
       var s = BD.Save.get();
       var list = frame("霧の神殿", "光の祭壇でオーブを手に入れる", "play/img/temple.png");
       var orbs = BD.el("div", "orbs glass", orbText(s));
@@ -86,7 +86,11 @@ BD.scenes = BD.scenes || {};
         list.appendChild(BD.btn(n, function () { BD.note(n + "（まだ）"); }, "it off"));
       });
       list.appendChild(BD.el("div", "sp"));
-      list.appendChild(BD.btn("◀ エルム村に戻る", function () { BD.Save.write(); BD.go("town"); }, "it"));
+      if (from === "map") list.appendChild(BD.btn("◀ 地図に戻る", function () { BD.Save.write(); BD.go("map"); }, "it"));
+      else {
+        list.appendChild(BD.btn("◀ エルム村に戻る", function () { BD.Save.write(); BD.go("town"); }, "it"));
+        list.appendChild(BD.btn("地図へ（出発）▶", function () { BD.Save.write(); BD.go("map"); }, "it go"));
+      }
     }
   };
 
@@ -107,7 +111,7 @@ BD.scenes = BD.scenes || {};
         var sub = st ? "　<span class='sub'>" + (st.cleared ? "クリア" : st.floor + "階まで") + "</span>" : "";
         list.appendChild(BD.btn(d.name + sub, function () { BD.go("dungeon", d); }, "it"));
       });
-      list.appendChild(BD.btn("霧の神殿", function () { BD.go("temple"); }, "it"));
+      list.appendChild(BD.btn("霧の神殿", function () { BD.go("temple", "map"); }, "it"));
       list.appendChild(BD.el("div", "sp"));
       list.appendChild(BD.btn("◀ エルム村に戻る", function () { BD.go("town"); }, "it"));
     }
