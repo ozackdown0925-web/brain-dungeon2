@@ -26,16 +26,25 @@ BD.scenes = BD.scenes || {};
     return h;
   }
 
+  // はじまり（12-24 決定）：いきなり 0 から。0 はチュートリアルでクリアするまで出られない。
+  // 0 → 霧の神殿 → フェルン村に戻ると、ダンジョンへの出発ができるようになる（story/region1.md）
+  BD.goHome = function () {
+    var s = BD.Save.get();
+    if (!s.flags.zero) BD.go("dungeon", DUNGEONS[0]);
+    else if (!s.flags.home) BD.go("temple", "zero");
+    else BD.go("town");
+  };
+
   BD.scenes.title = {
     enter: function () {
       var r = BD.root();
       r.appendChild(BD.el("div", "title-logo", "Brain Dungeon2<span>ゲーム本体（作りはじめ）</span>"));
       var box = BD.el("div", "title-menu");
-      if (BD.Save.has()) box.appendChild(BD.btn("つづきから", function () { BD.Save.get(); BD.go("town"); }, "gold"));
+      if (BD.Save.has()) box.appendChild(BD.btn("つづきから", function () { BD.goHome(); }, "gold"));
       var sure = false;   // セーブがあるときは2回押すと消す（confirm は claude.ai の試しのページで使えないため）
       var nb = BD.btn("はじめから", function () {
         if (BD.Save.has() && !sure) { sure = true; nb.innerHTML = "もう一度押すとセーブを消して、はじめから"; return; }
-        BD.Save.start(); BD.go("town");
+        BD.Save.start(); BD.goHome();
       }, BD.Save.has() ? "" : "gold");
       box.appendChild(nb);
       box.appendChild(BD.btn("データを見る（作り手用）", function () { BD.go("data"); }, "gray"));
@@ -47,7 +56,7 @@ BD.scenes = BD.scenes || {};
   BD.scenes.town = {
     enter: function () {
       var s = BD.Save.get();
-      var list = frame("エルム村", "フォレストヴェール（名前は仮）", "play/img/village.png");
+      var list = frame("フェルン村", "地方1（名前はまだ）", "play/img/village.png");
       BD.root().appendChild(BD.el("div", "orbs glass", orbText(s)));
       list.appendChild(BD.el("div", "lh", "村"));
       ["道具屋", "武器屋", "話を聞く", "鍛冶屋", "訓練所"].forEach(function (n) {
@@ -63,7 +72,7 @@ BD.scenes = BD.scenes || {};
   BD.scenes.temple = {
     enter: function (from) {   // from＝"map" なら地図から来た（もどる先も地図。play/temple.html と同じ）
       var s = BD.Save.get();
-      var list = frame("霧の神殿", "光の祭壇でオーブを手に入れる", "play/img/temple.png");
+      var list = frame("霧の神殿", from === "zero" ? "霧の森の奥で見つけた神殿" : "光の祭壇でオーブを手に入れる", "play/img/temple.png");
       var orbs = BD.el("div", "orbs glass", orbText(s));
       BD.root().appendChild(orbs);
       list.appendChild(BD.el("div", "lh", "霧の神殿"));
@@ -86,9 +95,10 @@ BD.scenes = BD.scenes || {};
         list.appendChild(BD.btn(n, function () { BD.note(n + "（まだ）"); }, "it off"));
       });
       list.appendChild(BD.el("div", "sp"));
-      if (from === "map") list.appendChild(BD.btn("◀ 地図に戻る", function () { BD.Save.write(); BD.go("map"); }, "it"));
+      if (from === "zero") list.appendChild(BD.btn("フェルン村へ帰る ▶", function () { s.flags.home = true; BD.Save.write(); BD.go("town"); BD.note("村の施設と、ダンジョンへの出発ができるようになった"); }, "it go"));
+      else if (from === "map") list.appendChild(BD.btn("◀ 地図に戻る", function () { BD.Save.write(); BD.go("map"); }, "it"));
       else {
-        list.appendChild(BD.btn("◀ エルム村に戻る", function () { BD.Save.write(); BD.go("town"); }, "it"));
+        list.appendChild(BD.btn("◀ フェルン村に戻る", function () { BD.Save.write(); BD.go("town"); }, "it"));
         list.appendChild(BD.btn("地図へ（出発）▶", function () { BD.Save.write(); BD.go("map"); }, "it go"));
       }
     }
@@ -96,7 +106,7 @@ BD.scenes = BD.scenes || {};
 
   // 地図：いまはダンジョンを名前でえらぶだけ（世界地図の絵は R7-1）。ダンジョンの一覧はシート「ダンジョン」から作る予定（仮）
   var DUNGEONS = [
-    { id: "0", name: "霧の森", floors: 3, stage: "forest" },
+    { id: "0", name: "霧の森", floors: 3, stage: "forest", zero: true },   // 名前は案（白霧の森など）の返事待ち
     { id: "1-1", name: "湖畔の森", floors: 8, stage: "forest" }
   ];
   BD.DUNGEONS = DUNGEONS;
@@ -113,7 +123,7 @@ BD.scenes = BD.scenes || {};
       });
       list.appendChild(BD.btn("霧の神殿", function () { BD.go("temple", "map"); }, "it"));
       list.appendChild(BD.el("div", "sp"));
-      list.appendChild(BD.btn("◀ エルム村に戻る", function () { BD.go("town"); }, "it"));
+      list.appendChild(BD.btn("◀ フェルン村に戻る", function () { BD.go("town"); }, "it"));
     }
   };
 })();

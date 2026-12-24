@@ -34,17 +34,20 @@ BD.scenes = BD.scenes || {};
   function begin(d, orb) {
     var s = BD.Save.get();
     var st = s.dungeons[d.id] || (s.dungeons[d.id] = { floor: 1, cleared: false });
-    run = { d: d, orb: orb, floor: st.floor, start: st.floor, total: (BD.State.START_MIN + ORB[orb].add) * 60, used: 0, stone: false, kills: 0, gold: 0, out: "" };
+    var zero = !!d.zero && !s.flags.zero;   // 0：オーブなし・時間なし・出られない（クリアするまで）
+    run = { d: d, orb: orb, zero: zero, floor: st.floor, start: st.floor, total: zero ? 1e9 : (BD.State.START_MIN + ORB[orb].add) * 60, used: 0, stone: false, kills: 0, gold: 0, out: "" };
     s.runs++; BD.Save.write();
     BD.music(d.stage);
 
     wrap = BD.el("div", "dwrap");
     var bar = BD.el("div", "dbar2");
-    bar.appendChild(BD.btn("出る", askOut, "small"));
-    bar.appendChild(BD.el("b", "", d.name + "　" + run.floor + "階"));
-    bar.appendChild(BD.el("span", "sub", "<i class='dot' style='background:" + ORB[orb].col + "'></i>" + ORB[orb].name + "（" + BD.State.START_MIN + "分＋" + ORB[orb].add + "分）"));
+    if (!zero) bar.appendChild(BD.btn("出る", askOut, "small"));
+    bar.appendChild(BD.el("b", "", d.name + "　<span id='dFloor'>" + run.floor + "</span>階"));
+    if (zero) bar.appendChild(BD.el("span", "sub", "霧に巻かれた。奥へ進むしかない（クリアするまで出られない）"));
+    else bar.appendChild(BD.el("span", "sub", "<i class='dot' style='background:" + ORB[orb].col + "'></i>" + ORB[orb].name + "（" + BD.State.START_MIN + "分＋" + ORB[orb].add + "分）"));
     bar.appendChild(BD.el("span", "sp"));
-    bar.appendChild(BD.el("b", "", "<span id='dTime'>" + fmt(run.total) + "</span>"));
+    if (BD.EMBED) bar.appendChild(BD.btn("導きの石にふれた（試し）", function () { stoneOut(); }, "small"));
+    if (!zero) bar.appendChild(BD.el("b", "", "<span id='dTime'>" + fmt(run.total) + "</span>"));
     wrap.appendChild(bar);
     var field = BD.el("div", "dfield2");
     wrap.appendChild(field);
@@ -64,9 +67,9 @@ BD.scenes = BD.scenes || {};
       fr.src = BD.Frame.SRC + "&stage=" + d.stage;
       BD.Frame.fixText(fr); BD.Frame.sharpText(fr);
       BD.Frame.hook(fr, function (act) {
-        if (act === "stoneout") { run.stone = true; setTimeout(function () { end("stone"); }, 300); }   // 導きの石から出た
+        if (act === "stoneout") { setTimeout(stoneOut, 300); }   // 導きの石から出た
         if (act === "stonego") { run.stone = true; }                                                  // 石にふれて探索を続ける
-        if (act === "runok") { setTimeout(function () { end("exit"); }, 300); }                       // メニューの「出る」
+        if (act === "runok" && !run.zero) { setTimeout(function () { end("exit"); }, 300); }                       // メニューの「出る」
       });
       field.appendChild(fr);
       var clk = BD.Frame.clock(fr);
@@ -77,9 +80,28 @@ BD.scenes = BD.scenes || {};
       tick();
       var left = run.total - run.used, t = document.getElementById("dTime");
       if (t) { t.textContent = fmt(left); t.style.color = left <= 30 ? "#ff7b7b" : ""; }
+      if (run.zero) return;
       if (run.show) run.show(fmt(left), left <= 30);
       if (left <= 0) end("time");
     }, 250);
+  }
+
+  // 導きの石から出る。0 は次の階へ続けて進み、いちばん奥で霧の神殿へ（試作は1つの階しかないので、同じ部屋を読みなおす）
+  function stoneOut() {
+    if (!run || run.out) return;
+    run.stone = true;
+    if (!run.zero) { end("stone"); return; }
+    var s = BD.Save.get();
+    if (run.floor >= run.d.floors) {
+      clearInterval(timer); timer = 0; run.out = "stone";
+      s.dungeons[run.d.id] = { floor: run.d.floors, cleared: true }; s.flags.zero = true; BD.Save.write();
+      run = null; BD.go("temple", "zero"); BD.note("霧の森の奥に、神殿があった");
+      return;
+    }
+    run.floor++; run.stone = false; s.dungeons[run.d.id].floor = run.floor; BD.Save.write();
+    document.getElementById("dFloor").textContent = run.floor;
+    var fr = wrap.querySelector("iframe"); if (fr) fr.src = fr.src;
+    BD.note(run.d.name + "　" + run.floor + "階");
   }
 
   function askOut() {
@@ -106,7 +128,7 @@ BD.scenes = BD.scenes || {};
   }
 
   BD.scenes.dungeon = {
-    enter: function (d) { run = null; pickOrb(d); },
+    enter: function (d) { run = null; if (d.zero && !BD.Save.get().flags.zero) begin(d, null); else pickOrb(d); },
     leave: function () {
       if (timer) { clearInterval(timer); timer = 0; }
       if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
@@ -122,7 +144,7 @@ BD.scenes = BD.scenes || {};
       var box = BD.el("div", "box glass",
         "<h2>冒険の結果</h2><p class='res'>" + L.name + "（" + ORB[L.orb].name + "）<br>" +
         L.from + "階から　" + why + "<br>次は " + L.to + "階から</p><p class='sub'>手に入れた物・経験値は、戦闘を本体に移したら出す（R1-3）</p>");
-      box.appendChild(BD.btn("エルム村へ", function () { BD.go("town"); }, "gold"));
+      box.appendChild(BD.btn("フェルン村へ", function () { BD.go("town"); }, "gold"));
       r.appendChild(box);
     }
   };
