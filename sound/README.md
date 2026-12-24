@@ -20,3 +20,6 @@
 ## 素材の出どころ
 - `se/` の音はすべて **NOT JAM MUSIC PACK 2**（Not Jam、<https://not-jam.itch.io/not-jam-music-pack-2>、CC0 1.0。名前の表示は不要だが書いておく）。前作の `assets/sound/` からそのまま持ってきた（64kbps モノラルの mp3）。
 - Suno で作った曲は、保護者が「公開でよい」としたものだけ置く（前作と同じ）。
+
+## 音楽の間（2026-12-24）
+- 霧の神殿（`play/temple.html`）の「音楽の間」で、受け取った曲を聞ける（ゲームの中の音楽ギャラリーの試作）。並びと曲名・場面は `bgm.js` の `BGM_LIST`。新しい曲を足したら、`BGM_MAP` と `BGM_LIST` の両方に1行ずつ足す。

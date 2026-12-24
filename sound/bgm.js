@@ -10,6 +10,13 @@ var BGM_MAP = {
   "forest":  "bgm_forest.mp3",    // 森のダンジョン「静かな森の中で」
   "town":    ""                   // 村（まだ）
 };
+// 音楽の間（神殿の曲のギャラリー）に出す順と、曲名・流れる場面（2026-12-24）
+var BGM_LIST = [
+  { id: "title",   name: "旅立ちのうた",   where: "タイトル" },
+  { id: "forest",  name: "静かな森の中で", where: "森のダンジョン" },
+  { id: "named",   name: "強襲",           where: "ネームドとの戦い" },
+  { id: "general", name: "解放への闘い",   where: "幹部との戦い" }
+];
 var BGM = (function () {
   "use strict";
   var DIR = (function () {
@@ -66,5 +73,5 @@ var BGM = (function () {
   }
   function setOn(v) { on = !!v; try { localStorage.setItem(STORE, on ? "on" : "off"); } catch (e) { /* そのまま */ } if (on) { unlock(); if (want) start(want); } else stop(); }
 
-  return { play: play, unlock: unlock, setOn: setOn, isOn: function () { return on; } };
+  return { play: play, unlock: unlock, setOn: setOn, isOn: function () { return on; }, playing: function () { return src ? now : ""; } };
 })();
