@@ -39,6 +39,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 .btn{display:inline-block;margin-top:10px;margin-right:8px;padding:9px 16px;border-radius:8px;border:2px solid var(--gold);background:#3a3220;color:var(--gold);font-size:16px;font-weight:bold;cursor:pointer}
 .btn.gray{border-color:var(--line2);background:#262a38;color:var(--sub)}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+.trk{display:flex;align-items:center;gap:12px;padding:8px 12px;margin:0 0 6px;border:2px solid var(--line2);border-radius:10px;background:var(--panel2);cursor:pointer}
+.trk:active{border-color:var(--gold)}
+.trk.on{border-color:var(--gold);background:#2b2a22}
+.trk .pl{width:22px;text-align:center;color:var(--gold)}
+.trk b{font-size:18px;font-weight:normal;flex:1}
+.trk span{font-size:13px;color:var(--sub)}
 .note{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#161924;border:2px solid var(--gold);border-radius:12px;padding:16px 22px;font-size:17px;display:none;z-index:9;text-align:center}
 </style></head><body>
 <div id="area"><div id="st">
@@ -51,16 +57,19 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
     <div class="it" onclick="msg('古の書庫','授業プリントの問題で素材を入手（前作の書庫の棚を使う予定）')">古の書庫</div>
     <div class="it" onclick="BD.go('arena.html')">闘技場</div>
     <div class="it" onclick="msg('転生の泉','種族・見た目の変更')">転生の泉</div>
+    <div class="it" onclick="openMusic()">音楽の間</div>
     <div class="it off" onclick="msg('錬成の間','輝石・魔宝石・ルーンの錬成（ストーリーで解放）')">錬成の間</div>
     <div class="sp"></div>
     <div class="it" id="backBtn" onclick="BD.go(BD.backPage())"></div>
     <div class="it go" id="mapBtn" onclick="BD.go('town.html?map=1')">地図へ（出発）▶</div>
   </div>
 
+  <div class="ov" id="ovMusic"><div class="box" id="music"></div></div>
   <div class="ov" id="ovAltar"><div class="box" id="altar"></div></div>
   <div class="note" id="note"></div>
 </div></div>
 <script src="flow.js?v=5"></script>
+<script src="../sound/bgm.js?v=1224b"></script>
 <script>
 var S = BD.load();
 function $(id) { return document.getElementById(id); }
@@ -119,6 +128,19 @@ function result() {
   h += '<span class="btn" onclick="BD.go(\'town.html?map=1\')">地図へ（出発）▶</span><span class="btn gray" onclick="closeAltar()">神殿に残る</span>';
   $('altar').innerHTML = h;
 }
+// 12-24 音楽の間：これまでに受け取った曲を聞ける（ゲームの中の音楽ギャラリー）。神殿を出るまで、えらんだ曲が流れる
+function openMusic() { $('ovMusic').className = 'ov on'; showMusic(); }
+function showMusic() {
+  var cur = BGM.playing(), h = '<h2>音楽の間</h2><div class="subj">曲をえらぶと流れます。もう一度押すと止まります</div><div style="margin-top:10px">';
+  BGM_LIST.forEach(function (t) {
+    var on = cur === t.id;
+    h += '<div class="trk' + (on ? ' on' : '') + '" onclick="pickMusic(\'' + t.id + '\')"><span class="pl">' + (on ? '♪' : '▶') + '</span><b>' + t.name + '</b><span>' + t.where + '</span></div>';
+  });
+  h += '</div><span class="btn gray" onclick="closeMusic()">もどる</span>';
+  $('music').innerHTML = h;
+}
+function pickMusic(id) { BGM.play(BGM.playing() === id ? '' : id); setTimeout(showMusic, 150); setTimeout(showMusic, 1500); }
+function closeMusic() { $('ovMusic').className = 'ov'; }
 function closeAltar() { $('ovAltar').className = 'ov'; }
 </script>
 </body></html>
