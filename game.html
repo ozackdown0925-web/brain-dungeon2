@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="BD2">
+<link rel="manifest" href="manifest.json">
+<title>Brain Dungeon2</title>
+<!-- ゲーム本体の入口（2026-12-24〜）。ファイルを新しくしたら ?v= の数字をすべて1つ上げる（iPad で古いファイルとまざらないように） -->
+<link rel="stylesheet" href="game/css/game.css?v=4">
+</head><body>
+<div id="stage"></div>
+<script>
+// 入口（index.html）の合言葉を通っていなければ入口へ（play/flow.js と同じ簡易な守り）
+(function () { var g = null; try { g = localStorage.getItem("bd2-gate"); } catch (e) {}
+  if (g !== "e095ae863f2bbfae496292bd0d8a271f740a69edf5331db1340cd13672803607") location.replace("index.html"); })();
+</script>
+<script src="sound/se-map.js?v=4"></script>
+<script src="sound/se.js?v=4"></script>
+<script src="sound/bgm.js?v=4"></script>
+<script src="game/data/enemies.js?v=4"></script>
+<script src="game/data/enemy-skills.js?v=4"></script>
+<script src="game/js/state.js?v=4"></script>
+<script src="game/js/save.js?v=4"></script>
+<script src="game/js/core.js?v=4"></script>
+<script src="game/js/field/frame.js?v=4"></script>
+<script src="game/js/scene/town.js?v=4"></script>
+<script src="game/js/scene/dungeon.js?v=4"></script>
+</body></html>
