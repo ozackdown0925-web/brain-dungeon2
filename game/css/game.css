@@ -1,0 +1,41 @@
+/* ゲーム本体の見た目。ガラスの枠（すける板＋縁）を基本にする（12-21 決定） */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:root{--ink:#ece7da;--sub:#a3a8bd;--line:#3a4160;--gold:#f2c14e;--blue:#9fd3ff}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:absolute;left:50%;top:50%;width:820px;height:400px;background:#12141c;overflow:hidden;transform-origin:50% 50%}
+.glass{background:rgba(18,20,30,.72);border:2px solid rgba(190,200,230,.35);border-radius:10px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.sub{color:var(--sub);font-size:12px}
+.btn{display:inline-block;margin:6px 8px 0 0;padding:9px 16px;border-radius:8px;border:2px solid var(--line);background:#262a38;color:var(--ink);font-size:16px;cursor:pointer}
+.btn:active{border-color:var(--gold)}
+.btn.gold{border-color:var(--gold);background:#3a3220;color:var(--gold);font-weight:bold}
+.btn.gray{color:var(--sub)}
+.note{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);padding:14px 22px;font-size:17px;z-index:20;text-align:center}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:3px;vertical-align:-1px}
+/* タイトル */
+.title-logo{position:absolute;left:0;right:0;top:90px;text-align:center;font-size:44px;font-weight:bold;letter-spacing:2px}
+.title-logo span{display:block;font-size:14px;color:var(--sub);font-weight:normal;letter-spacing:0;margin-top:6px}
+.title-menu{position:absolute;left:0;right:0;top:220px;text-align:center}
+.title-menu .btn{min-width:220px;margin:6px}
+/* 村・神殿・地図：左に絵、右に一覧 */
+.pic{position:absolute;left:0;top:0;width:600px;height:400px;background:#1a1d27 center/cover no-repeat;image-rendering:pixelated}
+.tname{position:absolute;left:12px;top:10px;padding:6px 14px}
+.tname b{display:block;font-size:18px}.tname span{font-size:12px;color:var(--sub)}
+.orbs{position:absolute;left:12px;bottom:10px;padding:6px 12px;font-size:14px}
+.list{position:absolute;right:0;top:0;width:220px;height:400px;background:#181b26;border-left:2px solid #2c3142;padding:8px 10px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px}
+.list .lh{font-size:12px;color:var(--sub);padding:0 4px}
+.list .sp{flex:1}
+.btn.it{display:block;margin:0;padding:5px 12px;font-size:16px;border-radius:10px}
+.btn.it.off{opacity:.45}
+.btn.it.go{border-color:var(--gold);background:#3a3220;color:var(--gold);font-weight:bold;text-align:center}
+/* まん中の箱 */
+.ov{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(10,11,16,.6)}
+.box{position:absolute;left:110px;top:40px;width:600px;min-height:200px;max-height:320px;box-sizing:border-box;padding:16px 20px}
+.box h2{margin:0 0 6px;font-size:19px;color:var(--blue)}
+.box.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;left:30px;width:760px;top:20px;max-height:360px}
+.box table{font-size:12px;border-collapse:collapse}.box td{padding:2px 6px;border-bottom:1px solid #2c3142}
+.res{font-size:17px;line-height:1.8}
+/* ダンジョン（仮） */
+.dtop{position:absolute;left:10px;top:8px;padding:5px 12px;font-size:15px}
+.dtop b{font-size:18px;color:var(--gold)}
+.dfield{position:absolute;left:10px;right:10px;top:50px;bottom:70px;border:2px dashed #3a4160;border-radius:10px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:18px;color:var(--sub)}
+.dbar{position:absolute;left:10px;right:10px;bottom:10px;text-align:center}
