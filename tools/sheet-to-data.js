@@ -1,0 +1,79 @@
+// 企画用シートの書き出し（tools/sheet/*.json）を、ゲーム本体が読むデータ（game/data/*.js）に変える道具。
+// 使い方：node tools/sheet-to-data.js
+// - シートの書き出しは Claude が Google Sheets から読んで tools/sheet/ に置く（形は {sheet, read, values:[[見出し…],[行…]…]}）。
+// - 列は「見出しの名前」でさがすので、シートに列を足したり並べかえたりしても壊れない。知らない列はそのまま残る（raw）。
+// - 1列目が空の行（説明のメモ行）はとばす。
+// - できたデータは手で直さない。直すときはシートを直して書き出しなおす。
+var fs = require("fs");
+var path = require("path");
+
+var ROOT = path.join(__dirname, "..");
+var SRC = path.join(__dirname, "sheet");
+var OUT = path.join(ROOT, "game", "data");
+
+function readSheet(file) {
+  var j = JSON.parse(fs.readFileSync(path.join(SRC, file), "utf8"));
+  var head = j.values[0], rows = [];
+  for (var i = 1; i < j.values.length; i++) {
+    var r = j.values[i];
+    if (!r || !String(r[0] || "").trim()) continue;
+    var o = {};
+    for (var c = 0; c < head.length; c++) o[head[c]] = r[c] == null ? "" : String(r[c]).trim();
+    rows.push(o);
+  }
+  return { sheet: j.sheet, read: j.read, rows: rows };
+}
+
+// 弱・耐・無 → 倍率（12-16 決定。属性：弱1.5・耐0.5・無0 ／ 状態異常：弱＝確率1.5倍・耐＝確率半分と時間半分・無＝かからない）
+var MARK = { "弱": "weak", "耐": "resist", "無": "immune" };
+var ELEM = { "斬": "slash", "打": "blunt", "刺": "pierce", "火": "fire", "水": "water", "風": "wind", "地": "earth", "光": "light", "闇": "dark" };
+var AIL = { "毒": "poison", "麻痺": "paralyze", "おそくなる": "slow", "凍結": "freeze", "睡眠": "sleep", "止まる": "stop", "混乱": "confuse", "魅了": "charm", "技封じ": "seal", "即死": "death", "能力ダウン": "debuff" };
+var RANK = { "ノーマル": "normal", "ネームド": "named", "ボス": "boss" };
+
+function marks(row, table) {
+  var o = {};
+  for (var k in table) if (MARK[row[k]]) o[table[k]] = MARK[row[k]];
+  return o;
+}
+function num(s) { var m = String(s || "").match(/[\d.]+/); return m ? parseFloat(m[0]) : null; }
+
+function enemies() {
+  var s = readSheet("enemies.json");
+  return {
+    from: s.sheet + "（" + s.read + " 読み）",
+    list: s.rows.map(function (r) {
+      return { name: r["敵"], rank: RANK[r["格"]] || "normal", elem: marks(r, ELEM), ail: marks(r, AIL), where: r["出る所"], note: r["メモ"] };
+    })
+  };
+}
+
+function enemySkills() {
+  var s = readSheet("enemy-skills.json");
+  return {
+    from: s.sheet + "（" + s.read + " 読み）",
+    list: s.rows.map(function (r) {
+      var kind = r["物理／魔法"];
+      return {
+        user: r["敵（動きの型）"], name: r["技の名前"],
+        kind: /魔法/.test(kind) ? "magic" : /物理/.test(kind) ? "phys" : "none",
+        shape: r["形"], warn: num(r["予告（秒）"]), power: r["威力"], range: r["範囲"],
+        effect: r["つく効果"], rate: num(r["確率"]), dim: /あり/.test(r["暗転"]), big: /大技/.test(r["暗転"]),
+        dodge: r["よけ方"], from: r["出どころ"], note: r["メモ"]
+      };
+    })
+  };
+}
+
+var TABLES = { enemies: enemies, enemySkills: enemySkills };
+
+if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
+Object.keys(TABLES).forEach(function (key) {
+  var d = TABLES[key]();
+  var file = key.replace(/[A-Z]/g, function (c) { return "-" + c.toLowerCase(); }) + ".js";
+  var js = "// このファイルは tools/sheet-to-data.js が作った。手で直さない（シートを直して作りなおす）。\n" +
+    "// もと：企画用シート「" + d.from + "」\n" +
+    "var BD = window.BD || (window.BD = {}); BD.DATA = BD.DATA || {};\n" +
+    "BD.DATA." + key + " = " + JSON.stringify(d.list, null, 1) + ";\n";
+  fs.writeFileSync(path.join(OUT, file), js);
+  console.log(file + "：" + d.list.length + " 行");
+});
