@@ -32,10 +32,12 @@ BD.scenes = BD.scenes || {};
       r.appendChild(BD.el("div", "title-logo", "Brain Dungeon2<span>ゲーム本体（作りはじめ）</span>"));
       var box = BD.el("div", "title-menu");
       if (BD.Save.has()) box.appendChild(BD.btn("つづきから", function () { BD.Save.get(); BD.go("town"); }, "gold"));
-      box.appendChild(BD.btn("はじめから", function () {
-        if (BD.Save.has() && !window.confirm("いまのセーブを消して、はじめからにしますか？")) return;
+      var sure = false;   // セーブがあるときは2回押すと消す（confirm は claude.ai の試しのページで使えないため）
+      var nb = BD.btn("はじめから", function () {
+        if (BD.Save.has() && !sure) { sure = true; nb.innerHTML = "もう一度押すとセーブを消して、はじめから"; return; }
         BD.Save.start(); BD.go("town");
-      }, BD.Save.has() ? "" : "gold"));
+      }, BD.Save.has() ? "" : "gold");
+      box.appendChild(nb);
       box.appendChild(BD.btn("データを見る（作り手用）", function () { BD.go("data"); }, "gray"));
       r.appendChild(box);
       BD.music("title");
