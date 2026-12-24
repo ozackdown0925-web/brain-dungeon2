@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <title>Brain Dungeon2</title>
 <!-- ゲーム本体の入口（2026-12-24〜）。ファイルを新しくしたら ?v= の数字をすべて1つ上げる（iPad で古いファイルとまざらないように） -->
-<link rel="stylesheet" href="game/css/game.css?v=1">
+<link rel="stylesheet" href="game/css/game.css?v=2">
 </head><body>
 <div id="stage"></div>
 <script>
@@ -16,14 +16,15 @@
 (function () { var g = null; try { g = localStorage.getItem("bd2-gate"); } catch (e) {}
   if (g !== "e095ae863f2bbfae496292bd0d8a271f740a69edf5331db1340cd13672803607") location.replace("index.html"); })();
 </script>
-<script src="sound/se-map.js?v=1"></script>
-<script src="sound/se.js?v=1"></script>
-<script src="sound/bgm.js?v=1"></script>
-<script src="game/data/enemies.js?v=1"></script>
-<script src="game/data/enemy-skills.js?v=1"></script>
-<script src="game/js/state.js?v=1"></script>
-<script src="game/js/save.js?v=1"></script>
-<script src="game/js/core.js?v=1"></script>
-<script src="game/js/scene/town.js?v=1"></script>
-<script src="game/js/scene/dungeon.js?v=1"></script>
+<script src="sound/se-map.js?v=2"></script>
+<script src="sound/se.js?v=2"></script>
+<script src="sound/bgm.js?v=2"></script>
+<script src="game/data/enemies.js?v=2"></script>
+<script src="game/data/enemy-skills.js?v=2"></script>
+<script src="game/js/state.js?v=2"></script>
+<script src="game/js/save.js?v=2"></script>
+<script src="game/js/core.js?v=2"></script>
+<script src="game/js/field/frame.js?v=2"></script>
+<script src="game/js/scene/town.js?v=2"></script>
+<script src="game/js/scene/dungeon.js?v=2"></script>
 </body></html>

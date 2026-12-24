@@ -1,5 +1,5 @@
 // ダンジョンの1回分（オーブをえらぶ → 階 → 時間 → 導きの石 → 出る/続ける → 結果）。
-// いまは流れだけの仮。部屋と戦闘は R1-2・R1-3 で試作から移してここに入れる。
+// 部屋と戦闘は、いまは崖の部屋の試作をそのまま枠に入れている（field/frame.js）。ファイルに分けて写すのは R1-2・R1-3。
 var BD = window.BD || (window.BD = {});
 BD.scenes = BD.scenes || {};
 (function () {
@@ -29,35 +29,65 @@ BD.scenes = BD.scenes || {};
     r.appendChild(box);
   }
 
+  // ダンジョンに入る。中身は崖の部屋の試作をそのまま枠に入れる（field/frame.js）。上の帯に名前・オーブ・のこり時間・出る
+  var wrap = null;
   function begin(d, orb) {
     var s = BD.Save.get();
     var st = s.dungeons[d.id] || (s.dungeons[d.id] = { floor: 1, cleared: false });
-    run = { d: d, orb: orb, floor: st.floor, start: st.floor, left: (BD.State.START_MIN + ORB[orb].add) * 60, stone: false, kills: 0, gold: 0, out: "" };
-    s.runs++;
+    run = { d: d, orb: orb, floor: st.floor, start: st.floor, total: (BD.State.START_MIN + ORB[orb].add) * 60, used: 0, stone: false, kills: 0, gold: 0, out: "" };
+    s.runs++; BD.Save.write();
     BD.music(d.stage);
-    draw();
-    var last = Date.now();
+
+    wrap = BD.el("div", "dwrap");
+    var bar = BD.el("div", "dbar2");
+    bar.appendChild(BD.btn("出る", askOut, "small"));
+    bar.appendChild(BD.el("b", "", d.name + "　" + run.floor + "階"));
+    bar.appendChild(BD.el("span", "sub", "<i class='dot' style='background:" + ORB[orb].col + "'></i>" + ORB[orb].name + "（" + BD.State.START_MIN + "分＋" + ORB[orb].add + "分）"));
+    bar.appendChild(BD.el("span", "sp"));
+    bar.appendChild(BD.el("b", "", "<span id='dTime'>" + fmt(run.total) + "</span>"));
+    wrap.appendChild(bar);
+    var field = BD.el("div", "dfield2");
+    wrap.appendChild(field);
+    document.body.appendChild(wrap);
+
+    var tick = null;
+    if (BD.EMBED) {
+      // claude.ai の試しのページ：試作は別のページなので、中のボタンは拾えない。時間は本物の時計で数える
+      field.innerHTML = "<a href='" + BD.EMBED + "'>崖の部屋の試作を開く</a>";
+      if (window.claude && claude.use) claude.use("embed").then(function (em) {
+        if (em && em.render) em.render(field, { server: "Artifacts", tool: "render_artifact", input: { slug: BD.EMBED } });
+      });
+      var last = Date.now();
+      tick = function () { var n = Date.now(); run.used += (n - last) / 1000; last = n; };
+    } else {
+      var fr = document.createElement("iframe");
+      fr.src = BD.Frame.SRC + "&stage=" + d.stage;
+      BD.Frame.fixText(fr); BD.Frame.sharpText(fr);
+      BD.Frame.hook(fr, function (act) {
+        if (act === "stoneout") { run.stone = true; setTimeout(function () { end("stone"); }, 300); }   // 導きの石から出た
+        if (act === "stonego") { run.stone = true; }                                                  // 石にふれて探索を続ける
+        if (act === "runok") { setTimeout(function () { end("exit"); }, 300); }                       // メニューの「出る」
+      });
+      field.appendChild(fr);
+      var clk = BD.Frame.clock(fr);
+      tick = function () { var c = clk(); if (c) { run.used += c.used; run.show = c.show; } };
+    }
     timer = setInterval(function () {
-      var now = Date.now(); run.left -= (now - last) / 1000; last = now;
-      var t = document.getElementById("dTime"); if (t) t.textContent = fmt(run.left);
-      if (run.left <= 0) end("time");
+      if (!run || run.out) return;
+      tick();
+      var left = run.total - run.used, t = document.getElementById("dTime");
+      if (t) { t.textContent = fmt(left); t.style.color = left <= 30 ? "#ff7b7b" : ""; }
+      if (run.show) run.show(fmt(left), left <= 30);
+      if (left <= 0) end("time");
     }, 250);
   }
 
-  function draw() {
-    var r = BD.root(); r.innerHTML = "";
-    r.appendChild(BD.el("div", "dtop glass", "<b id='dTime'>" + fmt(run.left) + "</b>　" + run.d.name + "　" + run.floor + "階 / " + run.d.floors + "階"));
-    r.appendChild(BD.el("div", "dfield", "<div>ここに崖の部屋（地形と戦闘）が入る<br><span class='sub'>R1-2・R1-3 で試作から移す</span></div>"));
-    var bar = BD.el("div", "dbar");
-    bar.appendChild(BD.btn("敵をたおした（仮）", function () { run.kills++; run.gold += 10; BD.note("敵をたおした　" + run.kills + "体"); }));
-    if (!run.stone) bar.appendChild(BD.btn("導きの石にふれる", function () {
-      run.stone = true;
-      if (run.floor >= run.d.floors) { end("clear"); return; }
-      draw(); BD.note("導きの石：次の階が開いた");
-    }, "gold"));
-    else bar.appendChild(BD.btn("次の階へ ▶", function () { run.floor++; run.stone = false; draw(); }, "gold"));
-    bar.appendChild(BD.btn("出る（村へ）", function () { end("exit"); }, "gray"));
-    r.appendChild(bar);
+  function askOut() {
+    var ov = BD.el("div", "ov2");
+    var box = BD.el("div", "box glass", "<h2>ダンジョンから出ますか？</h2><p>オーブはもどりません。</p>");
+    box.appendChild(BD.btn("出る", function () { end("exit"); }, "gold"));
+    box.appendChild(BD.btn("続ける", function () { wrap.removeChild(ov); }, "gray"));
+    ov.appendChild(box); wrap.appendChild(ov);
   }
 
   function end(why) {
@@ -67,9 +97,9 @@ BD.scenes = BD.scenes || {};
     var s = BD.Save.get(), st = s.dungeons[run.d.id];
     var reach = run.stone ? Math.min(run.floor + 1, run.d.floors) : run.floor;   // 石にふれた階の次から始められる
     st.floor = Math.max(st.floor, reach);
-    if (why === "clear") st.cleared = true;
+    if (run.stone && run.floor >= run.d.floors) st.cleared = true;
     s.gold += run.gold;
-    s.last = { dungeon: run.d.id, name: run.d.name, orb: run.orb, from: run.start, to: reach, why: why, kills: run.kills, gold: run.gold, at: new Date().toISOString() };
+    s.last = { dungeon: run.d.id, name: run.d.name, orb: run.orb, from: run.start, to: reach, why: why, stone: run.stone, kills: run.kills, gold: run.gold, at: new Date().toISOString() };
     BD.Save.write();
     run = null;
     BD.go("result");
@@ -77,16 +107,21 @@ BD.scenes = BD.scenes || {};
 
   BD.scenes.dungeon = {
     enter: function (d) { run = null; pickOrb(d); },
-    leave: function () { if (timer) { clearInterval(timer); timer = 0; } }
+    leave: function () {
+      if (timer) { clearInterval(timer); timer = 0; }
+      if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      wrap = null;
+    }
   };
 
   BD.scenes.result = {
     enter: function () {
       var L = BD.Save.get().last, r = BD.root();
-      var why = { time: "時間になった", exit: "自分で出た", clear: "いちばん奥まで行った" }[L.why] || "";
+      var why = { time: "時間になった", exit: "自分で出た", stone: "導きの石から出た" }[L.why] || "";
+      if (L.stone && L.why !== "stone") why += "（導きの石にはふれた）";
       var box = BD.el("div", "box glass",
         "<h2>冒険の結果</h2><p class='res'>" + L.name + "（" + ORB[L.orb].name + "）<br>" +
-        L.from + "階 → " + L.to + "階　" + why + "<br>たおした敵 " + L.kills + "体　ゴールド +" + L.gold + "</p>");
+        L.from + "階から　" + why + "<br>次は " + L.to + "階から</p><p class='sub'>手に入れた物・経験値は、戦闘を本体に移したら出す（R1-3）</p>");
       box.appendChild(BD.btn("エルム村へ", function () { BD.go("town"); }, "gold"));
       r.appendChild(box);
     }

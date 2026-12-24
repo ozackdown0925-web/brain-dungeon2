@@ -39,3 +39,13 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:"Hir
 .dtop b{font-size:18px;color:var(--gold)}
 .dfield{position:absolute;left:10px;right:10px;top:50px;bottom:70px;border:2px dashed #3a4160;border-radius:10px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:18px;color:var(--sub)}
 .dbar{position:absolute;left:10px;right:10px;bottom:10px;text-align:center}
+/* ダンジョン：画面いっぱいに試作の枠、上に帯（play/frame.css 12-11 の版をもとに） */
+.dwrap{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:10}
+.dbar2{position:absolute;left:0;top:0;right:0;height:36px;padding:0 10px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));box-sizing:border-box;background:#161924;border-bottom:2px solid #2c3142;display:flex;align-items:center;gap:10px;font-size:14px;white-space:nowrap}
+.dbar2 .sp{flex:1}.dbar2 b{font-size:15px}#dTime{color:var(--gold);font-variant-numeric:tabular-nums}
+.btn.small{margin:0;padding:3px 12px;font-size:14px}
+.dfield2{position:absolute;left:0;top:38px;right:0;bottom:0}
+.dfield2 iframe{width:100%;height:100%;border:0;display:block;background:#000}
+.dfield2 a{color:var(--blue)}
+.ov2{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(10,11,16,.7);z-index:5}
+.ov2 .box{left:50%;top:50%;transform:translate(-50%,-50%);width:420px;min-height:0}
