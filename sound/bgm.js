@@ -6,7 +6,7 @@ var BGM_MAP = {
   "title":   "bgm_title.mp3",     // タイトル「旅立ちのうた」
   "general": "bgm_general.mp3",   // 幹部との戦い「解放への闘い」
   "boss":    "",                  // ボス戦（まだ）
-  "named":   "",                  // ネームドとの戦い（まだ）
+  "named":   "bgm_named.mp3",     // ネームドとの戦い「強襲」
   "forest":  "bgm_forest.mp3",    // 森のダンジョン「静かな森の中で」
   "town":    ""                   // 村（まだ）
 };
