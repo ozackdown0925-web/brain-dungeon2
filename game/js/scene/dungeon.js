@@ -95,7 +95,7 @@ BD.scenes = BD.scenes || {};
     if (run.floor >= run.d.floors) {
       clearInterval(timer); timer = 0; run.out = "stone";
       s.dungeons[run.d.id] = { floor: run.d.floors, cleared: true }; s.flags.zero = true; BD.Save.write();
-      run = null; BD.go("temple", "zero"); BD.note("霧の森の奥に、神殿があった");
+      run = null; BD.go("temple", "zero"); BD.note("白霧の森の奥に、神殿があった");
       return;
     }
     run.floor++; run.stone = false; s.dungeons[run.d.id].floor = run.floor; BD.Save.write();

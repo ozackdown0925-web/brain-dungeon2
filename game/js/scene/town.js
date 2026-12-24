@@ -56,7 +56,7 @@ BD.scenes = BD.scenes || {};
   BD.scenes.town = {
     enter: function () {
       var s = BD.Save.get();
-      var list = frame("フェルン村", "地方1（名前はまだ）", "play/img/village.png");
+      var list = frame("フェルン村", "ウィロウデール", "play/img/village.png");
       BD.root().appendChild(BD.el("div", "orbs glass", orbText(s)));
       list.appendChild(BD.el("div", "lh", "村"));
       ["道具屋", "武器屋", "話を聞く", "鍛冶屋", "訓練所"].forEach(function (n) {
@@ -72,7 +72,7 @@ BD.scenes = BD.scenes || {};
   BD.scenes.temple = {
     enter: function (from) {   // from＝"map" なら地図から来た（もどる先も地図。play/temple.html と同じ）
       var s = BD.Save.get();
-      var list = frame("霧の神殿", from === "zero" ? "霧の森の奥で見つけた神殿" : "光の祭壇でオーブを手に入れる", "play/img/temple.png");
+      var list = frame("霧の神殿", from === "zero" ? "白霧の森の奥で見つけた神殿" : "光の祭壇でオーブを手に入れる", "play/img/temple.png");
       var orbs = BD.el("div", "orbs glass", orbText(s));
       BD.root().appendChild(orbs);
       list.appendChild(BD.el("div", "lh", "霧の神殿"));
@@ -106,8 +106,8 @@ BD.scenes = BD.scenes || {};
 
   // 地図：いまはダンジョンを名前でえらぶだけ（世界地図の絵は R7-1）。ダンジョンの一覧はシート「ダンジョン」から作る予定（仮）
   var DUNGEONS = [
-    { id: "0", name: "霧の森", floors: 3, stage: "forest", zero: true },   // 名前は案（白霧の森など）の返事待ち
-    { id: "1-1", name: "湖畔の森", floors: 8, stage: "forest" }
+    { id: "0", name: "白霧の森", floors: 3, stage: "forest", zero: true },
+    { id: "1-1", name: "ささやきの森", floors: 8, stage: "forest" }
   ];
   BD.DUNGEONS = DUNGEONS;
   BD.scenes.map = {
