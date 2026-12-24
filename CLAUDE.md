@@ -17,6 +17,7 @@
 - `play/`：つなげた試作（2026-12-11）。村（town.html）→ 霧の神殿（temple.html。光の祭壇でオーブ・闘技場）→ 地図 → ダンジョン（dungeon.html）→ 村。ページのあいだの記録は `play/flow.js`（localStorage `bd2-play`）。ダンジョン・メニュー・闘技場は下の試作のファイルを枠（iframe）に入れて、ボタンを外から拾ってつなぐので、試作のファイルは直さなくてよい。ダンジョンの枠が読むのは `prototype/terrain/live/terrain-live-1211.html`（新しい版の名前にしたら dungeon.html の1行を直す）。
 - `prototype/town/town.html`・`prototype/status/status.html`・`prototype/arena/arena.html`：街・メニュー（ステータス）・闘技場の試作（claude.ai の試作と同じ中身の写し）。
 - `prototype/soul/soul.html`：魂の脈流（種族の盤をSPで開く）の試作（12-12。背景 bg.jpg＝丸の絵・bg2.jpg＝線の絵はどちらも保護者の絵。線の絵では種族ごとに盤の形がちがう）。claude.ai の「魂の脈流の試作」と同じ中身。
+- `sound/`：効果音の割り当て表 `se-map.js`（場面ごとに細かく分け、今は前作の音を仮に入れている。差しかえは表の右側だけ直す）と鳴らすしくみ `se.js`、音のファイル `se/`。曲は保護者が Suno で作って渡す（受け取りは WAV、だめなら MP3）。曲は `bgm/` と `bgm.js`（ダンジョンの中は同じ曲・ボス／ネームド／幹部の戦いだけ別の曲）。くわしくは `sound/README.md`。
 - `docs/terrain-rules.md`：地形の描き方の決まり（決まったら足す）。
 - `docs/decisions.md`：判断待ちの一覧。
 - `docs/dungeon-roadmap.md`：ダンジョン作りの道筋の表。毎日の定期実行はこの表の次の作業を1つ進める。
