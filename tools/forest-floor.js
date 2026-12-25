@@ -128,6 +128,8 @@ function makeRoom(R, tryN) {
   for (r = 3; r < ROWS - 3; r++) for (c = 3; c < COLS - 3; c++) {
     if (M[r][c] !== "." || rnd() > 0.035) continue;
     var clear = true; for (var a2 = -2; a2 <= 2; a2++) for (var b2 = -2; b2 <= 2; b2++) if (M[r + a2][c + b2] !== ".") clear = false;
+    // 12-25 出入り口から入ったときに立つ所（試作の FDOOR_IN）とその下2マスには置かない（木の葉の所は通れないので、入ったとたん動けなくなる）
+    [[22, 3], [22, 20], [3, 11], [41, 11]].forEach(function (e) { if (c >= e[0] - 1 && c <= e[0] + 2 && r >= e[1] && r <= e[1] + 2) clear = false; });
     if (clear) M[r][c] = "T";
   }
   // たしかめ：どの出入り口からも、ほかの出入り口へ行ける

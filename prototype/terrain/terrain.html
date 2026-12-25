@@ -1207,6 +1207,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (FR.chest) MAP[FR.chest[1]] = MAP[FR.chest[1]].substr(0, FR.chest[0]) + "C" + MAP[FR.chest[1]].substr(FR.chest[0] + 1);
         if (FR.stone) MAP[FR.stone[1]] = MAP[FR.stone[1]].substr(0, FR.stone[0]) + "S" + MAP[FR.stone[1]].substr(FR.stone[0] + 1);
         var ent = FDOOR_IN[FENTER] || FDOOR_IN.b; startC = ent[0]; startR = ent[1];
+        if (solidTile(startC, startR)) {   // 12-25 立つ所が木や葉にかかっていたら、いちばん近い通れる所へずらす（部屋を移ったとたん動けなくならないように）
+          var fnd = false;
+          for (var dd = 1; dd <= 8 && !fnd; dd++) for (var oy = -dd; oy <= dd && !fnd; oy++) for (var ox = -dd; ox <= dd && !fnd; ox++) {
+            if (Math.max(Math.abs(ox), Math.abs(oy)) !== dd || solidTile(startC + ox, startR + oy)) continue;
+            startC += ox; startR += oy; fnd = true;
+          }
+        }
         FVISIT[FROOM] = 1;
       }
       else { mkSquads([[12, 16, 5, false], [26, 6, 3, true, 2], [39, 12, 2, false, 1], [8, 4, 1], [33, 20, 1]]); startC = roomFrom >= 0 ? 34 : 21; startR = roomFrom >= 0 ? 21 : 12; }
@@ -4741,7 +4748,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           "#............###########...................###",
           "#.............#########.......................",
           "#..............########..........T...T........",
-          "#................######.....,,,..........T....",
+          "#................######.....,,,...............",   // 12-25 右の出入り口のすぐ下の木をぬいた（入ったとたん葉の所にはまっていた）
           "#.................#####....,,,................",
           "#...T.....................,,.................#",
           "#.........................,,.............T...#",

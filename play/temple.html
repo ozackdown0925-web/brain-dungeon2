@@ -45,6 +45,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 .trk .pl{width:22px;text-align:center;color:var(--gold)}
 .trk b{font-size:18px;font-weight:normal;flex:1}
 .trk span{font-size:13px;color:var(--sub)}
+.mbar{position:absolute;left:20px;right:20px;bottom:14px;display:flex;align-items:center;gap:8px}
+.mbar .btn{margin:0}
+.mbar .pg{min-width:56px;text-align:center;color:var(--sub);font-size:15px}
+.mbar .btn.dis{opacity:.3;pointer-events:none}
 .note{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#161924;border:2px solid var(--gold);border-radius:12px;padding:16px 22px;font-size:17px;display:none;z-index:9;text-align:center}
 </style></head><body>
 <div id="area"><div id="st">
@@ -130,14 +134,19 @@ function result() {
   $('altar').innerHTML = h;
 }
 // 12-24 音楽の間：これまでに受け取った曲を聞ける（ゲームの中の音楽ギャラリー）。神殿を出るまで、えらんだ曲が流れる
-function openMusic() { $('ovMusic').className = 'ov on'; showMusic(); }
+// 12-25 曲がふえて画面からはみ出したので、4曲ずつのページにして ◀ ▶ で送る
+var MPER = 4, mpage = 0;
+function openMusic() { var cur = BGM.playing(); mpage = 0; BGM_LIST.forEach(function (t, i) { if (t.id === cur) mpage = Math.floor(i / MPER); }); $('ovMusic').className = 'ov on'; showMusic(); }
+function musicPage(d) { var n = Math.ceil(BGM_LIST.length / MPER); mpage = Math.max(0, Math.min(n - 1, mpage + d)); showMusic(); }
 function showMusic() {
-  var cur = BGM.playing(), h = '<h2>音楽の間</h2><div class="subj">曲をえらぶと流れます。もう一度押すと神殿の曲にもどります</div><div style="margin-top:10px">';
-  BGM_LIST.forEach(function (t) {
+  var cur = BGM.playing(), np = Math.ceil(BGM_LIST.length / MPER), h = '<h2>音楽の間</h2><div class="subj">曲をえらぶと流れます。もう一度押すと神殿の曲にもどります</div><div style="margin-top:10px">';
+  BGM_LIST.slice(mpage * MPER, mpage * MPER + MPER).forEach(function (t) {
     var on = cur === t.id;
     h += '<div class="trk' + (on ? ' on' : '') + '" onclick="pickMusic(\'' + t.id + '\')"><span class="pl">' + (on ? '♪' : '▶') + '</span><b>' + t.name + '</b><span>' + t.where + '</span></div>';
   });
-  h += '</div><span class="btn gray" onclick="closeMusic()">もどる</span>';
+  h += '</div><div class="mbar">';
+  if (np > 1) h += '<span class="btn gray' + (mpage <= 0 ? ' dis' : '') + '" onclick="musicPage(-1)">◀</span><span class="pg">' + (mpage + 1) + ' / ' + np + '</span><span class="btn gray' + (mpage >= np - 1 ? ' dis' : '') + '" onclick="musicPage(1)">▶</span><span style="flex:1"></span>';
+  h += '<span class="btn gray" onclick="closeMusic()">戻る</span></div>';
   $('music').innerHTML = h;
 }
 function pickMusic(id) { BGM.play(BGM.playing() === id ? 'temple' : id); setTimeout(showMusic, 150); setTimeout(showMusic, 1500); }
