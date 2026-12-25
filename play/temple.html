@@ -69,7 +69,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
   <div class="note" id="note"></div>
 </div></div>
 <script src="flow.js?v=5"></script>
-<script src="../sound/bgm.js?v=1224b"></script>
+<script src="../sound/bgm.js?v=1225"></script>
+<script>BGM.play("temple");   // 12-25 霧の神殿の曲</script>
 <script>
 var S = BD.load();
 function $(id) { return document.getElementById(id); }
@@ -131,7 +132,7 @@ function result() {
 // 12-24 音楽の間：これまでに受け取った曲を聞ける（ゲームの中の音楽ギャラリー）。神殿を出るまで、えらんだ曲が流れる
 function openMusic() { $('ovMusic').className = 'ov on'; showMusic(); }
 function showMusic() {
-  var cur = BGM.playing(), h = '<h2>音楽の間</h2><div class="subj">曲をえらぶと流れます。もう一度押すと止まります</div><div style="margin-top:10px">';
+  var cur = BGM.playing(), h = '<h2>音楽の間</h2><div class="subj">曲をえらぶと流れます。もう一度押すと神殿の曲にもどります</div><div style="margin-top:10px">';
   BGM_LIST.forEach(function (t) {
     var on = cur === t.id;
     h += '<div class="trk' + (on ? ' on' : '') + '" onclick="pickMusic(\'' + t.id + '\')"><span class="pl">' + (on ? '♪' : '▶') + '</span><b>' + t.name + '</b><span>' + t.where + '</span></div>';
@@ -139,7 +140,7 @@ function showMusic() {
   h += '</div><span class="btn gray" onclick="closeMusic()">もどる</span>';
   $('music').innerHTML = h;
 }
-function pickMusic(id) { BGM.play(BGM.playing() === id ? '' : id); setTimeout(showMusic, 150); setTimeout(showMusic, 1500); }
+function pickMusic(id) { BGM.play(BGM.playing() === id ? 'temple' : id); setTimeout(showMusic, 150); setTimeout(showMusic, 1500); }
 function closeMusic() { $('ovMusic').className = 'ov'; }
 function closeAltar() { $('ovAltar').className = 'ov'; }
 </script>

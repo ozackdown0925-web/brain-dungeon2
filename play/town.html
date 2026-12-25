@@ -106,6 +106,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
   <div class="note" id="note"></div>
 </div></div>
 <script src="flow.js?v=5"></script>
+<script src="../sound/bgm.js?v=1225"></script>
 <script>
 // つなげた試作：記録は flow.js（ページをまたいで持ち回る）
 var S=BD.load();
@@ -138,7 +139,7 @@ var dbg=$('dbg').getElementsByTagName('span');
 for(var i=0;i<2;i++){dbg[i].onclick=function(){region=+this.getAttribute('data-r');for(var j=0;j<2;j++)dbg[j].className=(dbg[j]===this?'on':'');listHtml();keep();};}
 
 function msg(t){var n=$('note');n.innerHTML=t+'<br><span style="font-size:13px;color:#a3a8bd">（未実装）</span>';n.style.display='block';setTimeout(function(){n.style.display='none';},1600);}
-function closeOv(){$('ovTalk').className='ov';$('ovMap').className='ov';}
+function closeOv(){$('ovTalk').className='ov';$('ovMap').className='ov';BGM.play('town');}
 
 /* 話を聞く: 押すとメッセージが出るだけ。ストーリーの話があれば先に、なければ噂 */
 var STORY={who:'村長',t:'森の奥の湖に、霧がとくに濃い場所があるそうじゃ。きっと霧の原因に近づいておる。「原生の秘境」へ行ってみなされ。'};
@@ -308,7 +309,7 @@ function setMode(m){
  else{c.width=600;c.height=400;c.style.width='600px';$('mlist').style.display='flex';$('wbar').style.display='none';$('mt').style.display='block';mlistHtml();}
  drawMap();
 }
-function openMap(){$('ovMap').className='ov on';setMode('region');}
+function openMap(){$('ovMap').className='ov on';setMode('region');BGM.play('world');}
 // 地方の一覧（右）。行を選ぶと地図の駒が光り、下に出発の箱が出る
 var detail=false;
 function mlistHtml(){
@@ -422,6 +423,7 @@ listHtml();
 drawTown();
 if(cleared){$('bossbtn').className='on';revealT=1;}
 REGIMG.onload=WORLDIMG.onload=function(){if($('ovMap').className.indexOf('on')>=0)drawMap();};
+BGM.play('town');   // 12-25 村の曲（地図を開いているあいだは地図の曲）
 if(/[?&]map=1/.test(location.search)){openMap();}
 if(/[?&]back=1/.test(location.search)){var nb=$('note');nb.innerHTML='エルム村に戻った';nb.style.display='block';setTimeout(function(){nb.style.display='none';},1400);}
 </script>
