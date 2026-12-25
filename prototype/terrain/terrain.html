@@ -976,15 +976,15 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     kcap:  { nm: "コボルトの隊長", lv: 7, hp: 200, spd: 22, reach: 150, wind: 1.4, cd: 7.0, dmg: 20, atk: "big", big: true, bigNm: "一斉射撃", volley: true, call: true, sub: { r: 24, dmg: 12, wind: 0.45, cd: 1.8 }, body: "kob", gear: "sword", cape: true, scale: 1.4, cl: ["#c8a040", "#8a6a20"], named: "コボルトの隊長", wk: { pierce: 1.5, light: 1.5, dark: 0.5 } },
     // 12-25 1-2 古根の洞窟
     mslime: { nm: "苔スライム", lv: 8, hp: 60, spd: 22, reach: 22, wind: 0.45, cd: 1.8, dmg: 10, atk: "hop", body: "slime", col: ["#6a9a4a", "#3a5a2a", "#b0d890"], wk: { slash: 1.5, blunt: 0.5, fire: 1.5, water: 0.5 } },
-    bat:   { nm: "コウモリ", lv: 8, hp: 38, spd: 46, reach: 18, wind: 0.25, cd: 1.1, dmg: 8, atk: "hop", body: "bat", fly: true, wk: { wind: 1.5, light: 1.5, earth: 0.5 } },
+    bat:   { nm: "コウモリ", lv: 8, hp: 38, spd: 46, reach: 18, wind: 0.25, cd: 1.1, dmg: 8, atk: "hop", body: "bat", fly: true, fan: { nm: "超音波", r: 56, w: 0.5, wind: 0.6, cd: 6, dmg: 5 }, wk: { wind: 1.5, light: 1.5, earth: 0.5 } },
     skel:  { nm: "骸骨（剣士）", lv: 9, hp: 60, spd: 22, reach: 20, wind: 0.4, cd: 1.6, dmg: 11, atk: "hop", body: "skel", gear: "sword", wk: { blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0.5 } },
     skbow: { nm: "骸骨（弓兵）", lv: 9, hp: 48, spd: 20, reach: 96, keep: 56, wind: 0.5, cd: 2.4, dmg: 9, atk: "shot", shot: "arrow", body: "skel", gear: "bow", wk: { blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0.5 } },
     orcN:  { nm: "オーク", lv: 11, hp: 95, spd: 18, reach: 24, wind: 0.6, cd: 2.0, dmg: 14, atk: "hop", body: "orc", scale: 0.8, cl: ["#7a9a5a", "#4a6a3a", "#5a4a3a"], wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } },
     orcL:  { nm: "オーク（大）", lv: 13, hp: 150, spd: 17, reach: 26, wind: 0.6, cd: 2.0, dmg: 18, atk: "hop", body: "orc", scale: 0.95, cl: ["#7a9a5a", "#4a6a3a", "#4a3a5a"], wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } },
     orcM:  { nm: "オークの呪い師", lv: 11, hp: 60, spd: 18, reach: 90, keep: 64, wind: 0.7, cd: 2.8, dmg: 11, atk: "shot", shot: "dark", curse: true, body: "orc", gear: "staff", scale: 0.8, cl: ["#8a7aa0", "#5a4a7a", "#3a2a4a"], wk: { slash: 1.5, pierce: 1.5, dark: 0.5 } },
     fmoth: { nm: "ほたるガ", lv: 10, hp: 45, spd: 26, reach: 30, wind: 0.7, cd: 3.0, dmg: 8, atk: "spore", body: "moth", fly: true, cl: ["#e8e070", "#8ac050"], glow: true, wk: { fire: 1.5, earth: 0.5 } },
-    skN:   { nm: "古い戦士の骸骨", lv: 15, hp: 200, spd: 20, reach: 24, wind: 0.7, cd: 2.2, dmg: 20, atk: "hop", body: "skel", gear: "great", scale: 1.5, revive: true, named: "古い戦士の骸骨", wk: { blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0 } },
-    orcH:  { nm: "オークの頭", lv: 12, hp: 260, spd: 18, reach: 110, wind: 1.4, cd: 7.0, dmg: 22, atk: "big", big: true, bigNm: "大地割り", lines: true, call: true, callNm: "雄たけび", sub: { r: 28, dmg: 16, wind: 0.55, cd: 2.0 }, body: "orc", scale: 1.15, cl: ["#9a8a4a", "#6a5a2a", "#7a2a2a"], named: "オークの頭", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } },
+    skN:   { nm: "古い戦士の骸骨", lv: 15, hp: 200, spd: 20, reach: 24, wind: 0.7, cd: 2.2, dmg: 20, atk: "hop", body: "skel", gear: "great", scale: 1.5, revive: true, fan: { nm: "大剣のなぎ払い", r: 42, w: 0.1, wind: 0.7, cd: 4.5, dmg: 24 }, named: "古い戦士の骸骨", wk: { blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0 } },
+    orcH:  { nm: "オークの頭", lv: 12, hp: 260, spd: 18, reach: 110, wind: 1.4, cd: 7.0, dmg: 22, atk: "big", big: true, bigNm: "大地割り", lines: true, call: true, callNm: "雄たけび", fan: { nm: "突進なぎ払い", r: 30, w: 0.2, wind: 0.8, cd: 6, dmg: 22, dash: 60 }, sub: { r: 28, dmg: 16, wind: 0.55, cd: 2.0 }, body: "orc", scale: 1.15, cl: ["#9a8a4a", "#6a5a2a", "#7a2a2a"], named: "オークの頭", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } },
     armor: { nm: "甲冑の番人", lv: 16, hp: 340, spd: 15, reach: 160, wind: 1.6, cd: 7.5, dmg: 26, atk: "big", big: true, bigNm: "根ゆらし", rocks: true, guardTimed: true, sub: { r: 36, dmg: 18, wind: 0.6, cd: 2.2, narrow: true }, body: "armor", scale: 1.5, named: "甲冑の番人", wk: { slash: 0.5, blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0.5 } },
     orc:   { nm: "オークの荒くれ", lv: 10, hp: 240, spd: 16, reach: 28, wind: 1.1, cd: 5.5, dmg: 24, atk: "big", big: true, bigNm: "地ならし", sub: { r: 28, dmg: 18, wind: 0.6, cd: 2.4 }, body: "orc", named: "オークの荒くれ", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } }
   };
@@ -1056,6 +1056,16 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (t.guardT > 0) t.guardT -= dt0;
       t.guardCd = (t.guardCd == null ? 5 : t.guardCd) - dt0;
       if (t.guardCd <= 0) { t.guardCd = 9; t.guardT = 3; var cc2 = tcenter(t); ekTxt(cc2.x, cc2.y - 34, "盾の構え", "#c0d8ff"); }
+    }
+    if (K.fan) {   // 12-25 前の扇の技（コウモリの超音波・骸骨の大剣のなぎ払い・オークの頭の突進なぎ払い）。構えのあいだ赤い扇が見える
+      t.cd3 = (t.cd3 == null ? K.fan.cd * 0.5 : t.cd3) - dt0;
+      if (t.cd3 <= 0 && bd < K.fan.r + (K.fan.dash || 0) && !dark) {
+        t.fanOn = true; t.fanA = Math.atan2(t.ay, t.ax); t.wind = t.windMax = K.fan.wind; t.cd3 = K.fan.cd; t.sub = false;
+        if (t.cd < K.fan.wind + 0.6) t.cd = K.fan.wind + 0.6;
+        var cf = tcenter(t); ekTxt(cf.x, cf.y - 26, K.fan.nm, "#ffb0a0");
+        if (CPU_GUARD) party.forEach(function (m) { if (m.me || !m.al) return; var fc = ekFanC(t), ddx = m.x + 8 - fc.x, ddy = m.y + 8 - fc.y; if (ddx * ddx + ddy * ddy < Math.pow(K.fan.r + 12, 2) && Math.random() < CPU_DODGE) m.al.flee = { x: fc.x, y: fc.y, d: 0.2 + Math.random() * 0.25, t: 1.2 }; });
+        return true;
+      }
     }
     if (K.atk === "big") {
       var vrange = K.volley ? (ekShooters(t) > 0 ? K.reach : 0) : K.reach;
@@ -1772,9 +1782,23 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-11 大技の危険エリア：構えのあいだ、当たる範囲を地面に赤くぬる（外の線＝当たる所）。
   // ためゲージ（足もとの輪＝出るまでの時間）とは別の表示。直前に出す技など、ためゲージのない技でもこの範囲だけは出す
   var SLAM_R = 36, VOL_R = 22;
+  function ekFanC(t) { var c = tcenter(t), d = t.K.fan.dash || 0; return { x: c.x + Math.cos(t.fanA) * d, y: c.y + Math.sin(t.fanA) * d }; }
+  function ekFan(t, party) {   // 扇の技が当たる
+    var F = t.K.fan, c = tcenter(t);
+    EFX.push({ type: "swipe", x: c.x, y: c.y, a: t.fanA, r: F.r, t: 0, max: 0.3 });
+    party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y, d = Math.sqrt(dx * dx + dy * dy); if (d < F.r + 6 && (d < 8 || Math.cos(Math.atan2(dy, dx) - t.fanA) > F.w)) hurt(m, ekD(t, F.dmg)); });
+  }
   function drawHazards() {
+    TARGETS.forEach(function (t) {   // 12-25 扇の技の予告（突進は通り道の帯も）
+      if (!t.fanOn || inactive(t) || !(t.wind > 0)) return;
+      var F = t.K.fan, c = tcenter(t), fc = ekFanC(t), bl = 0.5 + 0.5 * Math.sin(performance.now() / 90), hw = Math.acos(F.w);
+      ctx.save(); ctx.fillStyle = "rgba(255,40,30," + (0.16 + 0.1 * bl).toFixed(3) + ")"; ctx.strokeStyle = "rgba(255,90,70,0.95)"; ctx.lineWidth = 1;
+      if (F.dash) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(t.fanA); ctx.fillRect(0, -7, F.dash, 14); ctx.strokeRect(0, -7, F.dash, 14); ctx.restore(); }
+      ctx.beginPath(); ctx.moveTo(fc.x, fc.y); ctx.arc(fc.x, fc.y, F.r, t.fanA - hw, t.fanA + hw); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    });
     TARGETS.forEach(function (t) {
-      if (!t.big || inactive(t) || !(t.wind > 0 || t.slamPend) || t.sub) return;
+      if (!t.big || inactive(t) || !(t.wind > 0 || t.slamPend) || t.sub || t.fanOn) return;
       if (t.vol) { var bl2 = 0.5 + 0.5 * Math.sin(performance.now() / 90); t.vol.forEach(function (v) { ctx.save(); ctx.beginPath(); ctx.arc(v.x, v.y, t.volR || VOL_R, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,40,30," + (0.16 + 0.1 * bl2).toFixed(3) + ")"; ctx.fill(); ctx.strokeStyle = "rgba(255,90,70,0.95)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }); return; }
       var cx = t.x + 8, cy = t.y + 8;
       var blink = 0.5 + 0.5 * Math.sin(performance.now() / 90);
@@ -1856,7 +1880,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         drawKindBody(t, x, y, f, lf);
         var hw2 = t.big ? 22 : 14, top = y - Math.round(((t.K.body === "orc" || t.K.body === "armor" ? 30 : t.K.body === "moth" || t.K.body === "bat" ? 18 : 22) - 15) * (t.K.scale || 1));
         if (!noBar) { px(x + 8 - hw2 / 2 - 1, top - 4, hw2 + 2, 3, "#1a1420"); px(x + 8 - hw2 / 2, top - 3, Math.round(hw2 * t.hp / t.max), 1, t.hp > t.max * 0.4 ? "#e05a4a" : "#ff9a3a"); }
-        if (t.big && t.wind > 0 && !t.sub) fxRing(x + 8, y + 12, 20, 1 - t.wind / t.windMax, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
+        if (t.big && t.wind > 0 && !t.sub && !t.fanOn) fxRing(x + 8, y + 12, 20, 1 - t.wind / t.windMax, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
         else if (t.wind > 0 && (t.K.atk !== "hop" || t.sub)) { ctx.globalAlpha = 0.8; px(x + 7, top - 9, 2, 4, "#ffd84a"); px(x + 7, top - 4, 2, 1, "#ffd84a"); ctx.globalAlpha = 1; }   // 飛び道具などの構え：頭の上に「！」
         return;
       }
@@ -2172,7 +2196,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (t.wind > 0) {
         t.wind -= dt;
         if (t.wind <= 0) {
-          if (t.big && !t.sub && EDARK_HIT && !t.slamPend) {
+          if (t.fanOn) {   // 12-25 扇の技（突進はまず前へ走る）
+            t.fanOn = false;
+            if (t.K.fan.dash) { t.dashT = 0.28; } else ekFan(t, party);
+          } else if (t.big && !t.sub && EDARK_HIT && !t.slamPend) {
             // 12-10：構えのあいだは止めずに赤い輪だけ。発生の瞬間に暗転＋技名で止め、明けてから当たる
             if (!dark) { t.slamPend = true; t.wind = 0.0001; dark = { t: 0, max: DARK_T, enemy: t }; note(t.K && t.K.bigNm ? t.K.nm + "の " + t.K.bigNm : "大スライムの のしかかり", "enemy"); return; }
           }
@@ -2188,6 +2215,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
             party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < SLAM_R * SLAM_R) { var bd0 = t.K ? ekD(t) : 24; hurt(m, m.me || !CPU_GUARD ? bd0 : Math.round(bd0 * CPU_BIGDMG), true, true); } });
           } else if (t.K && ekRelease(t, party)) { /* 12-22 飛び道具・舌・粉 */ } else { t.hop = 0.22; t.hopHit = false; }
         }
+        return;
+      }
+      if (t.dashT > 0) {   // 12-25 突進：前へ走ってから なぎ払う
+        t.dashT -= dt; var dsp = t.K.fan.dash / 0.28; emove(t, Math.cos(t.fanA) * dsp * dt, Math.sin(t.fanA) * dsp * dt); t.moving = true;
+        if (t.dashT <= 0) { ekFan(t, party); shake = 0.12; }
         return;
       }
       if (t.hop > 0) {
