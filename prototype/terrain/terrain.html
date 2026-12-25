@@ -6209,7 +6209,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         h += "<button class='pl" + (ost.ok ? "" : " dis") + "' style='--c1:" + (oo.sk.k === "heal" ? "150,240,180" : oo.sk.k.indexOf("fire") >= 0 ? "255,170,110" : "150,190,255") + "' data-n='q:" + oq + "'><span class='n'>" + oo.sk.name + "</span><span class='s'>MP" + oo.sk.mp + "</span>" + (ost.bar >= 0 ? "<span class='bar' style='width:" + Math.round(ost.bar * 100) + "%'></span>" : "") + "</button>";
       }
     } else if (mode === "sk") {
-      nSkList().forEach(function (o, k) {
+      var SL = nSkList(); while (SL.length < 6) SL.push(null);   // 12-25 ユーザー：技が6つより少ない武器でも6つ分の場所を確保（段の高さをそろえる）
+      SL.forEach(function (o, k) {
         if (!o) { h += "<button class='pl emp'></button>"; return; }
         var st = nSkState(o), kc = skTint(o.d);
         h += "<button class='pl" + (st.ok ? "" : " dis") + (nLastSk === o.set + o.j ? " last" : "") + "' style='--c1:" + kc[0] + "' data-n='s:" + k + "'><span class='n'>" + o.d.name + "</span><span class='s'>" + "★★★".slice(0, o.d.max) + "　MP" + o.d.mp + "</span>" + (st.bar >= 0 ? "<span class='bar' style='width:" + Math.round(st.bar * 100) + "%'></span>" : "") + "</button>";
