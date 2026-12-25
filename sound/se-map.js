@@ -81,8 +81,10 @@ var SE_MAP = {
 
   // ---- 戦闘のはじまり ----
   "battle":        "se_alarm.mp3",
-  "battle.start":  "se_alarm.mp3",       // 敵に気づかれた
-  "battle.first":  "se_alarm.mp3",       // こちらの先制で始まった
+  "battle.start":  "se_lockon_available.mp3",   // 敵に気づかれた（‼ のティリーン。12-26）
+  "battle.first":  "se_lockon_available.mp3",   // こちらの先制で始まった
+  "battle.spin":   "se_scene_transition.mp3",   // 画面が回って白くなる（シュー。12-26）
+  "battle.win":    "se_lap_complete.mp3",       // 戦闘の終わりの結果の枠（12-26）
 
   // ---- ダンジョン ----
   "chest":         "se_boost_pad.mp3",
