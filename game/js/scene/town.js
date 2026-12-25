@@ -55,7 +55,14 @@ BD.scenes = BD.scenes || {};
         BD.Save.start(); BD.goHome();
       }, BD.Save.has() ? "" : "gold");
       box.appendChild(nb);
-      if (/[?&]debug/.test(location.search)) box.appendChild(BD.btn("データ", function () { BD.go("data"); }, "gray"));   // 作り手用（?debug のときだけ）
+      if (/[?&]debug/.test(location.search) || BD.TRY) {   // 作り手用（?debug か claude.ai の試しのページのときだけ）
+        box.appendChild(BD.btn("試し：ささやきの森クリアのあとから", function () {
+          var s = BD.Save.start(); s.flags.zero = true; s.flags.home = true;
+          s.dungeons["0"] = { floor: 3, cleared: true }; s.dungeons["1-1"] = { floor: 8, cleared: true };
+          s.orbs.push(BD.State.makeOrb([3, 3, 3, 3])); BD.Save.write(); BD.go("town");
+        }, "gray"));
+        box.appendChild(BD.btn("データ", function () { BD.go("data"); }, "gray"));
+      }
       r.appendChild(box);
       BD.music("title");
     }
