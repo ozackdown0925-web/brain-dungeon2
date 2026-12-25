@@ -1812,8 +1812,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   // 12-10 サーチ範囲：前に向いた扇（半分の角度55度）。すぐそば（12ドット＝ぶつかるくらい）は向きに関係なく気づく。SEARCH="circle" は前のまるい範囲
   // 12-26 ユーザー：戦闘の入り（回りながら白く・残像）と終わり（暗くなってもどる）、もどったあとは少しエンカウントなし
-  var BGRP = true;   // 12-22 ユーザー：敵はグループ単位。戦闘中はほかのグループを出さない・たおしたら復活しない
-  var BTRANS = true, TR_IN = 0.55, TR_IN2 = 0.4, TR_OUT = 0.9, GRACE = 3, trOut = null, encGrace = 0, trBuf = null, trTmp = null;
+  var BGRP = true, SIGHT_NAMED = true;   // 12-22 ユーザー：敵はグループ単位。戦闘中はほかのグループを出さない・たおしたら復活しない
+  var BTRANS = true, TR_IN = 0.9, TR_IN2 = 0.4, TR_OUT = 0.9, GRACE = 3, trOut = null, encGrace = 0, trBuf = null, trTmp = null, trGh = [];
   var BPAUSE = true, endPause = 0, SEARCH = "fan", PRE_GAUGE = true, PRE_TOUCH = true, PRE_ALL = false, TER_BATTLE = false, FAN_HALF = 55 * Math.PI / 180, NEAR_R = 12;
   function seesAt(s, L, mx, my) {
     var c = tcenter(L), dx = mx - c.x, dy = my - c.y, d2 = dx * dx + dy * dy;
@@ -1861,6 +1861,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     SQ.forEach(function (s) {
       if (s.engaged || s.cleared) return;
       var L = TARGETS[s.members[0]]; if (inactive(L)) return;
+      if (SIGHT_NAMED && !(L.K && L.K.named)) return;   // 12-26 ユーザー：雑魚のサーチ範囲は出さない（ネームドだけ）
       var c = tcenter(L), a = L.look || 0;
       ctx.save();
       ctx.beginPath();
@@ -6741,15 +6742,17 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     } else if (trOut) { var q = trOut.t / trOut.max; bk = q < 0.5 ? q * 2 : (1 - q) * 2; bk = Math.min(1, bk * 1.25); }
     fxCv.style.opacity = wh || bk ? String(1 - Math.max(wh, bk)) : "";
     if (a > 0 && enc.t < TR_IN) {
-      var w = cv.width, h = cv.height;
-      if (!trBuf || trBuf.width !== w || trBuf.height !== h) { trBuf = document.createElement("canvas"); trBuf.width = w; trBuf.height = h; trTmp = document.createElement("canvas"); trTmp.width = w; trTmp.height = h; trBuf.fresh = true; }
-      if (enc.t < 2 / 60) trBuf.fresh = true;
-      var tc = trTmp.getContext("2d"); tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, w, h); tc.drawImage(cv, 0, 0);
-      ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#08070c"; ctx.fillRect(0, 0, w, h);
-      ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(a * a * 0.6); var sc = 1 + a * 0.25; ctx.scale(sc, sc); ctx.drawImage(trTmp, -w / 2, -h / 2); ctx.restore();
-      if (!trBuf.fresh) { ctx.globalAlpha = 0.5; ctx.drawImage(trBuf, 0, 0); ctx.globalAlpha = 1; }   // 前のコマを残像に
-      var bc = trBuf.getContext("2d"); bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, w, h); bc.drawImage(cv, 0, 0); trBuf.fresh = false;
-    }
+      // 12-26 ユーザー：ゆっくり回す・すみに黒を出さない・残像はなめらかすぎず → 下に回る前の画面、上にコマ送りの残像3枚（6コマごとに取りかえ）
+      var w = cv.width, h = cv.height, mk = function () { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+      if (!trBuf || trBuf.width !== w || trBuf.height !== h) { trBuf = mk(); trTmp = mk(); trGh = []; }
+      var tc = trTmp.getContext("2d"), bc = trBuf.getContext("2d");
+      if (enc.t < 2 / 60 || !trBuf.ok) { bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, w, h); bc.drawImage(cv, 0, 0); trBuf.ok = true; trGh = []; trBuf.n = 0; }
+      tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, w, h); tc.drawImage(cv, 0, 0);
+      ctx.clearRect(0, 0, w, h); ctx.drawImage(trBuf, 0, 0);
+      ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(a * a * 0.5); var sc = 1 + a * 0.2; ctx.scale(sc, sc); ctx.drawImage(trTmp, -w / 2, -h / 2); ctx.restore();
+      for (var gi = 0; gi < trGh.length; gi++) { ctx.globalAlpha = 0.18 + 0.14 * gi; ctx.drawImage(trGh[gi], 0, 0); } ctx.globalAlpha = 1;
+      if ((trBuf.n = (trBuf.n || 0) + 1) % 6 === 0) { var gc = trGh.length >= 3 ? trGh.shift() : mk(), gx = gc.getContext("2d"); gx.setTransform(1, 0, 0, 1, 0, 0); gx.clearRect(0, 0, w, h); gx.save(); gx.translate(w / 2, h / 2); gx.rotate(a * a * 0.5); gx.scale(sc, sc); gx.drawImage(trTmp, -w / 2, -h / 2); gx.restore(); trGh.push(gc); }
+    } else if (trBuf) trBuf.ok = false;
     if (wh > 0) { ctx.globalAlpha = Math.min(1, wh); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     if (bk > 0) { ctx.globalAlpha = bk; ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
   }
