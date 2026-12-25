@@ -84,3 +84,9 @@ canvas.worldmap{position:absolute;left:0;top:0;width:600px;height:400px;image-re
 .slot .ocard{position:relative;padding-right:28px}
 .slot .ocard:after{content:"›";position:absolute;right:10px;top:50%;margin-top:-12px;font-size:22px;color:var(--sub)}
 .ov2 .box.picker{width:440px;height:340px;display:flex;flex-direction:column}
+/* 新しい話の印・話を聞くの窓（12-25） */
+.btn .new { margin-left: 8px; font-size: 11px; color: #ffd75a; animation: newBlink 1s steps(2) infinite; }
+@keyframes newBlink { 50% { opacity: .35; } }
+.box.talk { left: 60px; top: auto; bottom: 20px; width: 700px; min-height: 100px; cursor: pointer; }
+.box.talk h2 { font-size: 16px; margin: 0 0 6px; }
+.box.talk p { font-size: 17px; line-height: 1.6; margin: 0; }

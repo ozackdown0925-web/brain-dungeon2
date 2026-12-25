@@ -64,7 +64,55 @@ function enemySkills() {
   };
 }
 
-var TABLES = { enemies: enemies, enemySkills: enemySkills };
+// 武器（武器種・開発Lv＝段・種類 基本/派生/伝説・物攻・魔攻・穴）
+var WKIND = { "剣": "sword", "大剣": "great", "小剣": "dagger", "槍": "spear", "斧": "axe", "拳": "fist", "杖": "staff", "弓": "bow" };
+var WTYPE = { "基本": "base", "派生": "variant", "伝説": "legend" };
+function weapons() {
+  var s = readSheet("weapons.json");
+  return {
+    from: s.sheet + "（" + s.read + " 読み）",
+    list: s.rows.map(function (r) {
+      return { name: r["武器"], kind: WKIND[r["武器種"]] || r["武器種"], kindName: r["武器種"], lv: num(r["開発Lv"]), type: WTYPE[r["種類"]] || "base",
+        atk: num(r["物攻"]) || 0, matk: num(r["魔攻"]) || 0, slot: num(r["ふつうの穴"]) || 0, mslot: num(r["魔法の穴"]) || 0,
+        trait: r["特徴"], get: r["手に入る所"], note: r["メモ"] };
+    })
+  };
+}
+
+// 技（系統・番号・種別 A=技 P=パッシブ。数字のつまっていない技は名前と説明だけ）
+function lv3(s) { var a = String(s || "").split("/"); return a.length === 3 ? a.map(function (x) { return num(x); }) : null; }
+function skills() {
+  var s = readSheet("skills.json");
+  return {
+    from: s.sheet + "（" + s.read + " 読み）",
+    list: s.rows.filter(function (r) { return r["名前"]; }).map(function (r) {
+      return { line: r["系統"], no: num(r["番号"]), name: r["名前"], passive: r["種別"] === "P",
+        phys: ELEM[r["物理属性"]] || "", elem: ELEM[r["魔法属性"]] || (r["魔法属性"] === "炎" ? "fire" : r["魔法属性"] === "無" ? "none" : ""),
+        text: r["説明"], target: r["対象"],
+        mult: [num(r["倍率 Lv1"]), num(r["倍率 Lv2"]), num(r["倍率 Lv3"])],
+        effect: r["つく効果"], effectLv: r["効果 Lv1/Lv2/Lv3"], dim: num(r["暗転（止まる秒。見せ場＝技が終わるまで）"]),
+        sp: num(r["消費MP（Lv1。Lv2・3は1.5・2倍）"]), gauge: lv3(r["ゲージ Lv1/Lv2/Lv3（へる量）"]),
+        charge: num(r["ため時間（秒）"]), hits: lv3(r["回数 Lv1/Lv2/Lv3"]) };
+    })
+  };
+}
+
+// ダンジョン（番号・地方・拠点・名前・役割・地形・階の数・武器の段）。寄り道はオーブなし・時間なし（12-24 決定）
+function dungeons() {
+  var s = readSheet("dungeons.json");
+  return {
+    from: s.sheet + "（" + s.read + " 読み）",
+    list: s.rows.map(function (r) {
+      var name = r["名前（仮）"].replace(/（.*$/, "");
+      var role = r["役割"];
+      return { id: r["番号"], region: r["地方"].replace(/（.*$/, ""), town: r["拠点の街"].replace(/（.*$/, ""), name: name, role: role,
+        side: role === "寄り道", boss: role === "幹部の根城", terrain: r["地形"], floors: num(String(r["階の数"]).split("〜").pop()) || 0,
+        tier: r["武器の段"] };
+    })
+  };
+}
+
+var TABLES = { enemies: enemies, enemySkills: enemySkills, weapons: weapons, skills: skills, dungeons: dungeons };
 
 if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
 Object.keys(TABLES).forEach(function (key) {
