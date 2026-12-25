@@ -1019,7 +1019,7 @@ BD.DATA.weapons = [
   "atk": 4,
   "matk": 10,
   "slot": 0,
-  "mslot": 0,
+  "mslot": 1,
   "trait": "",
   "get": "はじめから",
   "note": ""
