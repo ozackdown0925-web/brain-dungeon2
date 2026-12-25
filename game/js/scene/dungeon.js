@@ -15,7 +15,7 @@ BD.scenes = BD.scenes || {};
     var s = BD.Save.get();
     var st = s.dungeons[d.id] || (s.dungeons[d.id] = { floor: 1, cleared: false });
     var zero = !!d.zero && !s.flags.zero;   // 0：オーブなし・時間なし・出られない（クリアするまで）
-    run = { d: d, orb: orb, helper: helper || "", zero: zero, floor: st.floor, start: st.floor, total: zero ? 1e9 : (BD.State.START_MIN + ORB[orb].add) * 60, used: 0, stone: false, kills: 0, gold: 0, out: "" };
+    run = { d: d, orb: orb, helper: helper || "", zero: zero, floor: st.floor, start: st.floor, total: zero ? 1e9 : (BD.State.START_MIN + ORB[orb.c].add) * 60, used: 0, stone: false, kills: 0, gold: 0, out: "" };
     s.runs++; BD.Save.write();
     BD.music(d.stage);
 
@@ -24,7 +24,7 @@ BD.scenes = BD.scenes || {};
     if (!zero) bar.appendChild(BD.btn("出る", askOut, "small"));
     bar.appendChild(BD.el("b", "", d.name + "　<span id='dFloor'>" + run.floor + "</span>階"));
     if (zero) bar.appendChild(BD.el("span", "sub", "霧に巻かれた。奥へ進むしかない"));
-    else bar.appendChild(BD.el("span", "sub", "<i class='dot' style='background:" + ORB[orb].col + "'></i>" + ORB[orb].name + "（" + BD.State.START_MIN + "分＋" + ORB[orb].add + "分）"));
+    else bar.appendChild(BD.el("span", "sub", "<i class='dot' style='background:" + ORB[orb.c].col + "'></i>" + ORB[orb.c].name + "（" + BD.State.START_MIN + "分＋" + ORB[orb.c].add + "分）"));
     bar.appendChild(BD.el("span", "sp"));
     if (BD.EMBED) bar.appendChild(BD.btn("導きの石", function () { stoneOut(); }, "small"));
     if (!zero) bar.appendChild(BD.el("b", "", "<span id='dTime'>" + fmt(run.total) + "</span>"));
@@ -101,7 +101,7 @@ BD.scenes = BD.scenes || {};
     st.floor = Math.max(st.floor, reach);
     if (run.stone && run.floor >= run.d.floors) st.cleared = true;
     s.gold += run.gold;
-    s.last = { dungeon: run.d.id, name: run.d.name, orb: run.orb, from: run.start, to: reach, why: why, stone: run.stone, kills: run.kills, gold: run.gold, at: new Date().toISOString() };
+    s.last = { dungeon: run.d.id, name: run.d.name, orb: run.orb ? run.orb.c : "", from: run.start, to: reach, why: why, stone: run.stone, kills: run.kills, gold: run.gold, at: new Date().toISOString() };
     BD.Save.write();
     run = null;
     BD.go("result");
@@ -115,7 +115,7 @@ BD.scenes = BD.scenes || {};
         var s = BD.Save.get(), o = s.orbs[arg.orb];
         if (!o) { BD.go("map"); return; }
         s.orbs.splice(arg.orb, 1); BD.Save.write();   // オーブは入るときに1つ使う（11-01 決定）
-        begin(arg.d, o, arg.helper);
+        begin(arg.d, o, arg.helper);   // o＝{ c: 色, b: 4教科の加護 }。加護は戦闘を本体に移したら効かせる
       } else begin(arg, null);
     },
     leave: function () {
@@ -131,7 +131,7 @@ BD.scenes = BD.scenes || {};
       var why = { time: "時間になった", exit: "自分で出た", stone: "導きの石から出た" }[L.why] || "";
       if (L.stone && L.why !== "stone") why += "（導きの石にはふれた）";
       var box = BD.el("div", "box glass",
-        "<h2>冒険の結果</h2><p class='res'>" + L.name + "（" + ORB[L.orb].name + "）<br>" +
+        "<h2>冒険の結果</h2><p class='res'>" + L.name + (ORB[L.orb] ? "（" + ORB[L.orb].name + "）" : "") + "<br>" +
         L.from + "階から　" + why + "<br>次は " + L.to + "階から</p>");
       box.appendChild(BD.btn("フェルン村へ", function () { BD.go("town"); }, "gold"));
       r.appendChild(box);

@@ -113,40 +113,39 @@ BD.scenes = BD.scenes || {};
   // 画面は切りかえず地図の上に開くので、閉じても選んだ所はそのまま
   function openDetail(d) {
     var s = BD.Save.get(), st = s.dungeons[d.id] || { floor: 1, cleared: false };
-    var ORB = BD.State.ORB, R = { gold: 0, silver: 1, bronze: 2 };
-    var orbIdx = s.orbs.map(function (o, i) { return i; }).sort(function (a, b) { return R[s.orbs[a]] - R[s.orbs[b]] || a - b; });
+    var R = { gold: 0, silver: 1, bronze: 2 };
+    // オーブは1つずつ中身がちがうので、1つずつ並べる（金→銀→銅）。play/town.html（12-17）の詳細と同じ形
+    var orbIdx = s.orbs.map(function (o, i) { return i; }).sort(function (a, b) { return R[s.orbs[a].c] - R[s.orbs[b].c] || a - b; });
     var pick = orbIdx.length ? orbIdx[0] : -1, helper = "";
-    var ov = BD.el("div", "ov"), box = BD.el("div", "box glass detail");
+    var ov = BD.el("div", "ov"), box = BD.el("div", "box glass detail wide");
     ov.appendChild(box); BD.root().appendChild(ov);
     function close() { ov.parentNode.removeChild(ov); }
     function render() {
       box.innerHTML = "";
-      box.appendChild(BD.el("h2", "", d.name + "　<span class='fl'>" + st.floor + "階" + (st.cleared ? "（クリア）" : "") + "</span>"));
+      var left = BD.el("div", "dl"), right = BD.el("div", "dr");
       var en = floorEnemies(d.id, st.floor);
-      box.appendChild(BD.el("div", "row", "<b>階の数</b>" + d.floors + "階"));
-      box.appendChild(BD.el("div", "row", "<b>出る敵</b>" + (en.length ? en.join("・") : "？？？")));
-      // オーブ（金→銀→銅の順。同じ色は1つにまとめる）
-      var orow = BD.el("div", "row", "<b>オーブ</b>"), seen = {};
-      if (!orbIdx.length) orow.appendChild(BD.el("span", "sub", "なし"));
-      orbIdx.forEach(function (i) {
-        var o = s.orbs[i]; if (seen[o]) return; seen[o] = true;
-        var cnt = s.orbs.filter(function (x) { return x === o; }).length;
-        orow.appendChild(BD.btn("<i class='dot' style='background:" + ORB[o].col + "'></i>" + ORB[o].name.replace("のオーブ", "") + "×" + cnt + "　" + (BD.State.START_MIN + ORB[o].add) + "分",
-          function () { pick = i; render(); }, "chip" + (s.orbs[pick] === o ? " on" : "")));
-      });
-      box.appendChild(orow);
-      // 助っ人（闘技場が開いたら保護者のパーティなどから選ぶ。いまは「なし」だけ）
+      left.innerHTML = "<h2>" + d.name + "</h2><div class='sub'>ウィロウデール　全" + d.floors + "階　" + (st.cleared ? "クリア" : s.dungeons[d.id] ? "" : "NEW") + "</div>" +
+        "<div class='fl'>" + st.floor + "階</div>" +
+        "<table><tr><td>出る敵</td><td>" + (en.length ? en.join("・") : "？？？") + "</td></tr></table>";
       var hrow = BD.el("div", "row", "<b>助っ人</b>");
       hrow.appendChild(BD.btn("なし", function () { helper = ""; render(); }, "chip" + (helper === "" ? " on" : "")));
       hrow.appendChild(BD.btn("？？？", function () { BD.note("まだ選べない"); }, "chip off"));
-      box.appendChild(hrow);
+      left.appendChild(hrow);
+      right.appendChild(BD.el("div", "lh", "オーブ"));
+      var ol = BD.el("div", "olist");
+      if (!orbIdx.length) ol.appendChild(BD.el("p", "sub", "オーブがない"));
+      orbIdx.forEach(function (i) {
+        var c = BD.el("div", "", BD.orbCard(s.orbs[i], i === pick));
+        c.addEventListener("click", function () { pick = i; render(); });
+        ol.appendChild(c);
+      });
+      right.appendChild(ol);
       var bar = BD.el("div", "dbtns");
       bar.appendChild(BD.btn("閉じる", close, "gray"));
-      bar.appendChild(BD.btn("入る", function () {
-        if (pick < 0) { BD.note("オーブがない"); return; }
-        close(); BD.go("dungeon", { d: d, orb: pick, helper: helper });
-      }, "gold" + (pick < 0 ? " off" : "")));
-      box.appendChild(bar);
+      if (orbIdx.length) bar.appendChild(BD.btn("入る", function () { close(); BD.go("dungeon", { d: d, orb: pick, helper: helper }); }, "gold"));
+      else bar.appendChild(BD.btn("霧の神殿へ", function () { close(); BD.go("temple", "map"); }));
+      right.appendChild(bar);
+      box.appendChild(left); box.appendChild(right);
     }
     render();
   }

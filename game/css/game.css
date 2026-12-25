@@ -67,3 +67,16 @@ canvas.worldmap{position:absolute;left:0;top:0;width:600px;height:400px;image-re
 .btn.off{opacity:.45}
 .dbtns{text-align:right;margin-top:12px}
 .dbtns .btn{min-width:110px;text-align:center}
+/* 詳細ウィンドウ（左：ダンジョン、右：オーブ）とオーブのカード（play/town.html 12-17 の形） */
+.box.detail.wide{left:20px;top:16px;width:780px;height:368px;display:flex;gap:16px}
+.box.detail .dl{flex:1}.box.detail .dr{width:330px;display:flex;flex-direction:column}
+.box.detail .dl .fl{font-size:22px;margin:10px 0 4px;color:var(--gold)}
+.box.detail table{font-size:14px;margin:4px 0 6px}.box.detail td{border:0;padding:3px 10px 3px 0;vertical-align:top}.box.detail td:first-child{color:var(--sub);font-size:13px;white-space:nowrap}
+.olist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;margin:4px 0}
+.ocard{border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:#1f2333;cursor:pointer;opacity:.75}
+.ocard.sel{opacity:1;background:#2b2a22;box-shadow:0 0 0 2px #fff6 inset}
+.ocard .on1{font-size:15px;font-weight:bold}.ocard .on1 span{float:right;font-weight:normal;font-size:13px}
+.blz{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.blz i{font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px;border:1px solid var(--line);color:var(--sub)}
+.blz i.l1{color:#d08a52;border-color:#6b4a33}.blz i.l2{color:#d8dde8;border-color:#6b7080}.blz i.l3{color:#f2c14e;border-color:#8a7330}
+.dr .dbtns{margin-top:auto}

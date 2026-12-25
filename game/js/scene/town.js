@@ -16,10 +16,18 @@ BD.scenes = BD.scenes || {};
     r.appendChild(list);
     return list;
   }
+  // オーブ1つのカード（色・探索時間・4教科の加護）。地図の詳細ウィンドウでも使う
+  function orbCard(o, sel) {
+    var O = ORB[o.c], h = "<div class='ocard" + (sel ? " sel" : "") + "' style='border-color:" + O.col + "'><div class='on1' style='color:" + O.col + "'>" +
+      "<i class='dot' style='background:" + O.col + "'></i>" + O.name + "<span>探索 " + (BD.State.START_MIN + O.add) + "分</span></div><div class='blz'>";
+    BD.State.BLESS.forEach(function (B, j) { var L = o.b[j]; h += "<i class='l" + L + "'>" + B.eff + (L ? " +" + B.pct[L] + "%" : " なし") + "</i>"; });
+    return h + "</div></div>";
+  }
+  BD.orbCard = orbCard;
   function orbText(s) {
     if (!s.orbs.length) return "オーブ <span class='sub'>なし</span>";
     var cnt = { gold: 0, silver: 0, bronze: 0 }, h = "";
-    s.orbs.forEach(function (o) { cnt[o]++; });
+    s.orbs.forEach(function (o) { cnt[o.c]++; });
     ["gold", "silver", "bronze"].forEach(function (k) {
       if (cnt[k]) h += "<i class='dot' style='background:" + ORB[k].col + "'></i>" + ORB[k].name + "×" + cnt[k] + "　";
     });
@@ -76,20 +84,33 @@ BD.scenes = BD.scenes || {};
       var orbs = BD.el("div", "orbs glass", orbText(s));
       BD.root().appendChild(orbs);
       list.appendChild(BD.el("div", "lh", "霧の神殿"));
-      // 光の祭壇：R2-1 で前作の知恵の試練につなぐ。いまは正解の数をえらぶだけの仮
+      // 光の祭壇：R2-1 で前作の知恵の試練につなぐ。いまは教科ごとの正解率を選ぶだけの仮（加護の段とオーブの色が決まる）
       list.appendChild(BD.btn("光の祭壇", function () {
-        if (s.orbs.length >= BD.State.ORB_MAX) { BD.note("オーブはもう " + BD.State.ORB_MAX + " こ持っています"); return; }
-        var ov = BD.el("div", "ov");
-        var box = BD.el("div", "box glass", "<h2>光の祭壇</h2><p>正解した問題の数</p>");
-        [[4, "gold"], [3, "silver"], [2, "bronze"]].forEach(function (p) {
-          box.appendChild(BD.btn(p[0] + "問" + (p[0] < 4 ? "以下" : "") + " → " + ORB[p[1]].name, function () {
-            s.orbs.push(p[1]); BD.Save.write();
-            ov.parentNode.removeChild(ov); orbs.innerHTML = orbText(s);
-            BD.note(ORB[p[1]].name + "を手に入れた");
-          }));
-        });
-        box.appendChild(BD.btn("やめる", function () { ov.parentNode.removeChild(ov); }, "gray"));
+        if (s.orbs.length >= BD.State.ORB_MAX) { BD.note("オーブはこれ以上持てない（" + BD.State.ORB_MAX + "こまで）"); return; }
+        var lv = [3, 3, 3, 3];
+        var ov = BD.el("div", "ov"), box = BD.el("div", "box glass detail");
         ov.appendChild(box); BD.root().appendChild(ov);
+        function render() {
+          box.innerHTML = "<h2>光の祭壇</h2>";
+          BD.State.BLESS.forEach(function (B, j) {
+            var row = BD.el("div", "row", "<b>" + B.subj + "</b>");
+            [[3, "全問正解"], [2, "半分以上"], [1, "1問以上"], [0, "0問"]].forEach(function (c) {
+              row.appendChild(BD.btn(c[1], function () { lv[j] = c[0]; render(); }, "chip" + (lv[j] === c[0] ? " on" : "")));
+            });
+            box.appendChild(row);
+          });
+          var o = BD.State.makeOrb(lv);
+          box.appendChild(BD.el("div", "", orbCard(o)));
+          var bar = BD.el("div", "dbtns");
+          bar.appendChild(BD.btn("閉じる", function () { ov.parentNode.removeChild(ov); }, "gray"));
+          bar.appendChild(BD.btn("オーブを受け取る", function () {
+            s.orbs.push(o); BD.Save.write();
+            ov.parentNode.removeChild(ov); orbs.innerHTML = orbText(s);
+            BD.note(ORB[o.c].name + "を入手");
+          }, "gold"));
+          box.appendChild(bar);
+        }
+        render();
       }, "it"));
       ["古の書庫", "闘技場", "転生の泉"].forEach(function (n) {
         list.appendChild(BD.btn(n, function () { BD.note(n + "（未実装）"); }, "it off"));
