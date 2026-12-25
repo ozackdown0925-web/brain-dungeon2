@@ -1,5 +1,5 @@
 // このファイルは tools/sheet-to-data.js が作った。手で直さない（シートを直して作りなおす）。
-// もと：企画用シート「ダンジョン（2026-12-25 読み）」
+// もと：企画用シート「ダンジョン（2026-12-26 読み）」
 var BD = window.BD || (window.BD = {}); BD.DATA = BD.DATA || {};
 BD.DATA.dungeons = [
  {
@@ -11,7 +11,7 @@ BD.DATA.dungeons = [
   "side": false,
   "boss": false,
   "terrain": "森→洞窟",
-  "floors": 3,
+  "floors": 1,
   "tier": "木"
  },
  {

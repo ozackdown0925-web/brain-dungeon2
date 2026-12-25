@@ -58,7 +58,7 @@ BD.scenes = BD.scenes || {};
       if (/[?&]debug/.test(location.search) || BD.TRY) {   // 作り手用（?debug か claude.ai の試しのページのときだけ）
         box.appendChild(BD.btn("試し：ささやきの森クリアのあとから", function () {
           var s = BD.Save.start(); s.flags.zero = true; s.flags.home = true;
-          s.dungeons["0"] = { floor: 3, cleared: true }; s.dungeons["1-1"] = { floor: 8, cleared: true };
+          s.dungeons["0"] = { floor: 1, cleared: true }; s.dungeons["1-1"] = { floor: 8, cleared: true };
           s.orbs.push(BD.State.makeOrb([3, 3, 3, 3])); BD.Save.write(); BD.go("town");
         }, "gray"));
         box.appendChild(BD.btn("データ", function () { BD.go("data"); }, "gray"));
@@ -139,7 +139,7 @@ BD.scenes = BD.scenes || {};
   // 開き方（12-25 決定 story/region1.md）：主をたおす → 村の「話を聞く」に NEW → 聞くと地図に次の場所が出る。寄り道はオーブなし・時間なし（12-24 決定）
   var POS = {
     "0":   { x: 401, y: 299, zero: true },
-    "1-1": { x: 473, y: 189, need: "home" },
+    "1-1": { x: 372, y: 278, need: "home" },   // 白霧の森と同じ森（12-26 ユーザー）
     "1-2": { x: 583, y: 293, need: "talk1-1" },
     "1-3": { x: 523, y: 233, need: "talk1-2" },
     "1-寄": { x: 530, y: 343, need: "talk1-寄" }

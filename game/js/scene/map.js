@@ -64,7 +64,8 @@ BD.scenes = BD.scenes || {};
     if (FOG && key === fogKey) return FOG;
     fogKey = key;
     var clear = {};
-    P.forEach(function (p) { var L = hcand(p.x / 2, p.y / 2); for (var i = 0; i < 3; i++) clear[L[i][0] + "," + L[i][1]] = true; });
+    // 晴れるのはその場所のまわりだけ（12-26 ユーザー：1-1 なのに地方1の霧がだいぶ晴れて違和感）。村は2つ、ほかは1つ
+    P.forEach(function (p) { var L = hcand(p.x / 2, p.y / 2), n = p.k === "town" ? 2 : 1; for (var i = 0; i < n; i++) clear[L[i][0] + "," + L[i][1]] = true; });
     function on(c, r) { return !clear[c + "," + r]; }
     var w = WW / 2, h = WH / 2;
     FOG = document.createElement("canvas"); FOG.width = w; FOG.height = h;
