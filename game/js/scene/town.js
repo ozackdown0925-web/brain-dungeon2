@@ -17,8 +17,8 @@ BD.scenes = BD.scenes || {};
     return list;
   }
   function orbText(s) {
-    if (!s.orbs.length) return "🔮 オーブ <span class='sub'>なし</span>";
-    var cnt = { gold: 0, silver: 0, bronze: 0 }, h = "🔮 ";
+    if (!s.orbs.length) return "オーブ <span class='sub'>なし</span>";
+    var cnt = { gold: 0, silver: 0, bronze: 0 }, h = "";
     s.orbs.forEach(function (o) { cnt[o]++; });
     ["gold", "silver", "bronze"].forEach(function (k) {
       if (cnt[k]) h += "<i class='dot' style='background:" + ORB[k].col + "'></i>" + ORB[k].name + "×" + cnt[k] + "　";
@@ -47,7 +47,7 @@ BD.scenes = BD.scenes || {};
         BD.Save.start(); BD.goHome();
       }, BD.Save.has() ? "" : "gold");
       box.appendChild(nb);
-      box.appendChild(BD.btn("データを見る（作り手用）", function () { BD.go("data"); }, "gray"));
+      if (/[?&]debug/.test(location.search)) box.appendChild(BD.btn("データ", function () { BD.go("data"); }, "gray"));   // 作り手用（?debug のときだけ）
       r.appendChild(box);
       BD.music("title");
     }
@@ -60,7 +60,7 @@ BD.scenes = BD.scenes || {};
       BD.root().appendChild(BD.el("div", "orbs glass", orbText(s)));
       list.appendChild(BD.el("div", "lh", "村"));
       ["道具屋", "武器屋", "話を聞く", "鍛冶屋", "訓練所"].forEach(function (n) {
-        list.appendChild(BD.btn(n, function () { BD.note(n + "（R3-4 で作る）"); }, "it off"));
+        list.appendChild(BD.btn(n, function () { BD.note(n + "（未実装）"); }, "it off"));
       });
       list.appendChild(BD.el("div", "sp"));
       list.appendChild(BD.btn("霧の神殿へ", function () { BD.go("temple"); }, "it"));
@@ -72,15 +72,15 @@ BD.scenes = BD.scenes || {};
   BD.scenes.temple = {
     enter: function (from) {   // from＝"map" なら地図から来た（もどる先も地図。play/temple.html と同じ）
       var s = BD.Save.get();
-      var list = frame("霧の神殿", from === "zero" ? "白霧の森の奥で見つけた神殿" : "光の祭壇でオーブを手に入れる", "play/img/temple.png");
+      var list = frame("霧の神殿", from === "zero" ? "白霧の森の奥で見つけた神殿" : "ウィロウデール", "play/img/temple.png");
       var orbs = BD.el("div", "orbs glass", orbText(s));
       BD.root().appendChild(orbs);
       list.appendChild(BD.el("div", "lh", "霧の神殿"));
       // 光の祭壇：R2-1 で前作の知恵の試練につなぐ。いまは正解の数をえらぶだけの仮
-      list.appendChild(BD.btn("光の祭壇（仮）", function () {
+      list.appendChild(BD.btn("光の祭壇", function () {
         if (s.orbs.length >= BD.State.ORB_MAX) { BD.note("オーブはもう " + BD.State.ORB_MAX + " こ持っています"); return; }
         var ov = BD.el("div", "ov");
-        var box = BD.el("div", "box glass", "<h2>光の祭壇（仮）</h2><p>前作の知恵の試練につなぐまでの仮。4問のうち何問できたかをえらぶ。</p>");
+        var box = BD.el("div", "box glass", "<h2>光の祭壇</h2><p>正解した問題の数</p>");
         [[4, "gold"], [3, "silver"], [2, "bronze"]].forEach(function (p) {
           box.appendChild(BD.btn(p[0] + "問" + (p[0] < 4 ? "以下" : "") + " → " + ORB[p[1]].name, function () {
             s.orbs.push(p[1]); BD.Save.write();
@@ -92,7 +92,7 @@ BD.scenes = BD.scenes || {};
         ov.appendChild(box); BD.root().appendChild(ov);
       }, "it"));
       ["古の書庫", "闘技場", "転生の泉"].forEach(function (n) {
-        list.appendChild(BD.btn(n, function () { BD.note(n + "（まだ）"); }, "it off"));
+        list.appendChild(BD.btn(n, function () { BD.note(n + "（未実装）"); }, "it off"));
       });
       list.appendChild(BD.el("div", "sp"));
       if (from === "zero") list.appendChild(BD.btn("フェルン村へ帰る ▶", function () { s.flags.home = true; BD.Save.write(); BD.go("town"); BD.note("村の施設と、ダンジョンへの出発ができるようになった"); }, "it go"));

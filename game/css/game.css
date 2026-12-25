@@ -53,3 +53,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:"Hir
 canvas.worldmap{position:absolute;left:0;top:0;width:600px;height:400px;image-rendering:pixelated}
 .btn.it.on{border-color:var(--gold);background:#2b2a22}
 .btn.it.head{font-weight:bold;background:#1f2333}
+/* 選んだ行は点滅させて、2回目のタップを見た目で誘導する（説明の文は出さない。12-22 ユーザー） */
+.btn.it.on{-webkit-animation:selBlink 1s ease-in-out infinite;animation:selBlink 1s ease-in-out infinite}
+@-webkit-keyframes selBlink{50%{background:#4a4126;border-color:#ffe28a}}
+@keyframes selBlink{50%{background:#4a4126;border-color:#ffe28a}}

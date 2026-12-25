@@ -43,10 +43,10 @@ BD.scenes = BD.scenes || {};
     var bar = BD.el("div", "dbar2");
     if (!zero) bar.appendChild(BD.btn("出る", askOut, "small"));
     bar.appendChild(BD.el("b", "", d.name + "　<span id='dFloor'>" + run.floor + "</span>階"));
-    if (zero) bar.appendChild(BD.el("span", "sub", "霧に巻かれた。奥へ進むしかない（クリアするまで出られない）"));
+    if (zero) bar.appendChild(BD.el("span", "sub", "霧に巻かれた。奥へ進むしかない"));
     else bar.appendChild(BD.el("span", "sub", "<i class='dot' style='background:" + ORB[orb].col + "'></i>" + ORB[orb].name + "（" + BD.State.START_MIN + "分＋" + ORB[orb].add + "分）"));
     bar.appendChild(BD.el("span", "sp"));
-    if (BD.EMBED) bar.appendChild(BD.btn("導きの石にふれた（試し）", function () { stoneOut(); }, "small"));
+    if (BD.EMBED) bar.appendChild(BD.btn("導きの石", function () { stoneOut(); }, "small"));
     if (!zero) bar.appendChild(BD.el("b", "", "<span id='dTime'>" + fmt(run.total) + "</span>"));
     wrap.appendChild(bar);
     var field = BD.el("div", "dfield2");
@@ -143,7 +143,7 @@ BD.scenes = BD.scenes || {};
       if (L.stone && L.why !== "stone") why += "（導きの石にはふれた）";
       var box = BD.el("div", "box glass",
         "<h2>冒険の結果</h2><p class='res'>" + L.name + "（" + ORB[L.orb].name + "）<br>" +
-        L.from + "階から　" + why + "<br>次は " + L.to + "階から</p><p class='sub'>手に入れた物・経験値は、戦闘を本体に移したら出す（R1-3）</p>");
+        L.from + "階から　" + why + "<br>次は " + L.to + "階から</p>");
       box.appendChild(BD.btn("フェルン村へ", function () { BD.go("town"); }, "gold"));
       r.appendChild(box);
     }

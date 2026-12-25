@@ -1,6 +1,6 @@
 // 地図の場面（12-17 決定の形）。世界全体を1枚の大きなドット絵の地図（play/img/world.png v8、1296×690）にして、
 // 画面（左 600×400）はその一部を2倍で映す。地方の境目は霧だけ。右の一覧は今見ている地方の街とダンジョンで、
-// 1回タップ＝地図がそこへ動いて輪が回る、もう1回＝そこへ行く。駒は直接タップしない（前作で重なって迷ったため）。
+// 1回タップ＝地図がそこへ動いて輪が回り、選んだ行が点滅する、もう1回＝そこへ行く（操作の説明の文は出さない。12-22・12-25 ユーザー）。駒は直接タップしない（前作で重なって迷ったため）。
 // 地方の切りかえは一覧の上の地方名（全体マップ）から。
 // 霧・駒・輪の描き方は play/town.html（12-17〜12-18 の版）の drawFogBlocks・pix・drawMap を写して、世界の1枚に合わせた。
 var BD = window.BD || (window.BD = {});
@@ -155,7 +155,7 @@ BD.scenes = BD.scenes || {};
       list.appendChild(BD.btn("◀ 地方の地図へ", function () { setMode("region"); }, "it"));
       return;
     }
-    list.appendChild(BD.btn("🗺 ウィロウデール ▾", function () { setMode("world"); }, "it head"));
+    list.appendChild(BD.btn("ウィロウデール ▾", function () { setMode("world"); }, "it head"));
     places().forEach(function (p) {
       var b = BD.btn(p.n + (p.sub ? "　<span class='sub'>" + p.sub + "</span>" : ""), function () {
         if (sel === p.n) { p.go(); return; }   // 2回目＝そこへ行く
@@ -163,7 +163,6 @@ BD.scenes = BD.scenes || {};
         renderList();
       }, "it" + (sel === p.n ? " on" : ""));
       list.appendChild(b);
-      if (sel === p.n) list.appendChild(BD.el("div", "lh", "もう一度タップで" + (p.d ? "くわしく（オーブをえらんで出発）" : "入る")));
     });
     list.appendChild(BD.el("div", "sp"));
     list.appendChild(BD.btn("◀ フェルン村に戻る", function () { BD.go("town"); }, "it"));
