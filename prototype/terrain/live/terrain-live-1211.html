@@ -300,7 +300,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       <div class="grp sec"><div class="sect">地形（ここを見てください）</div></div>
       <div class="grp">
         <div class="lbl">地形の種類（左ほど新しい。12-19 整理）</div>
-        <button data-stg="forest">森（エリア1 湖畔の森・最新）</button><button data-stg="sea">海辺</button><button data-stg="plain">平原</button><button data-stg="mount">山</button><button data-stg="snowwall">雪山・まわりが壁</button><button data-stg="snow">雪山・まわりが崖</button>
+        <button data-stg="forest">森（エリア1 湖畔の森・最新）</button><button data-stg="cave">洞窟（1-2）</button><button data-stg="sea">海辺</button><button data-stg="plain">平原</button><button data-stg="mount">山</button><button data-stg="snowwall">雪山・まわりが壁</button><button data-stg="snow">雪山・まわりが崖</button>
       </div>
       <div class="grp">
         <div class="lbl">床と崖の描き方（森以外。タイルにできる形が決まった形）</div>
@@ -607,9 +607,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
 
 <div id="rotate">横向きにしてください<br><span style="font-size:13px;color:var(--dim)">このゲームは横持ちで遊びます</span></div>
 
+<!-- 12-24 効果音：場面ごとの割り当て表（sound/se-map.js）としくみ（sound/se.js） -->
+<script src="../../../sound/se-map.js?v=1224"></script>
+<script src="../../../sound/se.js?v=1224"></script>
+<script src="../../../sound/bgm.js?v=1225"></script>
 <script>
 (function () {
   "use strict";
+  function sfx(n) { if (window.SE) SE.play(n); }   // 12-24 効果音（場面の名前は sound/se-map.js）
   var W = 480, H = 272, T = 16, COLS = 30, ROWS = 17, VW = 480, VH = 272, camX = 0, camY = 0;   // W,H＝部屋の大きさ / VW,VH＝画面に映る大きさ
   var cv = document.getElementById("screen");
   var ctx = cv.getContext("2d");
@@ -713,6 +718,34 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
 
   // 矢や見通しをさえぎるのは 岩と柱だけ（谷の上は飛んでいく）
   function wallTile(c, r) { if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true; var ch = MAP[r].charAt(c); return ch === "#" || ch === "o" || ch === "T" || ch === "S"; }
+  // 12-25 洞窟（1-2 古根の洞窟）の部屋：# 岩壁（下2マスが壁の面）・w 地底の水たまり
+  var CAVE = [
+    "##############################################",
+    "##############################################",
+    "##############################################",
+    "##############################################",
+    "##....................#######.....############",
+    "##....................#######.........########",
+    "##.....###............#######...........######",
+    "##.....###....................................",
+    "##.....###....................................",
+    "##.............................###..........##",
+    "##.............................###..........##",
+    "##.......................ww....###..........##",
+    "..................wwww..www....###..........##",
+    "................wwwwwwwwww..................##",
+    "...............wwwwwwwwwww..................##",
+    "##..............wwwwwwww....................##",
+    "##.....####.......ww...........######.......##",
+    "##.....####....................######.......##",
+    "##.....####....................######.......##",
+    "##.............................######.......##",
+    "##..........................................##",
+    "##########....................################",
+    "##########....................################",
+    "##############################################",
+    "##############################################"
+  ];
   function solidTile(c, r) {
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
     var ch = MAP[r].charAt(c);
@@ -976,15 +1009,15 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     kcap:  { nm: "コボルトの隊長", lv: 7, hp: 200, spd: 22, reach: 150, wind: 1.4, cd: 7.0, dmg: 20, atk: "big", big: true, bigNm: "一斉射撃", volley: true, call: true, sub: { r: 24, dmg: 12, wind: 0.45, cd: 1.8 }, body: "kob", gear: "sword", cape: true, scale: 1.4, cl: ["#c8a040", "#8a6a20"], named: "コボルトの隊長", wk: { pierce: 1.5, light: 1.5, dark: 0.5 } },
     // 12-25 1-2 古根の洞窟
     mslime: { nm: "苔スライム", lv: 8, hp: 60, spd: 22, reach: 22, wind: 0.45, cd: 1.8, dmg: 10, atk: "hop", body: "slime", col: ["#6a9a4a", "#3a5a2a", "#b0d890"], wk: { slash: 1.5, blunt: 0.5, fire: 1.5, water: 0.5 } },
-    bat:   { nm: "コウモリ", lv: 8, hp: 38, spd: 46, reach: 18, wind: 0.25, cd: 1.1, dmg: 8, atk: "hop", body: "bat", fly: true, wk: { wind: 1.5, light: 1.5, earth: 0.5 } },
+    bat:   { nm: "コウモリ", lv: 8, hp: 38, spd: 46, reach: 18, wind: 0.25, cd: 1.1, dmg: 8, atk: "hop", body: "bat", fly: true, fan: { nm: "超音波", r: 56, w: 0.5, wind: 0.6, cd: 6, dmg: 5 }, wk: { wind: 1.5, light: 1.5, earth: 0.5 } },
     skel:  { nm: "骸骨（剣士）", lv: 9, hp: 60, spd: 22, reach: 20, wind: 0.4, cd: 1.6, dmg: 11, atk: "hop", body: "skel", gear: "sword", wk: { blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0.5 } },
     skbow: { nm: "骸骨（弓兵）", lv: 9, hp: 48, spd: 20, reach: 96, keep: 56, wind: 0.5, cd: 2.4, dmg: 9, atk: "shot", shot: "arrow", body: "skel", gear: "bow", wk: { blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0.5 } },
     orcN:  { nm: "オーク", lv: 11, hp: 95, spd: 18, reach: 24, wind: 0.6, cd: 2.0, dmg: 14, atk: "hop", body: "orc", scale: 0.8, cl: ["#7a9a5a", "#4a6a3a", "#5a4a3a"], wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } },
     orcL:  { nm: "オーク（大）", lv: 13, hp: 150, spd: 17, reach: 26, wind: 0.6, cd: 2.0, dmg: 18, atk: "hop", body: "orc", scale: 0.95, cl: ["#7a9a5a", "#4a6a3a", "#4a3a5a"], wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } },
     orcM:  { nm: "オークの呪い師", lv: 11, hp: 60, spd: 18, reach: 90, keep: 64, wind: 0.7, cd: 2.8, dmg: 11, atk: "shot", shot: "dark", curse: true, body: "orc", gear: "staff", scale: 0.8, cl: ["#8a7aa0", "#5a4a7a", "#3a2a4a"], wk: { slash: 1.5, pierce: 1.5, dark: 0.5 } },
     fmoth: { nm: "ほたるガ", lv: 10, hp: 45, spd: 26, reach: 30, wind: 0.7, cd: 3.0, dmg: 8, atk: "spore", body: "moth", fly: true, cl: ["#e8e070", "#8ac050"], glow: true, wk: { fire: 1.5, earth: 0.5 } },
-    skN:   { nm: "古い戦士の骸骨", lv: 15, hp: 200, spd: 20, reach: 24, wind: 0.7, cd: 2.2, dmg: 20, atk: "hop", body: "skel", gear: "great", scale: 1.5, revive: true, named: "古い戦士の骸骨", wk: { blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0 } },
-    orcH:  { nm: "オークの頭", lv: 12, hp: 260, spd: 18, reach: 110, wind: 1.4, cd: 7.0, dmg: 22, atk: "big", big: true, bigNm: "大地割り", lines: true, call: true, callNm: "雄たけび", sub: { r: 28, dmg: 16, wind: 0.55, cd: 2.0 }, body: "orc", scale: 1.15, cl: ["#9a8a4a", "#6a5a2a", "#7a2a2a"], named: "オークの頭", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } },
+    skN:   { nm: "古い戦士の骸骨", lv: 15, hp: 200, spd: 20, reach: 24, wind: 0.7, cd: 2.2, dmg: 20, atk: "hop", body: "skel", gear: "great", scale: 1.5, revive: true, fan: { nm: "大剣のなぎ払い", r: 42, w: 0.1, wind: 0.7, cd: 4.5, dmg: 24 }, named: "古い戦士の骸骨", wk: { blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0 } },
+    orcH:  { nm: "オークの頭", lv: 12, hp: 260, spd: 18, reach: 110, wind: 1.4, cd: 7.0, dmg: 22, atk: "big", big: true, bigNm: "大地割り", lines: true, call: true, callNm: "雄たけび", fan: { nm: "突進なぎ払い", r: 30, w: 0.2, wind: 0.8, cd: 6, dmg: 22, dash: 60 }, sub: { r: 28, dmg: 16, wind: 0.55, cd: 2.0 }, body: "orc", scale: 1.15, cl: ["#9a8a4a", "#6a5a2a", "#7a2a2a"], named: "オークの頭", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } },
     armor: { nm: "甲冑の番人", lv: 16, hp: 340, spd: 15, reach: 160, wind: 1.6, cd: 7.5, dmg: 26, atk: "big", big: true, bigNm: "根ゆらし", rocks: true, guardTimed: true, sub: { r: 36, dmg: 18, wind: 0.6, cd: 2.2, narrow: true }, body: "armor", scale: 1.5, named: "甲冑の番人", wk: { slash: 0.5, blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0.5 } },
     orc:   { nm: "オークの荒くれ", lv: 10, hp: 240, spd: 16, reach: 28, wind: 1.1, cd: 5.5, dmg: 24, atk: "big", big: true, bigNm: "地ならし", sub: { r: 28, dmg: 18, wind: 0.6, cd: 2.4 }, body: "orc", named: "オークの荒くれ", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } }
   };
@@ -1056,6 +1089,16 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (t.guardT > 0) t.guardT -= dt0;
       t.guardCd = (t.guardCd == null ? 5 : t.guardCd) - dt0;
       if (t.guardCd <= 0) { t.guardCd = 9; t.guardT = 3; var cc2 = tcenter(t); ekTxt(cc2.x, cc2.y - 34, "盾の構え", "#c0d8ff"); }
+    }
+    if (K.fan) {   // 12-25 前の扇の技（コウモリの超音波・骸骨の大剣のなぎ払い・オークの頭の突進なぎ払い）。構えのあいだ赤い扇が見える
+      t.cd3 = (t.cd3 == null ? K.fan.cd * 0.5 : t.cd3) - dt0;
+      if (t.cd3 <= 0 && bd < K.fan.r + (K.fan.dash || 0) && !dark) {
+        t.fanOn = true; t.fanA = Math.atan2(t.ay, t.ax); t.wind = t.windMax = K.fan.wind; t.cd3 = K.fan.cd; t.sub = false;
+        if (t.cd < K.fan.wind + 0.6) t.cd = K.fan.wind + 0.6;
+        var cf = tcenter(t); ekTxt(cf.x, cf.y - 26, K.fan.nm, "#ffb0a0");
+        if (CPU_GUARD) party.forEach(function (m) { if (m.me || !m.al) return; var fc = ekFanC(t), ddx = m.x + 8 - fc.x, ddy = m.y + 8 - fc.y; if (ddx * ddx + ddy * ddy < Math.pow(K.fan.r + 12, 2) && Math.random() < CPU_DODGE) m.al.flee = { x: fc.x, y: fc.y, d: 0.2 + Math.random() * 0.25, t: 1.2 }; });
+        return true;
+      }
     }
     if (K.atk === "big") {
       var vrange = K.volley ? (ekShooters(t) > 0 ? K.reach : 0) : K.reach;
@@ -1267,7 +1310,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (cols === 46) {
       onMount = !(TERRAIN === "mount3" && STAGE === "snowwall") && (TERRAIN === "mount" || TERRAIN === "mount2" || TERRAIN === "mount3");
       if (!onMount) ROOM = 0;
-      MAP = TERRAIN === "forest" ? fRoom().map.slice() : TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : onMount ? (ROOM === 1 ? MOUNT2 : MOUNT).slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide();
+      MAP = TERRAIN === "cave" ? CAVE.slice() : TERRAIN === "forest" ? fRoom().map.slice() : TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : onMount ? (ROOM === 1 ? MOUNT2 : MOUNT).slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide();
       if (ROOM === 1) { mkSquads([[8, 7, 1], [19, 11, 3, false], [39, 11, 1], [34, 14, 3, true], [9, 15, 1]]); startC = 34; startR = roomFrom >= 0 ? 2 : 8; }
       else if (TERRAIN === "forest") {   // 12-18 森の1階：部屋ごとの形・敵。宝箱は C、導きの石は S（どちらも通れない）
         var FR = fRoom();
@@ -1284,6 +1327,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           }
         }
         FVISIT[FROOM] = 1;
+      }
+      else if (TERRAIN === "cave") {   // 12-25 洞窟の部屋：1-2 の敵の組を置く
+        mkSquads([[12, 6, "A2"], [26, 9, "C2"], [38, 12, "B2"], [22, 18, "E2"], [39, 18, "G2"]].map(function (q) { return EKIND ? [q[0], q[1], 0, false, -1, FGRP[q[2]]] : [q[0], q[1], 2, false]; }));
+        startC = 1; startR = 13;
       }
       else { mkSquads([[12, 16, 5, false], [26, 6, 3, true, 2], [39, 12, 2, false, 1], [8, 4, 1], [33, 20, 1]]); startC = roomFrom >= 0 ? 34 : 21; startR = roomFrom >= 0 ? 21 : 12; }
       roomFrom = -1;
@@ -1350,9 +1397,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (sneak) dmg = sneakDmg(t, dmg);
     if (t.K && !t.dummy) {   // 12-22 敵ごとの弱点（弱 1.5・耐 0.5・無 0）と、盾持ちの正面
       var mu = ekMult(t, el, kind), tc0 = tcenter(t);
-      if ((t.K.guard || (t.K.guardTimed && t.guardT > 0)) && ang != null && S0.engaged) { var fa = Math.atan2(t.ay, t.ax), fr = Math.cos(ang + Math.PI - fa); if (fr > 0.4) { mu *= 0.2; ekTxt(tc0.x, tc0.y - 18, "ガード", "#c0d8ff"); } }
-      if (mu !== 1) { dmg = Math.max(mu === 0 ? 0 : 1, Math.round(dmg * mu)); if (mu > 1) ekTxt(tc0.x, tc0.y - 22, "弱点！", "#ffd84a"); else if (mu < 1 && !((t.K.guard || t.K.guardTimed) && mu <= 0.2)) ekTxt(tc0.x, tc0.y - 22, mu === 0 ? "効かない" : "いまひとつ", "#a0a0b0"); }
+      if ((t.K.guard || (t.K.guardTimed && t.guardT > 0)) && ang != null && S0.engaged) { var fa = Math.atan2(t.ay, t.ax), fr = Math.cos(ang + Math.PI - fa); if (fr > 0.4) { mu *= 0.2; sfx("hit.guard"); ekTxt(tc0.x, tc0.y - 18, "ガード", "#c0d8ff"); } }
+      if (mu !== 1) { dmg = Math.max(mu === 0 ? 0 : 1, Math.round(dmg * mu)); if (mu > 1) { sfx("hit.weak"); ekTxt(tc0.x, tc0.y - 22, "弱点！", "#ffd84a"); } else if (mu < 1 && !((t.K.guard || t.K.guardTimed) && mu <= 0.2)) { sfx("hit.resist"); ekTxt(tc0.x, tc0.y - 22, mu === 0 ? "効かない" : "いまひとつ", "#a0a0b0"); } }
     }
+    sfx(el ? "hit." + el : "hit." + (kind || "magic"));   // 12-24 当たった音（術は属性・物理は斬打刺）
     t.hp -= dmg; t.flash = 0.15; t.shk = t.big ? 0.15 : 0.2;
     if (t.dummy) {   // 12-19 訓練場の像：回数と合計を数える。こわれない
       if (t.dlast <= 0) { t.dn = 0; t.dsum = 0; }
@@ -1372,7 +1420,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
     if (t.hp <= 0) {
       t.hp = 0; t.down = 2.5; t.wind = 0; t.hop = 0;
-      t.kill = { k: killTest || kind || "magic", a: ang || 0, el: el || null };
+      t.kill = { k: killTest || kind || "magic", a: ang || 0, el: el || null }; sfx(t.big ? "kill.boss" : "kill." + t.kill.k);
       if (t.big) { t.kill.boss = true; bossKO = { t: 0, tg: t }; }   // 11-20 ボス：時間を止めて画面が2回光り、シルエットになってから くずれる    // 11-20 たおした攻撃の種類で倒れ方を変える（斬・打・刺・魔法）
       var ex = t.big ? 30 : 8, g = t.big ? 25 : 6;          // 経験値とお金は1体ごとに入る
       roomEx += ex; roomG += g;
@@ -1473,7 +1521,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var c = pcenter(), ang = Math.atan2(P.ay, P.ax);
     if (peaceShown && PRE_TOUCH) {               // 12-10：戦闘の外の「先制」は、どの武器でも同じ動き。ダメージなし、当たれば敵がひるんで先制攻撃
       // 12-12 武器はしまったまま、素手でなぐる（どの武器も同じ）。前へ少しふみこみ、こぶしの所に小さな火花
-      P.busy = 0.22; P.punch = { t: 0, max: 0.18, ax: Math.cos(ang), ay: Math.sin(ang) };
+      P.busy = 0.22; P.punch = { t: 0, max: 0.18, ax: Math.cos(ang), ay: Math.sin(ang) }; sfx("attack.punch");
       effects.push({ type: "spark", x: c.x + Math.cos(ang) * 12, y: c.y + Math.sin(ang) * 12, t: 0, max: 0.15, lv: 0 });
       var got = false;
       TARGETS.forEach(function (t) {
@@ -1483,19 +1531,19 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         var da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
         if (da * 180 / Math.PI > 60) return;
         t.flash = 0.15; t.stun = 0.9; t.kbx = dx / (dist || 1) * 0.3; t.kby = dy / (dist || 1) * 0.3; t.wind = 0; t.hop = 0;
-        if (!got) { got = true; freeze = 4; pops.push({ x: tc.x, y: tc.y - 14, t: 0, val: "先制！" }); engage(t.sq, true); }
+        if (!got) { got = true; freeze = 4; sfx("hit.first"); pops.push({ x: tc.x, y: tc.y - 14, t: 0, val: "先制！" }); engage(t.sq, true); }
       });
       return;
     }
     var melee0 = !!peaceShown && wpn !== "sword";   // （前の形）戦闘の外の「先制」は近くの攻撃だけ。弓・杖は近くをたたく（遠くへは うたない）
     if (melee0) lv = 0;
     if (wpn === "staff" && !melee0) {
-      P.busy = 0.24;
+      P.busy = 0.24; sfx("attack.staff");
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * [150, 180, 210][lv], vy: P.ay * [150, 180, 210][lv], dist: 0, max: [110, 160, 220][lv], dmg: Math.max(1, Math.round([9, 16, 26][lv] * ATKPOW)), lv: lv, pierce: false, hit: [], fire: true });
     } else if (wpn === "sword" || melee0) {
       var s = SWORD[lv];
       if (melee0) s = { r: s.r - 2, arc: s.arc, dmg: Math.round(s.dmg * 0.7), busy: s.busy, stop: s.stop };
-      P.busy = s.busy; startSwing(P, ang, s.arc, Math.max(0.2, lv === 2 ? 0.28 : 0.16), s.arc >= 360 ? 1.6 : 2.5);
+      P.busy = s.busy; sfx("attack.sword"); startSwing(P, ang, s.arc, Math.max(0.2, lv === 2 ? 0.28 : 0.16), s.arc >= 360 ? 1.6 : 2.5);
       effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: s.r, arc: s.arc, t: 0, max: WIDE_SLASH ? (lv === 2 ? 0.32 : 0.22) : (lv === 2 ? 0.28 : 0.16), lv: ATKLV >= 0 ? ATKLV : lv });   // 太い斬撃のときは少し長く見せる
       var hit = false;
       TARGETS.forEach(function (t) {
@@ -1507,7 +1555,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (hit) { freeze = ATKLV >= 0 ? [2, 4, 7][ATKLV] : ATKPOW < 1 ? 1 : s.stop; if (lv === 2 || ATKLV === 2) shake = 0.2; }
     } else {
       var b = BOW[lv];
-      P.busy = b.busy;
+      P.busy = b.busy; sfx("attack.bow");
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * b.v, vy: P.ay * b.v, dist: 0, max: b.range, dmg: Math.max(1, Math.round(b.dmg * ATKPOW)), lv: lv, pierce: b.pierce, hit: [] });
       if (lv === 2) shake = 0.1;
     }
@@ -1577,7 +1625,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (P.sk && !P.sk.bu && P.sk.fireT && !(P.sk.fromAtk && P.sk.held)) { var d = SKILLS[P.sk.set][P.sk.i], pc = pcenter(); if (d.dk !== "show") drawGather(pc.x, P.y + 6, P.sk.t / burstAt(P.sk.fireT), 0, (d && BURST_COL[d.el]) || "#cfe8ff"); }
     allies.forEach(function (a) { var o = a.order; if (a.out && o && !o.bu && o.inr && o.fireT && o.sk.dk !== "show") drawGather(a.x + 8, a.y + 6, o.t / burstAt(o.fireT), a.ci * 1.3, BURST_COL[o.sk.el] || "#cfe8ff"); });
   }
-  function castBurst(x, y, d) { effects.push({ type: "burst", x: x, y: y, t: 0, max: CAST_DOT ? 0.3 : 0.5,   /* 12-20 ユーザー「もっさり」→ドット風は0.3秒 */ col: (d && BURST_COL[d.el]) || "#ffffff", seed: Math.random() * 6.28 }); }
+  function castBurst(x, y, d) { sfx("cast." + ((d && d.el) || "none")); effects.push({ type: "burst", x: x, y: y, t: 0, max: CAST_DOT ? 0.3 : 0.5,   /* 12-20 ユーザー「もっさり」→ドット風は0.3秒 */ col: (d && BURST_COL[d.el]) || "#ffffff", seed: Math.random() * 6.28 }); }
   function updateEffects() {
     var dt = 1 / 60, i;
     if (shake > 0) shake -= dt;
@@ -1772,9 +1820,23 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-11 大技の危険エリア：構えのあいだ、当たる範囲を地面に赤くぬる（外の線＝当たる所）。
   // ためゲージ（足もとの輪＝出るまでの時間）とは別の表示。直前に出す技など、ためゲージのない技でもこの範囲だけは出す
   var SLAM_R = 36, VOL_R = 22;
+  function ekFanC(t) { var c = tcenter(t), d = t.K.fan.dash || 0; return { x: c.x + Math.cos(t.fanA) * d, y: c.y + Math.sin(t.fanA) * d }; }
+  function ekFan(t, party) {   // 扇の技が当たる
+    var F = t.K.fan, c = tcenter(t);
+    EFX.push({ type: "swipe", x: c.x, y: c.y, a: t.fanA, r: F.r, t: 0, max: 0.3 });
+    party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y, d = Math.sqrt(dx * dx + dy * dy); if (d < F.r + 6 && (d < 8 || Math.cos(Math.atan2(dy, dx) - t.fanA) > F.w)) hurt(m, ekD(t, F.dmg)); });
+  }
   function drawHazards() {
+    TARGETS.forEach(function (t) {   // 12-25 扇の技の予告（突進は通り道の帯も）
+      if (!t.fanOn || inactive(t) || !(t.wind > 0)) return;
+      var F = t.K.fan, c = tcenter(t), fc = ekFanC(t), bl = 0.5 + 0.5 * Math.sin(performance.now() / 90), hw = Math.acos(F.w);
+      ctx.save(); ctx.fillStyle = "rgba(255,40,30," + (0.16 + 0.1 * bl).toFixed(3) + ")"; ctx.strokeStyle = "rgba(255,90,70,0.95)"; ctx.lineWidth = 1;
+      if (F.dash) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(t.fanA); ctx.fillRect(0, -7, F.dash, 14); ctx.strokeRect(0, -7, F.dash, 14); ctx.restore(); }
+      ctx.beginPath(); ctx.moveTo(fc.x, fc.y); ctx.arc(fc.x, fc.y, F.r, t.fanA - hw, t.fanA + hw); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    });
     TARGETS.forEach(function (t) {
-      if (!t.big || inactive(t) || !(t.wind > 0 || t.slamPend) || t.sub) return;
+      if (!t.big || inactive(t) || !(t.wind > 0 || t.slamPend) || t.sub || t.fanOn) return;
       if (t.vol) { var bl2 = 0.5 + 0.5 * Math.sin(performance.now() / 90); t.vol.forEach(function (v) { ctx.save(); ctx.beginPath(); ctx.arc(v.x, v.y, t.volR || VOL_R, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,40,30," + (0.16 + 0.1 * bl2).toFixed(3) + ")"; ctx.fill(); ctx.strokeStyle = "rgba(255,90,70,0.95)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); }); return; }
       var cx = t.x + 8, cy = t.y + 8;
       var blink = 0.5 + 0.5 * Math.sin(performance.now() / 90);
@@ -1856,7 +1918,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         drawKindBody(t, x, y, f, lf);
         var hw2 = t.big ? 22 : 14, top = y - Math.round(((t.K.body === "orc" || t.K.body === "armor" ? 30 : t.K.body === "moth" || t.K.body === "bat" ? 18 : 22) - 15) * (t.K.scale || 1));
         if (!noBar) { px(x + 8 - hw2 / 2 - 1, top - 4, hw2 + 2, 3, "#1a1420"); px(x + 8 - hw2 / 2, top - 3, Math.round(hw2 * t.hp / t.max), 1, t.hp > t.max * 0.4 ? "#e05a4a" : "#ff9a3a"); }
-        if (t.big && t.wind > 0 && !t.sub) fxRing(x + 8, y + 12, 20, 1 - t.wind / t.windMax, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
+        if (t.big && t.wind > 0 && !t.sub && !t.fanOn) fxRing(x + 8, y + 12, 20, 1 - t.wind / t.windMax, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
         else if (t.wind > 0 && (t.K.atk !== "hop" || t.sub)) { ctx.globalAlpha = 0.8; px(x + 7, top - 9, 2, 4, "#ffd84a"); px(x + 7, top - 4, 2, 1, "#ffd84a"); ctx.globalAlpha = 1; }   // 飛び道具などの構え：頭の上に「！」
         return;
       }
@@ -1897,7 +1959,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var Cp = CHARS[m.ci];
     if (Cp.inv > 0) return;   // 12-19 パリィのあとの無敵
     if (Cp.parry > 0) {   // 12-19 パリィ：1回受け止めたら解除、そのあと少し無敵。ふつうの攻撃は 0、大技・範囲は半減
-      Cp.parry = 0; Cp.inv = PARRY_INV;
+      Cp.parry = 0; Cp.inv = PARRY_INV; sfx("parry.block");
       freeze = Math.max(freeze, 8); shake = Math.max(shake, 0.12);   // 一瞬止めて分かりやすく
       effects.push({ type: "parring", x: m.x + 8, y: m.y + 8, t: 0, max: 0.45, r: 34 });
       effects.push({ type: "parring", x: m.x + 8, y: m.y + 8, t: -0.1, max: 0.45, r: 24 });
@@ -1906,7 +1968,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (!bigHit) return;
       dmg = Math.max(1, Math.round(dmg * PARRY_BIG));
     }
-    pops.push({ x: m.x + 8, y: m.y - (big ? 20 : 12), t: 0, val: dmg, lv: 0, hurt: true });
+    pops.push({ x: m.x + 8, y: m.y - (big ? 20 : 12), t: 0, val: dmg, lv: 0, hurt: true }); sfx(m.me ? "hurt.me" : "hurt.ally");
     if (m.me) P.hurt = 0.4; else m.al.hurt = 0.4;
     (m.me ? P : m.al).shk = 0.22;
     shake = Math.max(shake, 0.08);
@@ -1951,7 +2013,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function knockOut(ci) {
     var C = CHARS[ci];
-    C.down = true; C.hp = 0; C.poison = 0;
+    C.down = true; C.hp = 0; C.poison = 0; sfx(ci === ctrl ? "down.me" : "down.ally");
     note(C.name + "は たおれた", "down");
     if (ci !== ctrl) return;
     P.sk = null; P.charge = 0; P.charging = false; P.dash = null; P.mot = null; P.lift = 0;
@@ -2036,6 +2098,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (l >= 0 && !SQ[l].engaged && !SQ[l].cleared && !inactive(TARGETS[SQ[l].members[0]])) list.push(l);   // つながっている部隊もいっしょに来る
     list.forEach(function (k) { SQ[k].engaged = true; });
     if (inBattle) { marks2.push({ t: 0, list: list }); spawnBattle({ list: list }); return; }   // 戦闘中に加わる敵は止めずに ‼ だけ
+    sfx(pre ? "battle.first" : "battle.start");
     if (enc) { enc.list = enc.list.concat(list); return; }   // 同時に入ったテリトリーはまとめて
     enc = { t: 0, max: BPAUSE ? 1.0 : 0.55, list: list };   // 12-10：戦闘開始は少し長く止まる（前は0.55秒）
     if (pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a");
@@ -2172,7 +2235,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (t.wind > 0) {
         t.wind -= dt;
         if (t.wind <= 0) {
-          if (t.big && !t.sub && EDARK_HIT && !t.slamPend) {
+          if (t.fanOn) {   // 12-25 扇の技（突進はまず前へ走る）
+            t.fanOn = false;
+            if (t.K.fan.dash) { t.dashT = 0.28; } else ekFan(t, party);
+          } else if (t.big && !t.sub && EDARK_HIT && !t.slamPend) {
             // 12-10：構えのあいだは止めずに赤い輪だけ。発生の瞬間に暗転＋技名で止め、明けてから当たる
             if (!dark) { t.slamPend = true; t.wind = 0.0001; dark = { t: 0, max: DARK_T, enemy: t }; note(t.K && t.K.bigNm ? t.K.nm + "の " + t.K.bigNm : "大スライムの のしかかり", "enemy"); return; }
           }
@@ -2188,6 +2254,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
             party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y; if (dx * dx + dy * dy < SLAM_R * SLAM_R) { var bd0 = t.K ? ekD(t) : 24; hurt(m, m.me || !CPU_GUARD ? bd0 : Math.round(bd0 * CPU_BIGDMG), true, true); } });
           } else if (t.K && ekRelease(t, party)) { /* 12-22 飛び道具・舌・粉 */ } else { t.hop = 0.22; t.hopHit = false; }
         }
+        return;
+      }
+      if (t.dashT > 0) {   // 12-25 突進：前へ走ってから なぎ払う
+        t.dashT -= dt; var dsp = t.K.fan.dash / 0.28; emove(t, Math.cos(t.fanA) * dsp * dt, Math.sin(t.fanA) * dsp * dt); t.moving = true;
+        if (t.dashT <= 0) { ekFan(t, party); shake = 0.12; }
         return;
       }
       if (t.hop > 0) {
@@ -2413,6 +2484,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var healTgt = -1, HEAL_R = 44;
   function lowestHp() { var b = -1, br = 2; CHARS.forEach(function (C, k) { if (C.down) return; var r = C.hp / C.hpMax; if (r < br) { br = r; b = k; } }); return b; }
   function healArea(hc, lv, pct) {
+    sfx("heal.hp");
     if (hc < 0 || CHARS[hc].down) hc = lowestHp();
     var tp = charPos(hc);
     CHARS.forEach(function (D, k) {
@@ -2575,7 +2647,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function doLimit(ci) {
     var A = limActor(ci); if (!A) return;
     var c = { x: A.x + 8, y: A.y + 4 }, ang = Math.atan2(A.ay, A.ax), r = RACE[ci];
-    LIM_NOW = true; HITBY = ci;
+    LIM_NOW = true; HITBY = ci; sfx("overdrive");
     if (r === "human") {
       startSwing(A.o, ang, 220, 0.35, 2.5);
       effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 64, arc: 220, t: 0, max: 0.4, lv: 2 });
@@ -2774,7 +2846,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var PARRY_T = [3, 4, 5], PARRY_BIG = 0.5, PARRY_INV = 0.8;   // PARRY_INV＝受け止めたあとの無敵（秒）   // 12-19 パリィ：続く秒（Lv1/2/3）、大技・範囲で通る割合
   function doSkill(set, i, lv) {
     if (SKILLS[set][i].fx === "parry") {
-      var cp = pcenter(); CHARS[ctrl].parry = PARRY_T[lv - 1]; P.busy = 0.2;
+      var cp = pcenter(); CHARS[ctrl].parry = PARRY_T[lv - 1]; P.busy = 0.2; sfx("parry.ready");
       effects.push({ type: "parring", x: cp.x, y: cp.y + 4, t: 0, max: 0.35, r: 18 });   // 使ったとき：自分のまわりに白い輪
       return;
     }
@@ -3242,7 +3314,22 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     "##############################################"
   ];
   var TERRAIN = "mount3", FACET = true, BORDER_OLD = false, SIDE_OLD = false, STAGE = "mount", DROP_OLD = false, SHEER = true, MTN_OLD = false;
-  try { if (/[?&]stage=forest/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; } } catch (e) {}   // 12-18 play/ のダンジョンは森の1階から
+  try { if (/[?&]stage=forest/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; } if (/[?&]stage=cave/.test(location.search)) { STAGE = "cave"; TERRAIN = "cave"; EKSET = "1-2"; } } catch (e) {}   // 12-18 play/ のダンジョンは森の1階から
+  // 12-24 曲：ダンジョンの中は同じ曲（森だけ。ほかの地形はまだ曲がない）。ボス・ネームドと戦っているあいだだけ、それぞれの曲（幹部の曲は幹部戦ができたら）
+  // 12-25 ボス＝中ボス（コボルトの隊長）と主（ヌシ大スライム）。ネームド＝ほかの名前のある敵（オークの荒くれ）
+  if (EK.kcap) EK.kcap.bgm = "boss";
+  function fightBgm() {
+    if (!inBattle) return "";
+    var got = "";
+    for (var i = 0; i < TARGETS.length; i++) {
+      var t = TARGETS[i]; if (!SQ[t.sq] || !SQ[t.sq].engaged || inactive(t)) continue;
+      if ((t.K && t.K.bgm === "boss") || (!t.K && t.big)) return "boss";
+      if (t.named) got = "named";
+    }
+    return got;
+  }
+  function stageBgm() { if (window.BGM) BGM.play(fightBgm() || (STAGE === "forest" ? "forest" : "")); }
+  stageBgm();
   function chash(c, r, k) { var h = (c * 374761393 + r * 668265263 + k * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function paintCliff() {
     var r, c, x, y, i;
@@ -4498,8 +4585,79 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       }
     }
   }
+  // 12-25 洞窟の岩壁（横に広げる 1つ目）。決まりは terrain-rules：光は左上・ふち取りの線なし・色のつなぎ目はトーン
+  function paintCave() {
+    var img = ctx.createImageData(W, H), D = img.data;
+    function h3(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+    var TOPC = ["#2e2534", "#251e2b", "#1c1622", "#141018"].map(h3), RIM = h3("#4a3e50"),
+        FACE = ["#9a8a80", "#7c6e68", "#615653", "#4a4141", "#352e31", "#221d21", "#141114"].map(h3),
+        FLO = ["#615549", "#53483f", "#453c35", "#38302b", "#2a2420", "#1d1916"].map(h3),
+        ROOT = [h3("#7a5636"), h3("#523822")], MOSS = [h3("#6ad8a8"), h3("#3a9a78"), h3("#24604c")],
+        WAT = ["#3a7080", "#2a5868", "#1f4452", "#16323e", "#0e222c"].map(h3), FOAM = h3("#8ac8cc"), PEB = h3("#857868");
+    var BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    function hs(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+    function vn(x, y, sc) { var X = Math.floor(x / sc), Y = Math.floor(y / sc), fx = x / sc - X, fy = y / sc - Y; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      var a = hs(X, Y), b = hs(X + 1, Y), c = hs(X, Y + 1), d = hs(X + 1, Y + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+    function cel(c, r) { if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return "#"; return MAP[r].charAt(c); }
+    function wl(c, r) { return cel(c, r) === "#"; }
+    function wv(x, y) {   // 水のマスを なめらかにした値（0〜1）
+      var fx = (x - 8) / 16, fy = (y - 8) / 16, X = Math.floor(fx), Y = Math.floor(fy), ax = fx - X, ay = fy - Y;
+      function w0(c, r) { return cel(c, r) === "w" ? 1 : 0; }
+      ax = ax * ax * (3 - 2 * ax); ay = ay * ay * (3 - 2 * ay);
+      var a = w0(X, Y), b = w0(X + 1, Y), c = w0(X, Y + 1), d = w0(X + 1, Y + 1);
+      return a + (b - a) * ax + (c - a) * ay + (a - b - c + d) * ax * ay + (vn(x, y, 6) - 0.5) * 0.12;
+    }
+    function tone(v, n, x, y) { var t = v * n + BY[(y & 3) * 4 + (x & 3)] / 16 - 0.5; return Math.max(0, Math.min(n - 1, Math.floor(t))); }
+    function chunk(x, y) {   // 岩のかたまり：ずらした点のいちばん近い2つ（すき間はかげ）
+      var wx = x + (vn(x, y, 7) - 0.5) * 7, wy = y + (vn(x + 50, y, 7) - 0.5) * 5;   // ゆがめて石垣に見えないように
+      var gx = Math.floor(wx / 17), gy = Math.floor(wy / 12), d1 = 1e9, d2 = 1e9, cx = 0, cy = 0;
+      for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) {
+        var px0 = (gx + i) * 17 + 2 + hs(gx + i, gy + j) * 13, py0 = (gy + j) * 12 + 1 + hs(gy + j, gx + i + 77) * 10;
+        var dx = (wx - px0) * 0.75, dy = wy - py0, d = dx * dx + dy * dy;
+        if (d < d1) { d2 = d1; d1 = d; cx = px0; cy = py0; } else if (d < d2) d2 = d;
+      }
+      return { gap: Math.sqrt(d2) - Math.sqrt(d1), dx: wx - cx, dy: wy - cy, id: hs(Math.round(cx), Math.round(cy)) };
+    }
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var c = x >> 4, r = y >> 4, lx = x & 15, ly = y & 15, k = cel(c, r), col;
+      if (k === "#") {
+        var f = r + 1 >= ROWS ? -1 : !wl(c, r + 1) ? 1 : (r + 2 < ROWS && !wl(c, r + 2)) ? 0 : -1;
+        if (f >= 0) {   // 壁の面（2マス）：岩のかたまり、上ほど明るく、すそは暗い
+          var fy = f * 16 + ly, q = chunk(x, y + r * 3);
+          var lit = 0.66 - q.dx * 0.022 - q.dy * 0.04 - fy * 0.011 + (q.id - 0.5) * 0.2 + (vn(x, y, 5) - 0.5) * 0.16;
+          if (fy >= 28) lit -= (fy - 27) * 0.12;
+          if (!wl(c + 1, r) && lx >= 12) lit -= (lx - 11) * 0.06;   // 右はし（光の当たらない横の面）
+          if (q.gap < 1.4) lit -= (1.4 - q.gap) * 0.32;   // すき間は こいかげ（線で切らない）
+          col = FACE[tone(1 - Math.max(0, Math.min(1, lit)), 7, x, y)];
+          if (fy < 2) col = fy === 0 ? FACE[5] : RIM;   // 上のふち
+          var rc = Math.floor(x / 3);   // 古い根が上から垂れる
+          if (hs(rc, r * 31 + 5) < 0.05) { var rl = 6 + hs(rc, r) * 22, wig = Math.round(Math.sin(fy * 0.5 + rc) * 0.8); if (fy < rl && ((x - wig) % 3 === 1)) col = ROOT[fy > rl - 3 || (x - wig) % 6 === 4 ? 1 : 0]; }
+        } else {   // 岩の上：暗い面、歩ける所に近いふちだけ少し明るい
+          col = TOPC[tone(vn(x, y, 18) * 0.6 + vn(x, y, 5) * 0.25 + (chunk(x, y).gap < 1 ? 0.25 : 0), 4, x, y)];   // うっすら岩のすじ
+          var rim = (!wl(c - 1, r) && lx < 2) || (!wl(c + 1, r) && lx > 13) || (!wl(c, r - 1) && ly < 2);
+          if (rim) col = RIM;
+        }
+      } else if (wv(x, y) > 0.5) {   // 地底の水たまり：マスの形をまるめる（岸に近いほど明るい）
+        var e = (wv(x, y) - 0.5) * 36;
+        col = e < 1 ? FOAM : WAT[tone(Math.min(1, e / 12) * 0.75 + vn(x, y, 10) * 0.25, 5, x, y)];
+        if (e >= 3 && vn(x * 0.5, y * 2, 8) > 0.82 && ((x + y) & 1)) col = WAT[0];   // 水面の光（横長のむら）
+      } else {   // 床：土と小石、壁のすぐ下はかげ
+        var v = vn(x, y, 22) * 0.55 + vn(x, y, 7) * 0.45, sh = 0;
+        if (wl(c, r - 1)) sh = Math.max(sh, (10 - ly) / 10 * 3);
+        if (wl(c - 1, r)) sh = Math.max(sh, (5 - lx) / 5 * 1.4);
+        if (wl(c - 1, r - 1) && !wl(c, r - 1)) sh = Math.max(sh, Math.min((8 - ly) / 8, (5 - lx) / 5) * 1.6);
+        col = FLO[Math.min(5, tone(v, 3, x, y) + tone(Math.max(0, sh) / 3, 3, x, y))];
+        if (sh <= 0 && hs(x >> 1, y >> 1) < 0.004) col = PEB;
+        var near = wl(c - 1, r) || wl(c + 1, r) || wl(c, r - 1) || wl(c, r + 1);
+        if (near && sh < 0.8) { var m = vn(x, y, 9); if (m > 0.74 && BY[(y & 3) * 4 + (x & 3)] < (m - 0.74) * 40) col = MOSS[m > 0.84 ? 0 : m > 0.79 ? 1 : 2]; }   // 光るこけ
+      }
+      var o = (y * W + x) * 4; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
   function paintRoom() {
     if (forestOn()) { paintForest(); return; }   // 12-18 森
+    if (roomCols === 46 && TERRAIN === "cave") { paintCave(); return; }
     if (roomCols === 46 && TERRAIN === "mount3") { paintMount3(); return; }
     if (roomCols === 46 && TERRAIN === "mount2") { paintMount2(); return; }
     if (roomCols === 46 && TERRAIN === "mount") { paintMount(); return; }
@@ -5208,7 +5366,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var FR = fRoom(), cx = P.x + 8, cy = P.y + 8;
     function near(q) { return q && Math.abs(cx - (q[0] * T + 8)) < 20 && Math.abs(cy - (q[1] * T + 8)) < 20; }
     if (FR.chest && !FCHEST[FROOM] && near(FR.chest)) {
-      FCHEST[FROOM] = 1; note("宝箱を開けた：回復薬を手に入れた（仮）", "info");
+      FCHEST[FROOM] = 1; sfx("chest.open"); note("宝箱を開けた：回復薬を手に入れた（仮）", "info");
       pops.push({ x: FR.chest[0] * T + 8, y: FR.chest[1] * T - 12, t: -0.2, val: "回復薬", lv: 1 }); drawMini();
     }
     if (FR.stone && !FSTONE && !inBattle && near(FR.stone)) {
@@ -5668,6 +5826,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function charObj(ci) { if (ci === ctrl) return P; for (var i = 0; i < allies.length; i++) if (allies[i].ci === ci) return allies[i]; return null; }
   function elHit(o, el) { o.elh = { el: el, t: 0 }; }
   function updateElHits() {
+    stageBgm();   // 12-24 ボス・ネームドとの戦いの曲の切りかえ
     var dt = 1 / 60;
     function tk(o) { if (o.elh) { o.elh.t += dt; if (o.elh.t >= EL_T) o.elh = null; } if (o.shk > 0) o.shk -= dt; }
     tk(P); allies.forEach(tk); TARGETS.forEach(tk);
@@ -5963,9 +6122,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     menuOpen = true; usedItem = false; keys = {}; pad.x = 0; pad.y = 0; atkHeld = false; knob.style.transform = "";
     P.sk = null; P.charge = 0; P.charging = false; P.lockFace = false;   // ため中の技はとりけし（試作）
     path = p0 || []; itemPage = 0;
-    dim.hidden = false; bm.hidden = false; renderMenu();
+    dim.hidden = false; bm.hidden = false; renderMenu(); sfx("ui.open");
   }
   function closeMenu() {
+    if (menuOpen) sfx("ui.close");
     menuOpen = false;
     if (!allyCh) popRestore();   // 右の操作ボタンをもとにもどす（仲間がためているあいだは仲間用のまま）
     menuOpen = false; path = []; dim.hidden = true; dim.className = ""; bm.hidden = true; skp.hidden = true; refreshCards();
@@ -6078,7 +6238,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var ci = path[2], C = CHARS[ci];
     {
       var I = ITEMS[path[1]]; I.n--; C.icd = itemCDmax;
-      closeMenu();
+      closeMenu(); sfx("item.use");
       // 演出：使う人（操作キャラ）が道具をかかげる → 相手に光 → 効く。そのあいだ使う人は止まる
       itemFx = { t: 0, max: 0.9, ci: ci, item: I, done: false };
       P.busy = 0.9; P.sk = null; P.charge = 0; P.charging = false;
@@ -7037,7 +7197,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-ekind]", function () { var ekv = this.getAttribute("data-ekind"); EKIND = ekv !== "0"; EKSET = ekv === "2" ? "1-2" : "1-1"; if (STAGE === "forest") { buildRoom(46); fit(); } refreshButtons(); this.blur(); });
   bindAll("button[data-hide]", function () { HIDE_SHOW = this.getAttribute("data-hide"); refreshButtons(); this.blur(); });
   bindAll("button[data-hideb]", function () { HIDE_BATTLE = this.getAttribute("data-hideb") === "1"; refreshButtons(); this.blur(); });
-  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = STAGE === "forest" ? "forest" : "mount3"; if (STAGE === "forest") { FROOM = FOREST_FLOOR.start; FENTER = ""; } roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
+  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = STAGE === "forest" ? "forest" : STAGE === "cave" ? "cave" : "mount3"; if (STAGE === "cave") { EKSET = "1-2"; } if (STAGE === "forest") { FROOM = FOREST_FLOOR.start; FENTER = ""; } roomCv = null; buildRoom(46); stageBgm(); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-sd]", function () { SIDE_OLD = this.getAttribute("data-sd") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-bo]", function () { BORDER_OLD = this.getAttribute("data-bo") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-mtn]", function () { MTN_OLD = this.getAttribute("data-mtn") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
