@@ -49,3 +49,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:"Hir
 .dfield2 a{color:var(--blue)}
 .ov2{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(10,11,16,.7);z-index:5}
 .ov2 .box{left:50%;top:50%;transform:translate(-50%,-50%);width:420px;min-height:0}
+/* 地図（世界1枚のドット絵、12-17 の形） */
+canvas.worldmap{position:absolute;left:0;top:0;width:600px;height:400px;image-rendering:pixelated}
+.btn.it.on{border-color:var(--gold);background:#2b2a22}
+.btn.it.head{font-weight:bold;background:#1f2333}

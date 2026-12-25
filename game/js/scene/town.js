@@ -1,4 +1,4 @@
-// タイトル・村・霧の神殿・地図の場面（いまは仮の画面。絵と施設は R3-4 で入れる）
+// タイトル・村・霧の神殿の場面（地図は map.js）（いまは仮の画面。絵と施設は R3-4 で入れる）
 var BD = window.BD || (window.BD = {});
 BD.scenes = BD.scenes || {};
 (function () {
@@ -104,26 +104,10 @@ BD.scenes = BD.scenes || {};
     }
   };
 
-  // 地図：いまはダンジョンを名前でえらぶだけ（世界地図の絵は R7-1）。ダンジョンの一覧はシート「ダンジョン」から作る予定（仮）
+  // ダンジョンの一覧（地図の場面 map.js が使う）。x・y は世界の地図（world.png）の上の場所で仮。シート「ダンジョン」から作る予定
   var DUNGEONS = [
-    { id: "0", name: "白霧の森", floors: 3, stage: "forest", zero: true },
-    { id: "1-1", name: "ささやきの森", floors: 8, stage: "forest" }
+    { id: "0", name: "白霧の森", floors: 3, stage: "forest", zero: true, x: 401, y: 299 },
+    { id: "1-1", name: "ささやきの森", floors: 8, stage: "forest", x: 473, y: 189 }
   ];
   BD.DUNGEONS = DUNGEONS;
-  BD.scenes.map = {
-    enter: function () {
-      var s = BD.Save.get();
-      var list = frame("霧の地図", "行き先をえらぶ（地図の絵は仮）", "play/img/region1.png");
-      BD.root().appendChild(BD.el("div", "orbs glass", orbText(s)));
-      list.appendChild(BD.el("div", "lh", "ダンジョン"));
-      DUNGEONS.forEach(function (d) {
-        var st = s.dungeons[d.id];
-        var sub = st ? "　<span class='sub'>" + (st.cleared ? "クリア" : st.floor + "階まで") + "</span>" : "";
-        list.appendChild(BD.btn(d.name + sub, function () { BD.go("dungeon", d); }, "it"));
-      });
-      list.appendChild(BD.btn("霧の神殿", function () { BD.go("temple", "map"); }, "it"));
-      list.appendChild(BD.el("div", "sp"));
-      list.appendChild(BD.btn("◀ フェルン村に戻る", function () { BD.go("town"); }, "it"));
-    }
-  };
 })();
