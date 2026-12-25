@@ -135,6 +135,17 @@ html.pop body.nui .nb { display: none; }
 #nmsg .gf { font-size: 14px; font-weight: 700; color: #fff; padding: 3px 18px; border-radius: 10px; white-space: nowrap; text-align: center; line-height: 1.3;
   background: linear-gradient(160deg, rgba(150,190,255,0.25), rgba(12,10,22,0.72) 60%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
   border: 2px solid rgba(190,215,255,0.85); box-shadow: 0 2px 6px rgba(0,0,0,0.5); text-shadow: 0 1px 2px #000; }
+#bres { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 60; display: none; }
+#bres.on { display: block; }
+#bres .box { position: absolute; transform: translate(-50%, -50%); min-width: 240px; padding: 12px 22px 16px; border-radius: 12px; color: #fff; text-shadow: 0 1px 2px #000;
+  background: linear-gradient(160deg, rgba(150,190,255,0.25), rgba(12,10,22,0.78) 60%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); border: 2px solid rgba(190,215,255,0.85); box-shadow: 0 2px 10px rgba(0,0,0,0.6); }
+#bres .tt { font-size: 18px; font-weight: 700; text-align: center; margin-bottom: 8px; }
+#bres .row { display: flex; justify-content: space-between; gap: 24px; font-size: 14px; line-height: 1.6; }
+#bres .row b { font-variant-numeric: tabular-nums; }
+#bres .sep { height: 1px; background: rgba(190,215,255,0.4); margin: 6px 0; }
+#bres .sm { font-size: 12px; color: #ffe9a0; text-align: center; margin-top: 4px; }
+#bres .nx { position: absolute; right: 10px; bottom: 4px; font-size: 11px; color: #ffd84a; animation: bresb 0.8s steps(2) infinite; }
+@keyframes bresb { 50% { opacity: 0; } }
 #nmsg .gf.big { font-size: 20px; padding: 5px 26px; }
 #nmsg .gf .sub { display: block; font-size: 0.72em; color: #fff; }
 #nmsg .gf .hpb { display: block; height: 5px; margin: 3px 0 2px; border-radius: 3px; background: #2a1a24; overflow: hidden; min-width: 200px; }
@@ -284,7 +295,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   <button id="atk">攻撃</button>
   <button id="menuBtn">☰ メニュー</button>
   <button class="nb" id="nIt"></button><button class="nb" id="nSk"></button><button class="nb" id="nMn"></button>
-  <div id="npan"></div><div id="nband"></div><div id="nmsg"></div>
+  <div id="npan"></div><div id="nband"></div><div id="nmsg"></div><div id="bres"><div class="box"></div></div>
 </div>
 
 <div id="menu" hidden>
@@ -1428,6 +1439,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (t.big) { t.kill.boss = true; bossKO = { t: 0, tg: t }; }   // 11-20 ボス：時間を止めて画面が2回光り、シルエットになってから くずれる    // 11-20 たおした攻撃の種類で倒れ方を変える（斬・打・刺・魔法）
       var ex = t.big ? 30 : 8, g = t.big ? 25 : 6;          // 経験値とお金は1体ごとに入る
       roomEx += ex; roomG += g;
+      if (BT) { var kn = t.K && t.K.nm ? t.K.nm : t.big ? "大スライム" : "スライム"; if (!BT.kill[kn]) { BT.kill[kn] = 0; BT.order.push(kn); } BT.kill[kn]++; BT.ex += ex; BT.g += g; }
       pops.push({ x: c.x, y: c.y - 24, t: -0.25, val: "+" + ex + "EXP +" + g + "G", lv: 0, small: true });
     }
     if (sneak && !S0.engaged) engage(t.sq, !(encGrace > 0) && (PRE_ALL || kind === "slash"));   // 12-26 もどったあと少しのあいだは先制にしない   // 12-10：気づかれる前に当てた＝先制攻撃（近くの攻撃だけ。弓・魔法は気づかれるだけ）   // 攻撃が当たったら気づく
@@ -1813,6 +1825,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-10 サーチ範囲：前に向いた扇（半分の角度55度）。すぐそば（12ドット＝ぶつかるくらい）は向きに関係なく気づく。SEARCH="circle" は前のまるい範囲
   // 12-26 ユーザー：戦闘の入り（回りながら白く・残像）と終わり（暗くなってもどる）、もどったあとは少しエンカウントなし
   var BGRP = true, SIGHT_NAMED = true;   // 12-22 ユーザー：敵はグループ単位。戦闘中はほかのグループを出さない・たおしたら復活しない
+  var TR_WAIT = 0.35, BT = null;   // 12-26 ‼ を見せてから回りはじめる / この戦闘でたおした敵・経験値・お金（終わりの画面に出す）
+  function sfx2(n) { if (typeof sfx === "function") sfx(n); }
   var BTRANS = true, TR_IN = 0.9, TR_IN2 = 0.4, TR_OUT = 0.9, GRACE = 3, trOut = null, encGrace = 0, trBuf = null, trTmp = null, trGh = [];
   var BPAUSE = true, endPause = 0, SEARCH = "fan", PRE_GAUGE = true, PRE_TOUCH = true, PRE_ALL = false, TER_BATTLE = false, FAN_HALF = 55 * Math.PI / 180, NEAR_R = 12;
   function seesAt(s, L, mx, my) {
@@ -2108,9 +2122,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (l >= 0 && !SQ[l].engaged && !SQ[l].cleared && !inactive(TARGETS[SQ[l].members[0]])) list.push(l);   // つながっている部隊もいっしょに来る
     list.forEach(function (k) { SQ[k].engaged = true; });
     if (inBattle) { marks2.push({ t: 0, list: list }); spawnBattle({ list: list }); return; }   // 戦闘中に加わる敵は止めずに ‼ だけ
-    if (enc) { enc.list = enc.list.concat(list); return; }   // 同時に入ったテリトリーはまとめて
-    enc = { t: 0, max: BTRANS ? TR_IN + TR_IN2 : BPAUSE ? 1.0 : 0.55, list: list, tr: BTRANS, pre: !!pre };   // 12-10：戦闘開始は少し長く止まる（前は0.55秒）
-    if (!BTRANS) { if (pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a"); }   // 12-26 演出ありは白くなりきったところで出す
+    if (enc) { enc.list = enc.list.concat(list); if (BT) BT.sq = BT.sq.concat(list); return; }   // 同時に入ったテリトリーはまとめて
+    enc = { t: 0, max: BTRANS ? TR_WAIT + TR_IN + TR_IN2 : BPAUSE ? 1.0 : 0.55, list: list, tr: BTRANS, pre: !!pre };   // 12-10：戦闘開始は少し長く止まる（前は0.55秒）
+    if (!BTRANS) { if (pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a"); }
+    BT = { sq: list.slice(), kill: {}, order: [], ex: 0, g: 0, all: false };   // 12-26 演出ありは白くなりきったところで出す
     if (GAUGE) CHARS.forEach(function (C) { C.ag = pre && PRE_GAUGE ? 100 : Math.min(C.ag, 50); });   // 戦闘の始めはゲージ半分から（先制攻撃なら満タン）
     P.sk = null; P.charge = 0; P.charging = false;
   }
@@ -2136,7 +2151,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function victory(s) {
     s.engaged = false; s.cleared = true; s.respawn = 1e9;
     var L = TARGETS[s.members[0]];
-    if (SQ.every(function (q) { return q.cleared; })) {       // 部屋の敵をぜんぶたおした：大きめに
+    if (BTRANS) { if (BT && SQ.every(function (q) { return q.cleared; })) BT.all = true; }   // 12-26 たおしたことは終わりの結果の枠に書く
+    else if (SQ.every(function (q) { return q.cleared; })) {       // 部屋の敵をぜんぶたおした：大きめに
       note("部屋の敵を ぜんぶたおした！", "big", "この部屋で　経験値 +" + roomEx + "　お金 +" + roomG + "G");
       if (!BGRP) roomRespawn = 8;   // 12-22 グループごとの形では、たおしたグループはその階のあいだ復活しない
     } else if (s.members.length > 1) note((L.big ? "大スライム" : "スライム") + "の群れを たおした", "win");
@@ -3245,13 +3261,15 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
     if (enc) {                                     // ‼️ のあいだは少し止まる
       enc.t += 1 / 60;
-      if (enc.tr && !enc.sp && enc.t >= TR_IN) { enc.sp = true; spawnBattle(enc); if (enc.pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a"); }   // 12-26 白くなりきった瞬間に敵と仲間が出る
+      if (enc.tr && !enc.sw && enc.t >= TR_WAIT) { enc.sw = true; sfx2("battle.spin"); }   // 12-26 回りはじめにシューという音
+      if (enc.tr && !enc.sp && enc.t >= TR_WAIT + TR_IN) { enc.sp = true; spawnBattle(enc); if (enc.pre) cBanner("先制攻撃！", "#ffd84a"); }   // 12-26 白くなりきった瞬間に敵と仲間が出る（「戦闘開始！」は出さない。先制のときだけ出す）   // 12-26 白くなりきった瞬間に敵と仲間が出る
       if (enc.t >= enc.max) { var e0 = enc; enc = null; if (!e0.sp) spawnBattle(e0); }
       return;
     }
     if (trOut) {                                   // 12-26 戦闘の終わり：暗くなって、操作キャラのいる所でもどる
+      if (trOut.wait) return;                      // 12-26 まっ暗のあいだに結果の枠。タップで進む
       trOut.t += 1 / 60;
-      if (!trOut.mid && trOut.t >= trOut.max / 2) { trOut.mid = true; inBattle = false; retractT = 0; P.sk = null; P.charge = 0; P.charging = false; encGrace = GRACE; cBanner("戦闘終了", "#ffd84a"); }
+      if (!trOut.mid && trOut.t >= trOut.max / 2) { trOut.mid = true; inBattle = false; retractT = 0; P.sk = null; P.charge = 0; P.charging = false; encGrace = GRACE; trOut.wait = true; showResult(); }
       if (trOut.t >= trOut.max) trOut = null;
       return;
     }
@@ -6736,17 +6754,17 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
 
   // 12-26 戦闘の入り：画面が残像を残しながら少し回って白く → 白い中で敵と仲間が出る → 白がひく。終わり：暗くなってもどる
   function drawTrans() {
-    var a = 0, wh = 0, bk = 0;
+    var a = 0, wh = 0, bk = 0, et = enc ? enc.t - TR_WAIT : 0;
     if (enc && enc.tr) {
-      if (enc.t < TR_IN) { a = enc.t / TR_IN; wh = a * a; } else wh = Math.max(0, 1 - (enc.t - TR_IN) / TR_IN2);
-    } else if (trOut) { var q = trOut.t / trOut.max; bk = q < 0.5 ? q * 2 : (1 - q) * 2; bk = Math.min(1, bk * 1.25); }
+      if (et < TR_IN) { a = Math.max(0, et / TR_IN); wh = a * a; } else wh = Math.max(0, 1 - (et - TR_IN) / TR_IN2);
+    } else if (trOut) { var q = trOut.t / trOut.max; bk = q < 0.5 ? q * 2 : (1 - q) * 2; bk = Math.min(1, bk * 1.25); if (trOut.wait) bk = 1; }
     fxCv.style.opacity = wh || bk ? String(1 - Math.max(wh, bk)) : "";
-    if (a > 0 && enc.t < TR_IN) {
+    if (a > 0 && et < TR_IN) {
       // 12-26 ユーザー：ゆっくり回す・すみに黒を出さない・残像はなめらかすぎず → 下に回る前の画面、上にコマ送りの残像3枚（6コマごとに取りかえ）
       var w = cv.width, h = cv.height, mk = function () { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
       if (!trBuf || trBuf.width !== w || trBuf.height !== h) { trBuf = mk(); trTmp = mk(); trGh = []; }
       var tc = trTmp.getContext("2d"), bc = trBuf.getContext("2d");
-      if (enc.t < 2 / 60 || !trBuf.ok) { bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, w, h); bc.drawImage(cv, 0, 0); trBuf.ok = true; trGh = []; trBuf.n = 0; }
+      if (!trBuf.ok) { bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, w, h); bc.drawImage(cv, 0, 0); trBuf.ok = true; trGh = []; trBuf.n = 0; }
       tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, w, h); tc.drawImage(cv, 0, 0);
       ctx.clearRect(0, 0, w, h); ctx.drawImage(trBuf, 0, 0);
       ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(a * a * 0.5); var sc = 1 + a * 0.2; ctx.scale(sc, sc); ctx.drawImage(trTmp, -w / 2, -h / 2); ctx.restore();
@@ -6756,6 +6774,23 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (wh > 0) { ctx.globalAlpha = Math.min(1, wh); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     if (bk > 0) { ctx.globalAlpha = bk; ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
   }
+  // 12-26 ユーザー：戦闘の終わりは、まっ暗のあいだに結果（たおした部隊・敵の一覧・経験値・お金・アイテム）。タップで進む
+  var bresEl = document.getElementById("bres");
+  function showResult() {
+    var B = BT || { sq: [], kill: {}, order: [], ex: 0, g: 0 }, L0 = B.sq.length ? TARGETS[SQ[B.sq[0]].members[0]] : null;
+    var ttl = L0 ? (L0.K && L0.K.nm ? L0.K.nm : L0.big ? "大スライム" : "スライム") + "の部隊を倒した" : "戦闘終了";
+    var h = "<div class='tt'>" + ttl + "</div>";
+    B.order.forEach(function (n) { h += "<div class='row'><span>" + n + "</span><b>×" + B.kill[n] + "</b></div>"; });
+    h += "<div class='sep'></div><div class='row'><span>経験値</span><b>" + B.ex + "</b></div><div class='row'><span>お金</span><b>" + B.g + "G</b></div><div class='row'><span>アイテム</span><b>なし</b></div>";
+    if (B.all) h += "<div class='sm'>部屋の敵をすべて倒した</div>";
+    h += "<span class='nx'>▼</span>";
+    var bx = bresEl.firstChild, r = cv.getBoundingClientRect(); bx.innerHTML = h; bx.style.left = Math.round(r.left + r.width / 2) + "px"; bx.style.top = Math.round(r.top + r.height / 2) + "px";
+    bresEl.className = "on"; bresEl.t0 = performance.now(); sfx2("battle.win");
+  }
+  function closeResult() { if (!trOut || !trOut.wait || performance.now() - (bresEl.t0 || 0) < 400) return; bresEl.className = ""; trOut.wait = false; BT = null; }
+  bresEl.addEventListener("click", closeResult);
+  bresEl.addEventListener("touchend", function (e) { e.preventDefault(); closeResult(); });
+  window.addEventListener("keydown", function (e) { if (bresEl.className && (e.key === "Enter" || e.key === " " || e.key === "z" || e.key === "j")) closeResult(); });
   // ---- 画面の大きさ ----
   // ---- 配置：スマホ＝プレイ画面の左右に操作 / iPad＝プレイ画面の下の帯に操作 ----
   var layout = "auto";

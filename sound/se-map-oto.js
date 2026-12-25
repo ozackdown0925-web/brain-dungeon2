@@ -68,6 +68,9 @@ var SE_MAP_OTO = {
 
   // ---- 戦闘のはじまり ----
   "battle":        "oto/rpg5-17-encounter.mp3",
+  "battle.start":  "oto/rpg1-07-message.mp3",     // ‼ のティリーン（12-26。聞いて合わなければ差しかえ）
+  "battle.first":  "oto/rpg1-07-message.mp3",
+  "battle.spin":   "oto/rpg5-17-encounter.mp3",   // 画面が回って白くなる（12-26）
 
   // ---- ダンジョン ----
   "chest":         "oto/rpg1-01-chest.mp3",
