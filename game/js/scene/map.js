@@ -27,7 +27,7 @@ BD.scenes = BD.scenes || {};
     ];
     BD.DUNGEONS.forEach(function (d) {
       var st = s.dungeons[d.id];
-      L.push({ n: d.name, k: "forest", x: d.x, y: d.y, d: d, sub: st ? (st.cleared ? "クリア" : st.floor + "階まで") : "NEW", go: function () { BD.go("dungeon", d); } });
+      L.push({ n: d.name, k: "forest", x: d.x, y: d.y, d: d, sub: st ? (st.cleared ? "クリア" : st.floor + "階まで") : "NEW", go: function () { openDetail(d); } });
     });
     return L;
   }
@@ -92,6 +92,64 @@ BD.scenes = BD.scenes || {};
   }
 
   var cv = null, g = null, cam = { x: 0, y: 0 }, goal = null, sel = null, ring = 0, raf = 0, mode = "region", list = null;
+  var lastSel = null;   // 地図を出て戻ったときも、選んでいた所を覚えておく
+
+  // その階に出る敵（企画用シート「敵」の「出る所」から。例「1-1 2階〜」「0 霧の森・1-1 1〜4階」「1-1 5階（中ボス）」）
+  function floorEnemies(id, floor) {
+    var out = [];
+    ((BD.DATA && BD.DATA.enemies) || []).forEach(function (e) {
+      String(e.where || "").split("・").forEach(function (seg) {
+        seg = seg.replace(/（.*?）/g, "").trim();
+        if (seg.split(" ")[0] !== id) return;
+        var m = seg.match(/(\d+)(?:〜(\d+))?階(〜)?/), ok = true;
+        if (m) { var a = +m[1], b = m[2] ? +m[2] : (m[3] ? 99 : a); ok = floor >= a && floor <= b; }
+        if (ok && out.indexOf(e.name) < 0) out.push(e.name);
+      });
+    });
+    return out;
+  }
+
+  // ダンジョンの詳細ウィンドウ（12-25 ユーザー）：名前と階・その階の情報・オーブ・助っ人・入る／閉じる。
+  // 画面は切りかえず地図の上に開くので、閉じても選んだ所はそのまま
+  function openDetail(d) {
+    var s = BD.Save.get(), st = s.dungeons[d.id] || { floor: 1, cleared: false };
+    var ORB = BD.State.ORB, R = { gold: 0, silver: 1, bronze: 2 };
+    var orbIdx = s.orbs.map(function (o, i) { return i; }).sort(function (a, b) { return R[s.orbs[a]] - R[s.orbs[b]] || a - b; });
+    var pick = orbIdx.length ? orbIdx[0] : -1, helper = "";
+    var ov = BD.el("div", "ov"), box = BD.el("div", "box glass detail");
+    ov.appendChild(box); BD.root().appendChild(ov);
+    function close() { ov.parentNode.removeChild(ov); }
+    function render() {
+      box.innerHTML = "";
+      box.appendChild(BD.el("h2", "", d.name + "　<span class='fl'>" + st.floor + "階" + (st.cleared ? "（クリア）" : "") + "</span>"));
+      var en = floorEnemies(d.id, st.floor);
+      box.appendChild(BD.el("div", "row", "<b>階の数</b>" + d.floors + "階"));
+      box.appendChild(BD.el("div", "row", "<b>出る敵</b>" + (en.length ? en.join("・") : "？？？")));
+      // オーブ（金→銀→銅の順。同じ色は1つにまとめる）
+      var orow = BD.el("div", "row", "<b>オーブ</b>"), seen = {};
+      if (!orbIdx.length) orow.appendChild(BD.el("span", "sub", "なし"));
+      orbIdx.forEach(function (i) {
+        var o = s.orbs[i]; if (seen[o]) return; seen[o] = true;
+        var cnt = s.orbs.filter(function (x) { return x === o; }).length;
+        orow.appendChild(BD.btn("<i class='dot' style='background:" + ORB[o].col + "'></i>" + ORB[o].name.replace("のオーブ", "") + "×" + cnt + "　" + (BD.State.START_MIN + ORB[o].add) + "分",
+          function () { pick = i; render(); }, "chip" + (s.orbs[pick] === o ? " on" : "")));
+      });
+      box.appendChild(orow);
+      // 助っ人（闘技場が開いたら保護者のパーティなどから選ぶ。いまは「なし」だけ）
+      var hrow = BD.el("div", "row", "<b>助っ人</b>");
+      hrow.appendChild(BD.btn("なし", function () { helper = ""; render(); }, "chip" + (helper === "" ? " on" : "")));
+      hrow.appendChild(BD.btn("？？？", function () { BD.note("まだ選べない"); }, "chip off"));
+      box.appendChild(hrow);
+      var bar = BD.el("div", "dbtns");
+      bar.appendChild(BD.btn("閉じる", close, "gray"));
+      bar.appendChild(BD.btn("入る", function () {
+        if (pick < 0) { BD.note("オーブがない"); return; }
+        close(); BD.go("dungeon", { d: d, orb: pick, helper: helper });
+      }, "gold" + (pick < 0 ? " off" : "")));
+      box.appendChild(bar);
+    }
+    render();
+  }
 
   function clampCam() {
     cam.x = Math.max(VW / K / 2, Math.min(WW - VW / K / 2, cam.x));
@@ -159,7 +217,7 @@ BD.scenes = BD.scenes || {};
     places().forEach(function (p) {
       var b = BD.btn(p.n + (p.sub ? "　<span class='sub'>" + p.sub + "</span>" : ""), function () {
         if (sel === p.n) { p.go(); return; }   // 2回目＝そこへ行く
-        sel = p.n; goal = { x: p.x, y: p.y };
+        sel = p.n; lastSel = p.n; goal = { x: p.x, y: p.y };
         renderList();
       }, "it" + (sel === p.n ? " on" : ""));
       list.appendChild(b);
@@ -176,8 +234,9 @@ BD.scenes = BD.scenes || {};
       g = cv.getContext("2d");
       r.appendChild(cv);
       list = BD.el("div", "list"); r.appendChild(list);
-      var home = places()[0];
-      cam.x = home.x; cam.y = home.y; clampCam(); goal = null; mode = "region"; sel = null;
+      var P = places(), home = P[0];
+      P.forEach(function (p) { if (p.n === lastSel) home = p; });
+      cam.x = home.x; cam.y = home.y; clampCam(); goal = null; mode = "region"; sel = lastSel;
       renderList();
       loop();
     },

@@ -57,3 +57,13 @@ canvas.worldmap{position:absolute;left:0;top:0;width:600px;height:400px;image-re
 .btn.it.on{-webkit-animation:selBlink 1s ease-in-out infinite;animation:selBlink 1s ease-in-out infinite}
 @-webkit-keyframes selBlink{50%{background:#4a4126;border-color:#ffe28a}}
 @keyframes selBlink{50%{background:#4a4126;border-color:#ffe28a}}
+/* ダンジョンの詳細ウィンドウ */
+.box.detail{left:60px;top:30px;width:700px;max-height:none;min-height:0}
+.box.detail .fl{font-size:15px;color:var(--ink)}
+.box.detail .row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0;font-size:15px}
+.box.detail .row b{display:inline-block;width:70px;color:var(--sub);font-weight:normal;font-size:13px}
+.btn.chip{margin:0;padding:5px 12px;font-size:14px}
+.btn.chip.on{border-color:var(--gold);background:#3a3220;color:var(--gold)}
+.btn.off{opacity:.45}
+.dbtns{text-align:right;margin-top:12px}
+.dbtns .btn{min-width:110px;text-align:center}
