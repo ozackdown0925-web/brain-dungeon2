@@ -87,7 +87,14 @@ var SE = (function () {
 
   function setOn(v) { on = !!v; try { localStorage.setItem(STORE, on ? "on" : "off"); } catch (e) { /* そのまま */ } if (on) unlock(); }
 
+  // 12-26 デバッグ部屋の音の確認用：ファイルを名前で直接鳴らす（場面の表を通さない。間引きもしない）
+  function playFile(file) {
+    if (!file) return;
+    unlock();
+    if (!ctx) return;
+    load(file).then(function (buf) { var s = ctx.createBufferSource(); s.buffer = buf; s.connect(gain); s.start(0); }, function () { /* そのまま */ });
+  }
   function setSet(v) { set = v === "oto" ? "oto" : "old"; try { localStorage.setItem(SET_STORE, set); } catch (e) { /* そのまま */ } if (ctx) preload(); }
 
-  return { play: play, unlock: unlock, setOn: setOn, isOn: function () { return on; }, fileOf: fileOf, setSet: setSet, getSet: function () { return set; } };
+  return { play: play, unlock: unlock, setOn: setOn, isOn: function () { return on; }, fileOf: fileOf, playFile: playFile, setSet: setSet, getSet: function () { return set; } };
 })();
