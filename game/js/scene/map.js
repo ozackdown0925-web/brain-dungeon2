@@ -249,6 +249,7 @@ BD.scenes = BD.scenes || {};
       list.appendChild(b);
     });
     list.appendChild(BD.el("div", "sp"));
+    list.appendChild(BD.btn("メニュー", function () { BD.openMenu("ウィロウデール"); }, "it"));
     list.appendChild(BD.btn("◀ フェルン村に戻る", function () { BD.go("town"); }, "it"));
   }
   function setMode(m) { mode = m; sel = null; renderList(); }

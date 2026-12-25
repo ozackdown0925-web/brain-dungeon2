@@ -80,6 +80,7 @@ BD.scenes = BD.scenes || {};
         list.appendChild(BD.btn(n, function () { BD.note(n + "（未実装）"); }, "it off"));
       });
       list.appendChild(BD.el("div", "sp"));
+      list.appendChild(BD.btn("メニュー", function () { BD.openMenu("フェルン村"); }, "it"));
       list.appendChild(BD.btn("霧の神殿へ", function () { BD.go("temple"); }, "it"));
       list.appendChild(BD.btn("地図へ（出発）▶", function () { BD.go("map"); }, "it go"));
       BD.music("town");
@@ -125,6 +126,7 @@ BD.scenes = BD.scenes || {};
         list.appendChild(BD.btn(n, function () { BD.note(n + "（未実装）"); }, "it off"));
       });
       list.appendChild(BD.el("div", "sp"));
+      list.appendChild(BD.btn("メニュー", function () { BD.openMenu("霧の神殿"); }, "it"));
       if (from === "zero") list.appendChild(BD.btn("フェルン村へ帰る ▶", function () { s.flags.home = true; BD.Save.write(); BD.go("town"); BD.note("村の施設と、ダンジョンへの出発ができるようになった"); }, "it go"));
       else if (from === "map") list.appendChild(BD.btn("◀ 地図に戻る", function () { BD.Save.write(); BD.go("map"); }, "it"));
       else {
