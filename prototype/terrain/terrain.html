@@ -102,7 +102,10 @@ html.pop body.nui .nb { display: none; }
 #npan .tabs button.odf { box-shadow: 0 0 8px rgba(255,160,60,0.9); }
 #npan .tabs button:disabled { opacity: 0.35; }
 #npan .pl.od { --c1: 255,170,70; border-color: #ffb54a; background: linear-gradient(160deg, rgba(255,170,70,0.55), rgba(60,24,8,0.8) 70%); box-shadow: 0 0 10px rgba(255,150,50,0.85); align-items: center; }
-#npan .pl.od .n { color: #fff2d0; }
+#npan .pl.od .n { color: #fff2d0; width: auto; }
+#npan .wrow { grid-column: span 2; display: flex; gap: 6px; height: calc(var(--ph, 36px) * 0.8); }
+#npan .wrow .wn { flex: 1; display: flex; align-items: center; padding: 0 12px; color: #fff; font-weight: 700; border-radius: 10px; background: linear-gradient(160deg, rgba(255,255,255,0.14), rgba(12,10,22,0.72) 60%); border: 2px solid rgba(190,215,255,0.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); text-shadow: 0 1px 2px #000; box-sizing: border-box; }
+#npan .wrow .sw { width: 22%; padding: 0; color: #fff; font-weight: 700; font-size: 0.9em; border-radius: 10px; background: linear-gradient(160deg, rgba(150,190,255,0.3), rgba(12,10,22,0.72) 60%); border: 2px solid rgba(190,215,255,0.9); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); text-shadow: 0 1px 2px #000; }
 .nb.od { box-shadow: 0 0 12px 4px rgba(255,150,50,0.9); --c1: 255,190,100; --c2: 170,80,20; }
 #npan .pl { position: relative; overflow: hidden; border-radius: 10px; padding: 0 10px; text-align: left; color: #fff; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
   --c1: 150,190,255; background: linear-gradient(160deg, rgba(var(--c1),0.22), rgba(12,10,22,0.72) 60%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
@@ -2453,6 +2456,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     staffA: [FIRE, HEAL, null], staffB: [null, null, null]
   };
   var WNAME = { sword: "剣", bow: "弓", staff: "杖" };
+  var WITEM = { sword: "鋼の剣", bow: "狩人の弓", staff: "樫の杖" };   // 12-25 試作の仮の武器の名前（技の札の上の段）
   var skCD = {};
   function cdA(key) { if (!skCD[key]) skCD[key] = [0, 0, 0]; return skCD[key]; }
   var PEACE_BTN = true, peaceShown = null;   // 戦闘の外は攻撃ボタンだけ出す（12-10）
@@ -2494,12 +2498,15 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var RACE = ["human", "elf", "beast"];   // 試作の仮：アレン＝人間・ミラ＝エルフ・ソラ＝獣人
   var LIMS = {
     // 名前の決まり（12-12）：12文字まで。6文字までの2つに分けられること（スマホでは2行。分ける所に「|」）
-    human: { name: "ブレイブブレード", br: "ブレイブ|ブレード", desc: "前へ大きく切りはらう" },
+    human: { name: "ブレイブブレード", br: "ブレイブ|ブレード", desc: "前へ大きく切りはらう",
+      // 12-25 ユーザー：人間のオーバードライブは持っている武器で変わる（武器の奥義）。試作は名前だけ変え、中身は剣と同じ
+      byW: { bow: { name: "ブレイブアロー", br: "ブレイブ|アロー", desc: "（仮）中身は剣と同じ" } } },
     elf:   { name: "精霊の光", desc: "見えている敵みんなに光の柱・仲間のHPを少し回復" },
     beast: { name: "野生の咆哮", desc: "まわりを大きくなぎはらい、敵をしばらく動けなくする" },
     dragon: { name: "竜の息吹", desc: "（まだ作っていない）" },
     fairy: { name: "妖精の舞", desc: "（まだ作っていない）" }
   };
+  function limOf(ci) { var L = LIMS[RACE[ci]], C = CHARS[ci]; return (L.byW && L.byW[C.wpns[C.w]]) || L; }
   function limInit() {   // CHARS ができてから呼ぶ
     try { var limSv = JSON.parse(localStorage.getItem("bd2-limit") || "null"); if (limSv && limSv.length === 3) CHARS.forEach(function (C, k) { C.lim = Math.max(0, Math.min(100, Number(limSv[k]) || 0)); }); } catch (e) {}
     CHARS.forEach(function (C) { if (typeof C.lim !== "number") C.lim = 0; });
@@ -2524,7 +2531,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (!lb) { lb = document.createElement("span"); lb.className = "limbtn"; el.appendChild(lb); }
       if (limReady(i)) {   // 文字の大きさはカードの幅に合わせる（スマホのせまいカードでもおさまるように）
         // 技名だけ（説明の文は出さない）。文字の大きさは名前の長さで変えず、画面ごとに1つ（iPad 14・スマホ 11）。スマホは「|」の所で2行に（12-12 ユーザー）
-        var L0 = LIMS[RACE[i]], narrow = el.clientWidth < 120, parts = (L0.br || L0.name).split("|");
+        var L0 = limOf(i), narrow = el.clientWidth < 120, parts = (L0.br || L0.name).split("|");
         lb.innerHTML = "<span style='font-size:" + (narrow ? 11 : 14) + "px;line-height:1.2;text-align:center'>" + (narrow ? parts.join("<br>") : parts.join("")) + "</span>";
       }
     }
@@ -2560,8 +2567,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!A || C.lim < 100 || !inBattle || dark) return;
     if (ci === ctrl) { P.sk = null; aimAt(); }
     C.lim = 0; limSave(); limArm = null; skShown = ["", "", ""]; atkBtn.className = ""; atkShown = "x";
-    dark = { t: 0, max: DARK_T, name: LIMS[RACE[ci]].name, lv: 3, lim: true, ci: ci, ally: A.al || null, show: true };
-    note(C.name + "の " + LIMS[RACE[ci]].name, ci === ctrl ? "skill" : "ally");
+    dark = { t: 0, max: DARK_T, name: limOf(ci).name, lv: 3, lim: true, ci: ci, ally: A.al || null, show: true };
+    note(C.name + "の " + limOf(ci).name, ci === ctrl ? "skill" : "ally");
     refreshLim(true);
   }
   // 大技の中身（試作の仮。種族ごとに1つ。強さはあとで表で決める）
@@ -5988,7 +5995,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     h += win("⏸ 時間停止中", [
       btn("c:item", "道具", "", top === "item", false),
       btn("c:map", "地図", "", top === "map"),
-      btn("c:wpn", "持ちかえ", "", top === "wpn"),
+      nuiOn() ? "" : btn("c:wpn", "持ちかえ", "", top === "wpn"),   // 12-25 ボタン4つの形では技の札の上の「持替」で
       btn("c:tac", "作戦", "", top === "tac"),
       btn("c:run", "撤退", "", top === "run"),
       nuiOn() ? btn("c:swap", "交代", "", top === "swap") : "",
@@ -6171,6 +6178,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     itemFx = { t: 0, max: 0.9, ci: ci, item: I, done: false };   // 演出はメニューから使うときと同じ
     P.busy = 0.9; P.sk = null; P.charge = 0; P.charging = false; refreshCards();
   }
+  function nSwapW(ci) {
+    var C = CHARS[ci]; if (!NP || NP.k !== "sk" || C.wpns.length < 2) return;
+    C.w = (C.w + 1) % C.wpns.length; if (ci === ctrl) syncWpn();
+    effects.push({ type: "flash", t: 0, max: 0.15, lv: 0 }); nKey = ""; refreshCards();
+  }
   function allyPlate(k, sel, dis, act) {
     var C = CHARS[k];
     return "<button class='pl wd" + (sel ? " sel" : "") + (dis ? " dis" : "") + "' data-n='" + act + ":" + k + "'><span class='n'>" + C.name + "</span><span class='hb'><i><b style='width:" + Math.round(C.hp / C.hpMax * 100) + "%'></b></i><i class='m'><b style='width:" + Math.round(C.mp / C.mpMax * 100) + "%'></b></i></span><span class='hn'>" + (C.down ? "たおれた" : C.hp + "/" + C.hpMax) + "</span></button>";
@@ -6182,7 +6194,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         h += "<div class='tabs'>";
         for (var tb = 0; tb < 3; tb++) h += "<button class='" + (tb === ctrl ? "me" : "") + (tb === NP.ci ? " on" : "") + (odOk(tb) ? " odf" : "") + "' data-n='t:" + tb + "'" + (nTabOk(tb) ? "" : " disabled") + ">" + CHARS[tb].name + "</button>";
         h += "</div>";
-        if (odOk(NP.ci)) h += "<button class='pl wd od' data-n='o:" + NP.ci + "'><span class='n'>" + LIMS[RACE[NP.ci]].name + "</span></button>";   // 12-21 オーバードライブ：満タンで札の上に
+        if (odOk(NP.ci)) h += "<button class='pl wd od' data-n='o:" + NP.ci + "'><span class='n'>OD : " + limOf(NP.ci).name + "</span></button>";   // 12-21 オーバードライブ：満タンで札の上に（12-25 頭に「OD : 」）
+        var WC = CHARS[NP.ci];   // 12-25 ユーザー：今の武器の名前と持替（押した時点で持ちかえ、札がその武器の技に）
+        if (WC.wpns.length > 1) h += "<div class='wrow'><span class='wn'>" + (WITEM[WC.wpns[WC.w]] || WNAME[WC.wpns[WC.w]]) + "</span><button class='sw' data-n='w:" + NP.ci + "'>持替</button></div>";
       }
     }
     if (mode === "oT") {
@@ -6231,6 +6245,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (a[0] === "t") { if (NP && NP.k === "sk" && nTabOk(v)) { NP.ci = v; nKey = ""; refreshCards(); } }
     else if (a[0] === "q") nPickOrd(v);
     else if (a[0] === "r") { if (NP && NP.k === "oT" && !CHARS[v].down) { NP.hc = v; nKey = ""; refreshCards(); } }
+    else if (a[0] === "w") nSwapW(v);
     else if (a[0] === "o") { if (odOk(v)) { NP = null; nKey = ""; atkShown = "x"; fireLimit(v); } }
   });
   // 4つのボタンを攻撃ボタンのまわりに：道具＝左、技＝ななめ上、メニュー＝真上（小さめ）
