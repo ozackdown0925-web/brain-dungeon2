@@ -532,6 +532,16 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button data-pre="0">ごほうびなし（前の形）</button>
       </div>
       <div class="grp">
+        <div class="lbl">戦闘の入りと終わり（12-26：入り＝残像を残して回りながら白く、その中で敵と仲間が出る／終わり＝暗くなってもどる。もどったあと3秒はエンカウントなし・先制なし）</div>
+        <button data-btr="1">演出あり</button>
+        <button data-btr="0">前の形</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">敵のグループ（12-22 ユーザー：戦闘中はほかのグループを出さず、加わってもこない。たおしたグループはその階のあいだ復活しない）</div>
+        <button data-bgr="1">グループごと</button>
+        <button data-bgr="0">前の形（戦闘中に加わる・部屋の敵が8秒でもどる）</button>
+      </div>
+      <div class="grp">
         <div class="lbl">戦闘開始・戦闘終了で止まる（12-10）</div>
         <button data-bps="1">止まる（開始1秒・終了0.8秒）</button>
         <button data-bps="0">前の形（開始0.55秒・終了は止まらない）</button>
@@ -607,15 +617,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
 
 <div id="rotate">横向きにしてください<br><span style="font-size:13px;color:var(--dim)">このゲームは横持ちで遊びます</span></div>
 
-<!-- 12-24 効果音：場面ごとの割り当て表（sound/se-map.js）としくみ（sound/se.js） -->
-<script src="../../../sound/se-map.js?v=1226"></script>
-<script src="../../../sound/se-map-oto.js?v=1226"></script>
-<script src="../../../sound/se.js?v=1226d"></script>
-<script src="../../../sound/bgm.js?v=1225"></script>
 <script>
 (function () {
   "use strict";
-  function sfx(n) { if (window.SE) SE.play(n); }   // 12-24 効果音（場面の名前は sound/se-map.js）
   var W = 480, H = 272, T = 16, COLS = 30, ROWS = 17, VW = 480, VH = 272, camX = 0, camY = 0;   // W,H＝部屋の大きさ / VW,VH＝画面に映る大きさ
   var cv = document.getElementById("screen");
   var ctx = cv.getContext("2d");
@@ -1300,7 +1304,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (fled) note("戦闘から にげた", "info");
     drawMini();
   }
-  function inactive(t) { return t.down > 0 || t.hid || t.gone; }
+  function inactive(t) { return t.down > 0 || t.hid || t.gone || (BGRP && inBattle && t.sq != null && SQ[t.sq] && !SQ[t.sq].engaged && !SQ[t.sq].cleared); }   // 12-22 戦闘中のほかのグループは、いないものとしてあつかう
   function buildRoom(cols) {
     var rows = cols === 48 ? 27 : cols === 46 ? 25 : cols === 30 ? 17 : cols === 26 ? 15 : 12;
     roomCols = cols; COLS = cols; ROWS = rows; W = cols * T; H = rows * T; roomCv = null; wideNow = false; WIDE_T = 0; TREES = [];
@@ -1398,10 +1402,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (sneak) dmg = sneakDmg(t, dmg);
     if (t.K && !t.dummy) {   // 12-22 敵ごとの弱点（弱 1.5・耐 0.5・無 0）と、盾持ちの正面
       var mu = ekMult(t, el, kind), tc0 = tcenter(t);
-      if ((t.K.guard || (t.K.guardTimed && t.guardT > 0)) && ang != null && S0.engaged) { var fa = Math.atan2(t.ay, t.ax), fr = Math.cos(ang + Math.PI - fa); if (fr > 0.4) { mu *= 0.2; sfx("hit.guard"); ekTxt(tc0.x, tc0.y - 18, "ガード", "#c0d8ff"); } }
-      if (mu !== 1) { dmg = Math.max(mu === 0 ? 0 : 1, Math.round(dmg * mu)); if (mu > 1) { sfx("hit.weak"); ekTxt(tc0.x, tc0.y - 22, "弱点！", "#ffd84a"); } else if (mu < 1 && !((t.K.guard || t.K.guardTimed) && mu <= 0.2)) { sfx("hit.resist"); ekTxt(tc0.x, tc0.y - 22, mu === 0 ? "効かない" : "いまひとつ", "#a0a0b0"); } }
+      if ((t.K.guard || (t.K.guardTimed && t.guardT > 0)) && ang != null && S0.engaged) { var fa = Math.atan2(t.ay, t.ax), fr = Math.cos(ang + Math.PI - fa); if (fr > 0.4) { mu *= 0.2; ekTxt(tc0.x, tc0.y - 18, "ガード", "#c0d8ff"); } }
+      if (mu !== 1) { dmg = Math.max(mu === 0 ? 0 : 1, Math.round(dmg * mu)); if (mu > 1) ekTxt(tc0.x, tc0.y - 22, "弱点！", "#ffd84a"); else if (mu < 1 && !((t.K.guard || t.K.guardTimed) && mu <= 0.2)) ekTxt(tc0.x, tc0.y - 22, mu === 0 ? "効かない" : "いまひとつ", "#a0a0b0"); }
     }
-    sfx(el ? "hit." + el : "hit." + (kind || "magic"));   // 12-24 当たった音（術は属性・物理は斬打刺）
     t.hp -= dmg; t.flash = 0.15; t.shk = t.big ? 0.15 : 0.2;
     if (t.dummy) {   // 12-19 訓練場の像：回数と合計を数える。こわれない
       if (t.dlast <= 0) { t.dn = 0; t.dsum = 0; }
@@ -1421,13 +1424,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
     if (t.hp <= 0) {
       t.hp = 0; t.down = 2.5; t.wind = 0; t.hop = 0;
-      t.kill = { k: killTest || kind || "magic", a: ang || 0, el: el || null }; sfx(t.big ? "kill.boss" : "kill." + t.kill.k);
+      t.kill = { k: killTest || kind || "magic", a: ang || 0, el: el || null };
       if (t.big) { t.kill.boss = true; bossKO = { t: 0, tg: t }; }   // 11-20 ボス：時間を止めて画面が2回光り、シルエットになってから くずれる    // 11-20 たおした攻撃の種類で倒れ方を変える（斬・打・刺・魔法）
       var ex = t.big ? 30 : 8, g = t.big ? 25 : 6;          // 経験値とお金は1体ごとに入る
       roomEx += ex; roomG += g;
       pops.push({ x: c.x, y: c.y - 24, t: -0.25, val: "+" + ex + "EXP +" + g + "G", lv: 0, small: true });
     }
-    if (sneak && !S0.engaged) engage(t.sq, PRE_ALL || kind === "slash");   // 12-10：気づかれる前に当てた＝先制攻撃（近くの攻撃だけ。弓・魔法は気づかれるだけ）   // 攻撃が当たったら気づく
+    if (sneak && !S0.engaged) engage(t.sq, !(encGrace > 0) && (PRE_ALL || kind === "slash"));   // 12-26 もどったあと少しのあいだは先制にしない   // 12-10：気づかれる前に当てた＝先制攻撃（近くの攻撃だけ。弓・魔法は気づかれるだけ）   // 攻撃が当たったら気づく
     return true;
   }
 
@@ -1522,7 +1525,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var c = pcenter(), ang = Math.atan2(P.ay, P.ax);
     if (peaceShown && PRE_TOUCH) {               // 12-10：戦闘の外の「先制」は、どの武器でも同じ動き。ダメージなし、当たれば敵がひるんで先制攻撃
       // 12-12 武器はしまったまま、素手でなぐる（どの武器も同じ）。前へ少しふみこみ、こぶしの所に小さな火花
-      P.busy = 0.22; P.punch = { t: 0, max: 0.18, ax: Math.cos(ang), ay: Math.sin(ang) }; sfx("attack.punch");
+      P.busy = 0.22; P.punch = { t: 0, max: 0.18, ax: Math.cos(ang), ay: Math.sin(ang) };
       effects.push({ type: "spark", x: c.x + Math.cos(ang) * 12, y: c.y + Math.sin(ang) * 12, t: 0, max: 0.15, lv: 0 });
       var got = false;
       TARGETS.forEach(function (t) {
@@ -1532,19 +1535,19 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         var da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
         if (da * 180 / Math.PI > 60) return;
         t.flash = 0.15; t.stun = 0.9; t.kbx = dx / (dist || 1) * 0.3; t.kby = dy / (dist || 1) * 0.3; t.wind = 0; t.hop = 0;
-        if (!got) { got = true; freeze = 4; sfx("hit.first"); pops.push({ x: tc.x, y: tc.y - 14, t: 0, val: "先制！" }); engage(t.sq, true); }
+        if (!got) { got = true; freeze = 4; var pre0 = !(encGrace > 0); if (pre0) pops.push({ x: tc.x, y: tc.y - 14, t: 0, val: "先制！" }); engage(t.sq, pre0); }   // 12-26 もどったあとの少しのあいだは先制にしない
       });
       return;
     }
     var melee0 = !!peaceShown && wpn !== "sword";   // （前の形）戦闘の外の「先制」は近くの攻撃だけ。弓・杖は近くをたたく（遠くへは うたない）
     if (melee0) lv = 0;
     if (wpn === "staff" && !melee0) {
-      P.busy = 0.24; sfx("attack.staff");
+      P.busy = 0.24;
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * [150, 180, 210][lv], vy: P.ay * [150, 180, 210][lv], dist: 0, max: [110, 160, 220][lv], dmg: Math.max(1, Math.round([9, 16, 26][lv] * ATKPOW)), lv: lv, pierce: false, hit: [], fire: true });
     } else if (wpn === "sword" || melee0) {
       var s = SWORD[lv];
       if (melee0) s = { r: s.r - 2, arc: s.arc, dmg: Math.round(s.dmg * 0.7), busy: s.busy, stop: s.stop };
-      P.busy = s.busy; sfx("attack.sword"); startSwing(P, ang, s.arc, Math.max(0.2, lv === 2 ? 0.28 : 0.16), s.arc >= 360 ? 1.6 : 2.5);
+      P.busy = s.busy; startSwing(P, ang, s.arc, Math.max(0.2, lv === 2 ? 0.28 : 0.16), s.arc >= 360 ? 1.6 : 2.5);
       effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: s.r, arc: s.arc, t: 0, max: WIDE_SLASH ? (lv === 2 ? 0.32 : 0.22) : (lv === 2 ? 0.28 : 0.16), lv: ATKLV >= 0 ? ATKLV : lv });   // 太い斬撃のときは少し長く見せる
       var hit = false;
       TARGETS.forEach(function (t) {
@@ -1556,7 +1559,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (hit) { freeze = ATKLV >= 0 ? [2, 4, 7][ATKLV] : ATKPOW < 1 ? 1 : s.stop; if (lv === 2 || ATKLV === 2) shake = 0.2; }
     } else {
       var b = BOW[lv];
-      P.busy = b.busy; sfx("attack.bow");
+      P.busy = b.busy;
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * b.v, vy: P.ay * b.v, dist: 0, max: b.range, dmg: Math.max(1, Math.round(b.dmg * ATKPOW)), lv: lv, pierce: b.pierce, hit: [] });
       if (lv === 2) shake = 0.1;
     }
@@ -1626,7 +1629,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (P.sk && !P.sk.bu && P.sk.fireT && !(P.sk.fromAtk && P.sk.held)) { var d = SKILLS[P.sk.set][P.sk.i], pc = pcenter(); if (d.dk !== "show") drawGather(pc.x, P.y + 6, P.sk.t / burstAt(P.sk.fireT), 0, (d && BURST_COL[d.el]) || "#cfe8ff"); }
     allies.forEach(function (a) { var o = a.order; if (a.out && o && !o.bu && o.inr && o.fireT && o.sk.dk !== "show") drawGather(a.x + 8, a.y + 6, o.t / burstAt(o.fireT), a.ci * 1.3, BURST_COL[o.sk.el] || "#cfe8ff"); });
   }
-  function castBurst(x, y, d) { sfx("cast." + ((d && d.el) || "none")); effects.push({ type: "burst", x: x, y: y, t: 0, max: CAST_DOT ? 0.3 : 0.5,   /* 12-20 ユーザー「もっさり」→ドット風は0.3秒 */ col: (d && BURST_COL[d.el]) || "#ffffff", seed: Math.random() * 6.28 }); }
+  function castBurst(x, y, d) { effects.push({ type: "burst", x: x, y: y, t: 0, max: CAST_DOT ? 0.3 : 0.5,   /* 12-20 ユーザー「もっさり」→ドット風は0.3秒 */ col: (d && BURST_COL[d.el]) || "#ffffff", seed: Math.random() * 6.28 }); }
   function updateEffects() {
     var dt = 1 / 60, i;
     if (shake > 0) shake -= dt;
@@ -1808,6 +1811,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     ctx.restore();
   }
   // 12-10 サーチ範囲：前に向いた扇（半分の角度55度）。すぐそば（12ドット＝ぶつかるくらい）は向きに関係なく気づく。SEARCH="circle" は前のまるい範囲
+  // 12-26 ユーザー：戦闘の入り（回りながら白く・残像）と終わり（暗くなってもどる）、もどったあとは少しエンカウントなし
+  var BGRP = true;   // 12-22 ユーザー：敵はグループ単位。戦闘中はほかのグループを出さない・たおしたら復活しない
+  var BTRANS = true, TR_IN = 0.55, TR_IN2 = 0.4, TR_OUT = 0.9, GRACE = 3, trOut = null, encGrace = 0, trBuf = null, trTmp = null;
   var BPAUSE = true, endPause = 0, SEARCH = "fan", PRE_GAUGE = true, PRE_TOUCH = true, PRE_ALL = false, TER_BATTLE = false, FAN_HALF = 55 * Math.PI / 180, NEAR_R = 12;
   function seesAt(s, L, mx, my) {
     var c = tcenter(L), dx = mx - c.x, dy = my - c.y, d2 = dx * dx + dy * dy;
@@ -1869,6 +1875,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (t.dummy) { drawDummy(t); return; }
     if (t.hid || t.gone) return;
     var S0 = SQ[t.sq];
+    if (BGRP && inBattle && S0 && !S0.engaged && !S0.cleared) return;   // 12-22 戦闘中はほかのグループを見せない
     if (t.leader && !S0.engaged && t.down <= 0) {
       var alive = S0.members.filter(function (j) { return !TARGETS[j].gone && TARGETS[j].down <= 0; }).length;
       if (showTer && S0.link >= 0 && !SQ[S0.link].engaged) {     // いっしょに来る部隊を点線でつなぐ
@@ -1960,7 +1967,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var Cp = CHARS[m.ci];
     if (Cp.inv > 0) return;   // 12-19 パリィのあとの無敵
     if (Cp.parry > 0) {   // 12-19 パリィ：1回受け止めたら解除、そのあと少し無敵。ふつうの攻撃は 0、大技・範囲は半減
-      Cp.parry = 0; Cp.inv = PARRY_INV; sfx("parry.block");
+      Cp.parry = 0; Cp.inv = PARRY_INV;
       freeze = Math.max(freeze, 8); shake = Math.max(shake, 0.12);   // 一瞬止めて分かりやすく
       effects.push({ type: "parring", x: m.x + 8, y: m.y + 8, t: 0, max: 0.45, r: 34 });
       effects.push({ type: "parring", x: m.x + 8, y: m.y + 8, t: -0.1, max: 0.45, r: 24 });
@@ -1969,7 +1976,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (!bigHit) return;
       dmg = Math.max(1, Math.round(dmg * PARRY_BIG));
     }
-    pops.push({ x: m.x + 8, y: m.y - (big ? 20 : 12), t: 0, val: dmg, lv: 0, hurt: true }); sfx(m.me ? "hurt.me" : "hurt.ally");
+    pops.push({ x: m.x + 8, y: m.y - (big ? 20 : 12), t: 0, val: dmg, lv: 0, hurt: true });
     if (m.me) P.hurt = 0.4; else m.al.hurt = 0.4;
     (m.me ? P : m.al).shk = 0.22;
     shake = Math.max(shake, 0.08);
@@ -2014,7 +2021,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function knockOut(ci) {
     var C = CHARS[ci];
-    C.down = true; C.hp = 0; C.poison = 0; sfx(ci === ctrl ? "down.me" : "down.ally");
+    C.down = true; C.hp = 0; C.poison = 0;
     note(C.name + "は たおれた", "down");
     if (ci !== ctrl) return;
     P.sk = null; P.charge = 0; P.charging = false; P.dash = null; P.mot = null; P.lift = 0;
@@ -2068,7 +2075,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (s.cleared) return;
       var L = TARGETS[s.members[0]];
       if (!s.engaged) {
-        if (inactive(L)) return;
+        if (inactive(L) || encGrace > 0 || (BGRP && (inBattle || trOut))) return;   // 12-26 戦闘が終わってもどったあと少しのあいだはエンカウントなし
         var c = tcenter(L), hit = false;
         partyList().forEach(function (m) { var mx = m.x + 8, my = m.y + 8, dx = c.x - mx, dy = c.y - my; if (!hit && seesAt(s, L, mx, my) && los(mx, my, c.x, c.y)) hit = true; });   // 仲間がテリトリーに入っても参戦してくる
         if (hit) engage(si);
@@ -2085,12 +2092,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (inBattle && !any) {
       if (endWait <= 0) endWait = 2;
       endWait -= dt;
-      if (endWait <= 0) { endWait = 0; inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); if (BPAUSE) endPause = 0.8; }   // 12-10：戦闘終了でも少し止まる
+      if (endWait <= 0) { endWait = 0; if (BTRANS) trOut = { t: 0, max: TR_OUT, mid: false }; else { inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); if (BPAUSE) endPause = 0.8; } }   // 12-10：戦闘終了でも少し止まる
     } else endWait = 0;
     if (retractT > 0) {
       retractT -= dt;
       if (retractT <= 0 && !inBattle) allies.forEach(function (a) { if (a.out) effects.push({ type: "poof", x: a.x + 8, y: a.y + 4, t: 0, max: 0.35 }); });   // 仲間がもどって消える
     }
+    if (encGrace > 0) encGrace -= dt;
     if (banner) { banner.t += dt; if (banner.t >= banner.max) banner = null; }
     if (roomRespawn > 0) { roomRespawn -= dt; if (roomRespawn <= 0) { SQ.forEach(resetSquad); roomEx = 0; roomG = 0; } }   // 試作用：部屋の敵がもどる
   }
@@ -2099,10 +2107,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (l >= 0 && !SQ[l].engaged && !SQ[l].cleared && !inactive(TARGETS[SQ[l].members[0]])) list.push(l);   // つながっている部隊もいっしょに来る
     list.forEach(function (k) { SQ[k].engaged = true; });
     if (inBattle) { marks2.push({ t: 0, list: list }); spawnBattle({ list: list }); return; }   // 戦闘中に加わる敵は止めずに ‼ だけ
-    sfx(pre ? "battle.first" : "battle.start");
     if (enc) { enc.list = enc.list.concat(list); return; }   // 同時に入ったテリトリーはまとめて
-    enc = { t: 0, max: BPAUSE ? 1.0 : 0.55, list: list };   // 12-10：戦闘開始は少し長く止まる（前は0.55秒）
-    if (pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a");
+    enc = { t: 0, max: BTRANS ? TR_IN + TR_IN2 : BPAUSE ? 1.0 : 0.55, list: list, tr: BTRANS, pre: !!pre };   // 12-10：戦闘開始は少し長く止まる（前は0.55秒）
+    if (!BTRANS) { if (pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a"); }   // 12-26 演出ありは白くなりきったところで出す
     if (GAUGE) CHARS.forEach(function (C) { C.ag = pre && PRE_GAUGE ? 100 : Math.min(C.ag, 50); });   // 戦闘の始めはゲージ半分から（先制攻撃なら満タン）
     P.sk = null; P.charge = 0; P.charging = false;
   }
@@ -2130,7 +2137,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var L = TARGETS[s.members[0]];
     if (SQ.every(function (q) { return q.cleared; })) {       // 部屋の敵をぜんぶたおした：大きめに
       note("部屋の敵を ぜんぶたおした！", "big", "この部屋で　経験値 +" + roomEx + "　お金 +" + roomG + "G");
-      roomRespawn = 8;
+      if (!BGRP) roomRespawn = 8;   // 12-22 グループごとの形では、たおしたグループはその階のあいだ復活しない
     } else if (s.members.length > 1) note((L.big ? "大スライム" : "スライム") + "の群れを たおした", "win");
     if (!SQ.some(function (q) { return q.engaged; })) {
       // 戦闘終了は updateEncounter で2秒待ってから出す
@@ -2485,7 +2492,6 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var healTgt = -1, HEAL_R = 44;
   function lowestHp() { var b = -1, br = 2; CHARS.forEach(function (C, k) { if (C.down) return; var r = C.hp / C.hpMax; if (r < br) { br = r; b = k; } }); return b; }
   function healArea(hc, lv, pct) {
-    sfx("heal.hp");
     if (hc < 0 || CHARS[hc].down) hc = lowestHp();
     var tp = charPos(hc);
     CHARS.forEach(function (D, k) {
@@ -2648,7 +2654,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function doLimit(ci) {
     var A = limActor(ci); if (!A) return;
     var c = { x: A.x + 8, y: A.y + 4 }, ang = Math.atan2(A.ay, A.ax), r = RACE[ci];
-    LIM_NOW = true; HITBY = ci; sfx("overdrive");
+    LIM_NOW = true; HITBY = ci;
     if (r === "human") {
       startSwing(A.o, ang, 220, 0.35, 2.5);
       effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 64, arc: 220, t: 0, max: 0.4, lv: 2 });
@@ -2847,7 +2853,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var PARRY_T = [3, 4, 5], PARRY_BIG = 0.5, PARRY_INV = 0.8;   // PARRY_INV＝受け止めたあとの無敵（秒）   // 12-19 パリィ：続く秒（Lv1/2/3）、大技・範囲で通る割合
   function doSkill(set, i, lv) {
     if (SKILLS[set][i].fx === "parry") {
-      var cp = pcenter(); CHARS[ctrl].parry = PARRY_T[lv - 1]; P.busy = 0.2; sfx("parry.ready");
+      var cp = pcenter(); CHARS[ctrl].parry = PARRY_T[lv - 1]; P.busy = 0.2;
       effects.push({ type: "parring", x: cp.x, y: cp.y + 4, t: 0, max: 0.35, r: 18 });   // 使ったとき：自分のまわりに白い輪
       return;
     }
@@ -3238,7 +3244,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
     if (enc) {                                     // ‼️ のあいだは少し止まる
       enc.t += 1 / 60;
-      if (enc.t >= enc.max) { var e0 = enc; enc = null; spawnBattle(e0); }
+      if (enc.tr && !enc.sp && enc.t >= TR_IN) { enc.sp = true; spawnBattle(enc); if (enc.pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a"); }   // 12-26 白くなりきった瞬間に敵と仲間が出る
+      if (enc.t >= enc.max) { var e0 = enc; enc = null; if (!e0.sp) spawnBattle(e0); }
+      return;
+    }
+    if (trOut) {                                   // 12-26 戦闘の終わり：暗くなって、操作キャラのいる所でもどる
+      trOut.t += 1 / 60;
+      if (!trOut.mid && trOut.t >= trOut.max / 2) { trOut.mid = true; inBattle = false; retractT = 0; P.sk = null; P.charge = 0; P.charging = false; encGrace = GRACE; cBanner("戦闘終了", "#ffd84a"); }
+      if (trOut.t >= trOut.max) trOut = null;
       return;
     }
     if (dimRun) { dimRun.t += 1 / 60; if (dimRun.t >= dimRun.max) dimRun = null; }
@@ -3316,21 +3329,6 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   ];
   var TERRAIN = "mount3", FACET = true, BORDER_OLD = false, SIDE_OLD = false, STAGE = "mount", DROP_OLD = false, SHEER = true, MTN_OLD = false;
   try { if (/[?&]stage=forest/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; } if (/[?&]stage=cave/.test(location.search)) { STAGE = "cave"; TERRAIN = "cave"; EKSET = "1-2"; } } catch (e) {}   // 12-18 play/ のダンジョンは森の1階から
-  // 12-24 曲：ダンジョンの中は同じ曲（森だけ。ほかの地形はまだ曲がない）。ボス・ネームドと戦っているあいだだけ、それぞれの曲（幹部の曲は幹部戦ができたら）
-  // 12-25 ボス＝中ボス（コボルトの隊長）と主（ヌシ大スライム）。ネームド＝ほかの名前のある敵（オークの荒くれ）
-  if (EK.kcap) EK.kcap.bgm = "boss";
-  function fightBgm() {
-    if (!inBattle) return "";
-    var got = "";
-    for (var i = 0; i < TARGETS.length; i++) {
-      var t = TARGETS[i]; if (!SQ[t.sq] || !SQ[t.sq].engaged || inactive(t)) continue;
-      if ((t.K && t.K.bgm === "boss") || (!t.K && t.big)) return "boss";
-      if (t.named) got = "named";
-    }
-    return got;
-  }
-  function stageBgm() { if (window.BGM) BGM.play(fightBgm() || (STAGE === "forest" ? "forest" : "")); }
-  stageBgm();
   function chash(c, r, k) { var h = (c * 374761393 + r * 668265263 + k * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function paintCliff() {
     var r, c, x, y, i;
@@ -5367,7 +5365,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var FR = fRoom(), cx = P.x + 8, cy = P.y + 8;
     function near(q) { return q && Math.abs(cx - (q[0] * T + 8)) < 20 && Math.abs(cy - (q[1] * T + 8)) < 20; }
     if (FR.chest && !FCHEST[FROOM] && near(FR.chest)) {
-      FCHEST[FROOM] = 1; sfx("chest.open"); note("宝箱を開けた：回復薬を手に入れた（仮）", "info");
+      FCHEST[FROOM] = 1; note("宝箱を開けた：回復薬を手に入れた（仮）", "info");
       pops.push({ x: FR.chest[0] * T + 8, y: FR.chest[1] * T - 12, t: -0.2, val: "回復薬", lv: 1 }); drawMini();
     }
     if (FR.stone && !FSTONE && !inBattle && near(FR.stone)) {
@@ -5827,7 +5825,6 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function charObj(ci) { if (ci === ctrl) return P; for (var i = 0; i < allies.length; i++) if (allies[i].ci === ci) return allies[i]; return null; }
   function elHit(o, el) { o.elh = { el: el, t: 0 }; }
   function updateElHits() {
-    stageBgm();   // 12-24 ボス・ネームドとの戦いの曲の切りかえ
     var dt = 1 / 60;
     function tk(o) { if (o.elh) { o.elh.t += dt; if (o.elh.t >= EL_T) o.elh = null; } if (o.shk > 0) o.shk -= dt; }
     tk(P); allies.forEach(tk); TARGETS.forEach(tk);
@@ -6123,10 +6120,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     menuOpen = true; usedItem = false; keys = {}; pad.x = 0; pad.y = 0; atkHeld = false; knob.style.transform = "";
     P.sk = null; P.charge = 0; P.charging = false; P.lockFace = false;   // ため中の技はとりけし（試作）
     path = p0 || []; itemPage = 0;
-    dim.hidden = false; bm.hidden = false; renderMenu(); sfx("ui.open");
+    dim.hidden = false; bm.hidden = false; renderMenu();
   }
   function closeMenu() {
-    if (menuOpen) sfx("ui.close");
     menuOpen = false;
     if (!allyCh) popRestore();   // 右の操作ボタンをもとにもどす（仲間がためているあいだは仲間用のまま）
     menuOpen = false; path = []; dim.hidden = true; dim.className = ""; bm.hidden = true; skp.hidden = true; refreshCards();
@@ -6239,7 +6235,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var ci = path[2], C = CHARS[ci];
     {
       var I = ITEMS[path[1]]; I.n--; C.icd = itemCDmax;
-      closeMenu(); sfx("item.use");
+      closeMenu();
       // 演出：使う人（操作キャラ）が道具をかかげる → 相手に光 → 効く。そのあいだ使う人は止まる
       itemFx = { t: 0, max: 0.9, ci: ci, item: I, done: false };
       P.busy = 0.9; P.sk = null; P.charge = 0; P.charging = false;
@@ -6728,6 +6724,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     drawItemFx(); flushRings();
     drawEncounter();
     ctx.setTransform(1, 0, 0, 1, 0, 0);       // ここから下は画面に固定（スクロールしない）
+    drawTrans();
     if (dark && dark.show) { if (nuiOn()) nMsg(); else drawDarkName(); if (dark.t < 0.3) { ctx.globalAlpha = 0.75 * (1 - dark.t / 0.3); px(0, 0, VW, VH, "#ffffff"); ctx.globalAlpha = 1; } }
     else if (pauseGuide() && !nuiOn()) drawPauseGuide();   // 12-21 4つのボタンの形では、上の帯（ガラス）に出す
     else { if (!nuiOn()) drawNamedBar(); drawNotes(); }
@@ -6736,6 +6733,26 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (roomFade > 0) { ctx.globalAlpha = Math.min(1, roomFade / 0.4); px(0, 0, VW, VH, "#000000"); ctx.globalAlpha = 1; }   // 部屋を移ったとき：黒からだんだん明るく
   }
 
+  // 12-26 戦闘の入り：画面が残像を残しながら少し回って白く → 白い中で敵と仲間が出る → 白がひく。終わり：暗くなってもどる
+  function drawTrans() {
+    var a = 0, wh = 0, bk = 0;
+    if (enc && enc.tr) {
+      if (enc.t < TR_IN) { a = enc.t / TR_IN; wh = a * a; } else wh = Math.max(0, 1 - (enc.t - TR_IN) / TR_IN2);
+    } else if (trOut) { var q = trOut.t / trOut.max; bk = q < 0.5 ? q * 2 : (1 - q) * 2; bk = Math.min(1, bk * 1.25); }
+    fxCv.style.opacity = wh || bk ? String(1 - Math.max(wh, bk)) : "";
+    if (a > 0 && enc.t < TR_IN) {
+      var w = cv.width, h = cv.height;
+      if (!trBuf || trBuf.width !== w || trBuf.height !== h) { trBuf = document.createElement("canvas"); trBuf.width = w; trBuf.height = h; trTmp = document.createElement("canvas"); trTmp.width = w; trTmp.height = h; trBuf.fresh = true; }
+      if (enc.t < 2 / 60) trBuf.fresh = true;
+      var tc = trTmp.getContext("2d"); tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, w, h); tc.drawImage(cv, 0, 0);
+      ctx.clearRect(0, 0, w, h); ctx.fillStyle = "#08070c"; ctx.fillRect(0, 0, w, h);
+      ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(a * a * 0.6); var sc = 1 + a * 0.25; ctx.scale(sc, sc); ctx.drawImage(trTmp, -w / 2, -h / 2); ctx.restore();
+      if (!trBuf.fresh) { ctx.globalAlpha = 0.5; ctx.drawImage(trBuf, 0, 0); ctx.globalAlpha = 1; }   // 前のコマを残像に
+      var bc = trBuf.getContext("2d"); bc.setTransform(1, 0, 0, 1, 0, 0); bc.clearRect(0, 0, w, h); bc.drawImage(cv, 0, 0); trBuf.fresh = false;
+    }
+    if (wh > 0) { ctx.globalAlpha = Math.min(1, wh); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
+    if (bk > 0) { ctx.globalAlpha = bk; ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
+  }
   // ---- 画面の大きさ ----
   // ---- 配置：スマホ＝プレイ画面の左右に操作 / iPad＝プレイ画面の下の帯に操作 ----
   var layout = "auto";
@@ -7044,6 +7061,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < srs.length; i++) srs[i].className = srs[i].getAttribute("data-srch") === SEARCH ? "on" : "";
     var prs = document.querySelectorAll("button[data-pre]");
     for (i = 0; i < prs.length; i++) prs[i].className = (prs[i].getAttribute("data-pre") === "1") === PRE_GAUGE ? "on" : "";
+    var bgr = document.querySelectorAll("button[data-bgr]");
+    for (i = 0; i < bgr.length; i++) bgr[i].className = (bgr[i].getAttribute("data-bgr") === "1") === BGRP ? "on" : "";
+    var btr = document.querySelectorAll("button[data-btr]");
+    for (i = 0; i < btr.length; i++) btr[i].className = (btr[i].getAttribute("data-btr") === "1") === BTRANS ? "on" : "";
     var bps = document.querySelectorAll("button[data-bps]");
     for (i = 0; i < bps.length; i++) bps[i].className = (bps[i].getAttribute("data-bps") === "1") === BPAUSE ? "on" : "";
     var ptc = document.querySelectorAll("button[data-ptc]");
@@ -7159,6 +7180,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-pb]", function () { PEACE_BTN = this.getAttribute("data-pb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-srch]", function () { SEARCH = this.getAttribute("data-srch"); refreshButtons(); this.blur(); });
   bindAll("button[data-pre]", function () { PRE_GAUGE = this.getAttribute("data-pre") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-bgr]", function () { BGRP = this.getAttribute("data-bgr") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-btr]", function () { BTRANS = this.getAttribute("data-btr") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-bps]", function () { BPAUSE = this.getAttribute("data-bps") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-ptc]", function () { PRE_TOUCH = this.getAttribute("data-ptc") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-prea]", function () { PRE_ALL = this.getAttribute("data-prea") === "1"; refreshButtons(); this.blur(); });
@@ -7198,7 +7221,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-ekind]", function () { var ekv = this.getAttribute("data-ekind"); EKIND = ekv !== "0"; EKSET = ekv === "2" ? "1-2" : "1-1"; if (STAGE === "forest") { buildRoom(46); fit(); } refreshButtons(); this.blur(); });
   bindAll("button[data-hide]", function () { HIDE_SHOW = this.getAttribute("data-hide"); refreshButtons(); this.blur(); });
   bindAll("button[data-hideb]", function () { HIDE_BATTLE = this.getAttribute("data-hideb") === "1"; refreshButtons(); this.blur(); });
-  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = STAGE === "forest" ? "forest" : STAGE === "cave" ? "cave" : "mount3"; if (STAGE === "cave") { EKSET = "1-2"; } if (STAGE === "forest") { FROOM = FOREST_FLOOR.start; FENTER = ""; } roomCv = null; buildRoom(46); stageBgm(); refreshButtons(); fit(); this.blur(); });
+  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = STAGE === "forest" ? "forest" : STAGE === "cave" ? "cave" : "mount3"; if (STAGE === "cave") { EKSET = "1-2"; } if (STAGE === "forest") { FROOM = FOREST_FLOOR.start; FENTER = ""; } roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-sd]", function () { SIDE_OLD = this.getAttribute("data-sd") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-bo]", function () { BORDER_OLD = this.getAttribute("data-bo") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-mtn]", function () { MTN_OLD = this.getAttribute("data-mtn") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
