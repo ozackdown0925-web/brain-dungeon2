@@ -5,16 +5,22 @@
 var BGM_MAP = {
   "title":   "bgm_title.mp3",     // タイトル「旅立ちのうた」
   "general": "bgm_general.mp3",   // 幹部との戦い「解放への闘い」
-  "boss":    "",                  // ボス戦（まだ）
+  "boss":    "bgm_boss.mp3",      // ボス戦「強敵との闘い」
   "named":   "bgm_named.mp3",     // ネームドとの戦い「強襲」
   "forest":  "bgm_forest.mp3",    // 森のダンジョン「静かな森の中で」
-  "town":    ""                   // 村（まだ）
+  "town":    "bgm_town.mp3",      // 村「村の情景」
+  "temple":  "bgm_temple.mp3",    // 霧の神殿「霧の神殿」
+  "world":   "bgm_world.mp3"      // 地図「外の世界へ」
 };
 // 音楽の間（神殿の曲のギャラリー）に出す順と、曲名・流れる場面（2026-12-24）
 var BGM_LIST = [
   { id: "title",   name: "旅立ちのうた",   where: "タイトル" },
+  { id: "town",    name: "村の情景",       where: "村" },
+  { id: "temple",  name: "霧の神殿",       where: "霧の神殿" },
+  { id: "world",   name: "外の世界へ",     where: "地図" },
   { id: "forest",  name: "静かな森の中で", where: "森のダンジョン" },
   { id: "named",   name: "強襲",           where: "ネームドとの戦い" },
+  { id: "boss",    name: "強敵との闘い",   where: "ボスとの戦い" },
   { id: "general", name: "解放への闘い",   where: "幹部との戦い" }
 ];
 var BGM = (function () {
