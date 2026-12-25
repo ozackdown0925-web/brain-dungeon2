@@ -80,3 +80,7 @@ canvas.worldmap{position:absolute;left:0;top:0;width:600px;height:400px;image-re
 .blz i{font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px;border:1px solid var(--line);color:var(--sub)}
 .blz i.l1{color:#d08a52;border-color:#6b4a33}.blz i.l2{color:#d8dde8;border-color:#6b7080}.blz i.l3{color:#f2c14e;border-color:#8a7330}
 .dr .dbtns{margin-top:auto}
+.slot{margin:2px 0 10px;cursor:pointer}
+.slot .ocard{position:relative;padding-right:28px}
+.slot .ocard:after{content:"›";position:absolute;right:10px;top:50%;margin-top:-12px;font-size:22px;color:var(--sub)}
+.ov2 .box.picker{width:440px;height:340px;display:flex;flex-direction:column}

@@ -116,10 +116,27 @@ BD.scenes = BD.scenes || {};
     var R = { gold: 0, silver: 1, bronze: 2 };
     // オーブは1つずつ中身がちがうので、1つずつ並べる（金→銀→銅）。play/town.html（12-17）の詳細と同じ形
     var orbIdx = s.orbs.map(function (o, i) { return i; }).sort(function (a, b) { return R[s.orbs[a].c] - R[s.orbs[b].c] || a - b; });
-    var pick = orbIdx.length ? orbIdx[0] : -1, helper = "";
+    var pick = orbIdx.length ? orbIdx[0] : -1, helper = 0;
     var ov = BD.el("div", "ov"), box = BD.el("div", "box glass detail wide");
     ov.appendChild(box); BD.root().appendChild(ov);
     function close() { ov.parentNode.removeChild(ov); }
+    // 12-25 ユーザー：オーブも助っ人も中身が長くなるので、ウィンドウには選んだ物だけを出し、タップで選ぶ一覧を開く
+    var HELPERS = [{ n: "なし", sub: "3人で行く" }];   // 闘技場が開いたら保護者のパーティなどを足す
+    function picker(title, items, cur, onPick) {
+      var pv = BD.el("div", "ov2"), pb = BD.el("div", "box glass picker");
+      pb.appendChild(BD.el("h2", "", title));
+      var ls = BD.el("div", "olist");
+      items.forEach(function (it, k) {
+        var c = BD.el("div", "", it.html);
+        if (k === cur) c.firstChild.className += " sel";
+        c.addEventListener("click", function () { onPick(k); ov.removeChild(pv); render(); });
+        ls.appendChild(c);
+      });
+      pb.appendChild(ls);
+      var bar = BD.el("div", "dbtns"); bar.appendChild(BD.btn("戻る", function () { ov.removeChild(pv); }, "gray"));
+      pb.appendChild(bar); pv.appendChild(pb); ov.appendChild(pv);
+    }
+    function helperCard(h, sel) { return "<div class='ocard" + (sel ? " sel" : "") + "'><div class='on1'>" + h.n + "<span>" + h.sub + "</span></div></div>"; }
     function render() {
       box.innerHTML = "";
       var left = BD.el("div", "dl"), right = BD.el("div", "dr");
@@ -127,22 +144,23 @@ BD.scenes = BD.scenes || {};
       left.innerHTML = "<h2>" + d.name + "</h2><div class='sub'>ウィロウデール　全" + d.floors + "階　" + (st.cleared ? "クリア" : s.dungeons[d.id] ? "" : "NEW") + "</div>" +
         "<div class='fl'>" + st.floor + "階</div>" +
         "<table><tr><td>出る敵</td><td>" + (en.length ? en.join("・") : "？？？") + "</td></tr></table>";
-      var hrow = BD.el("div", "row", "<b>助っ人</b>");
-      hrow.appendChild(BD.btn("なし", function () { helper = ""; render(); }, "chip" + (helper === "" ? " on" : "")));
-      hrow.appendChild(BD.btn("？？？", function () { BD.note("まだ選べない"); }, "chip off"));
-      left.appendChild(hrow);
+      // オーブ（選んだ1つだけ。タップで一覧）
       right.appendChild(BD.el("div", "lh", "オーブ"));
-      var ol = BD.el("div", "olist");
-      if (!orbIdx.length) ol.appendChild(BD.el("p", "sub", "オーブがない"));
-      orbIdx.forEach(function (i) {
-        var c = BD.el("div", "", BD.orbCard(s.orbs[i], i === pick));
-        c.addEventListener("click", function () { pick = i; render(); });
-        ol.appendChild(c);
+      var oc = BD.el("div", "slot", pick >= 0 ? BD.orbCard(s.orbs[pick], true) : "<div class='ocard'><div class='on1'>オーブがない</div></div>");
+      if (pick >= 0) oc.addEventListener("click", function () {
+        picker("オーブ", orbIdx.map(function (i) { return { html: BD.orbCard(s.orbs[i]) }; }), orbIdx.indexOf(pick), function (k) { pick = orbIdx[k]; });
       });
-      right.appendChild(ol);
+      right.appendChild(oc);
+      // 助っ人（選んだ1人だけ。タップで一覧）
+      right.appendChild(BD.el("div", "lh", "助っ人"));
+      var hc = BD.el("div", "slot", helperCard(HELPERS[helper], true));
+      hc.addEventListener("click", function () {
+        picker("助っ人", HELPERS.map(function (h) { return { html: helperCard(h) }; }), helper, function (k) { helper = k; });
+      });
+      right.appendChild(hc);
       var bar = BD.el("div", "dbtns");
       bar.appendChild(BD.btn("閉じる", close, "gray"));
-      if (orbIdx.length) bar.appendChild(BD.btn("入る", function () { close(); BD.go("dungeon", { d: d, orb: pick, helper: helper }); }, "gold"));
+      if (pick >= 0) bar.appendChild(BD.btn("入る", function () { close(); BD.go("dungeon", { d: d, orb: pick, helper: helper ? HELPERS[helper].n : "" }); }, "gold"));
       else bar.appendChild(BD.btn("霧の神殿へ", function () { close(); BD.go("temple", "map"); }));
       right.appendChild(bar);
       box.appendChild(left); box.appendChild(right);
