@@ -26,6 +26,7 @@ BD.scenes = BD.scenes || {};
       { n: "霧の神殿", k: "temple", x: 392, y: 322, go: function () { BD.go("temple", "map"); } }
     ];
     BD.DUNGEONS.forEach(function (d) {
+      if (!BD.dungeonOpen(d)) return;
       var st = s.dungeons[d.id];
       L.push({ n: d.name, k: "forest", x: d.x, y: d.y, d: d, sub: st ? (st.cleared ? "クリア" : st.floor + "階まで") : "NEW", go: function () { openDetail(d); } });
     });
@@ -63,7 +64,8 @@ BD.scenes = BD.scenes || {};
     if (FOG && key === fogKey) return FOG;
     fogKey = key;
     var clear = {};
-    P.forEach(function (p) { var L = hcand(p.x / 2, p.y / 2); for (var i = 0; i < 3; i++) clear[L[i][0] + "," + L[i][1]] = true; });
+    // 晴れるのはその場所のまわりだけ（12-26 ユーザー：1-1 なのに地方1の霧がだいぶ晴れて違和感）。村は2つ、ほかは1つ
+    P.forEach(function (p) { var L = hcand(p.x / 2, p.y / 2), n = p.k === "town" ? 2 : 1; for (var i = 0; i < n; i++) clear[L[i][0] + "," + L[i][1]] = true; });
     function on(c, r) { return !clear[c + "," + r]; }
     var w = WW / 2, h = WH / 2;
     FOG = document.createElement("canvas"); FOG.width = w; FOG.height = h;
@@ -144,6 +146,15 @@ BD.scenes = BD.scenes || {};
       left.innerHTML = "<h2>" + d.name + "</h2><div class='sub'>ウィロウデール　全" + d.floors + "階　" + (st.cleared ? "クリア" : s.dungeons[d.id] ? "" : "NEW") + "</div>" +
         "<div class='fl'>" + st.floor + "階</div>" +
         "<table><tr><td>出る敵</td><td>" + (en.length ? en.join("・") : "？？？") + "</td></tr></table>";
+      var bar = BD.el("div", "dbtns");
+      bar.appendChild(BD.btn("閉じる", close, "gray"));
+      if (d.side) {   // 寄り道：霧が薄いのでオーブなし・時間の制限なしで入れる（12-24 決定）
+        right.appendChild(BD.el("div", "lh", "霧が薄い"));
+        right.appendChild(BD.el("div", "", "<div class='ocard'><div class='on1'>オーブなしで入れる<span>時間の制限なし</span></div></div>"));
+        bar.appendChild(BD.btn("入る", function () { close(); BD.go("dungeon", { d: d, side: true }); }, "gold"));
+        right.appendChild(bar); box.appendChild(left); box.appendChild(right);
+        return;
+      }
       // オーブ（選んだ1つだけ。タップで一覧）
       right.appendChild(BD.el("div", "lh", "オーブ"));
       var oc = BD.el("div", "slot", pick >= 0 ? BD.orbCard(s.orbs[pick], true) : "<div class='ocard'><div class='on1'>オーブがない</div></div>");
@@ -158,8 +169,6 @@ BD.scenes = BD.scenes || {};
         picker("助っ人", HELPERS.map(function (h) { return { html: helperCard(h) }; }), helper, function (k) { helper = k; });
       });
       right.appendChild(hc);
-      var bar = BD.el("div", "dbtns");
-      bar.appendChild(BD.btn("閉じる", close, "gray"));
       if (pick >= 0) bar.appendChild(BD.btn("入る", function () { close(); BD.go("dungeon", { d: d, orb: pick, helper: helper ? HELPERS[helper].n : "" }); }, "gold"));
       else bar.appendChild(BD.btn("霧の神殿へ", function () { close(); BD.go("temple", "map"); }));
       right.appendChild(bar);

@@ -8,5 +8,8 @@
 |---|---|
 | enemies.json | 敵 |
 | enemy-skills.json | 敵の技 |
+| weapons.json | 武器 |
+| skills.json | 技（名前のある行だけ） |
+| dungeons.json | ダンジョン（番号〜階の数・武器の段の列だけ。長い文の列は省いた） |
 
 公開のリポジトリなので、ゲームの設定以外（子どもの記録・塾の問題）は置かない。

@@ -15,7 +15,8 @@ BD.scenes = BD.scenes || {};
     var s = BD.Save.get();
     var st = s.dungeons[d.id] || (s.dungeons[d.id] = { floor: 1, cleared: false });
     var zero = !!d.zero && !s.flags.zero;   // 0：オーブなし・時間なし・出られない（クリアするまで）
-    run = { d: d, orb: orb, helper: helper || "", zero: zero, floor: st.floor, start: st.floor, total: zero ? 1e9 : (BD.State.START_MIN + ORB[orb.c].add) * 60, used: 0, stone: false, kills: 0, gold: 0, out: "" };
+    var free = zero || !orb;                 // 寄り道もオーブなし・時間なし（出るのは自由）
+    run = { d: d, orb: orb, helper: helper || "", zero: zero, free: free, floor: st.floor, start: st.floor, total: free ? 1e9 : (BD.State.START_MIN + ORB[orb.c].add) * 60, used: 0, stone: false, kills: 0, gold: 0, out: "" };
     s.runs++; BD.Save.write();
     BD.music(d.stage);
 
@@ -24,10 +25,11 @@ BD.scenes = BD.scenes || {};
     if (!zero) bar.appendChild(BD.btn("出る", askOut, "small"));
     bar.appendChild(BD.el("b", "", d.name + "　<span id='dFloor'>" + run.floor + "</span>階"));
     if (zero) bar.appendChild(BD.el("span", "sub", "霧に巻かれた。奥へ進むしかない"));
+    else if (!orb) bar.appendChild(BD.el("span", "sub", "霧が薄い"));
     else bar.appendChild(BD.el("span", "sub", "<i class='dot' style='background:" + ORB[orb.c].col + "'></i>" + ORB[orb.c].name + "（" + BD.State.START_MIN + "分＋" + ORB[orb.c].add + "分）"));
     bar.appendChild(BD.el("span", "sp"));
     if (BD.EMBED) bar.appendChild(BD.btn("導きの石", function () { stoneOut(); }, "small"));
-    if (!zero) bar.appendChild(BD.el("b", "", "<span id='dTime'>" + fmt(run.total) + "</span>"));
+    if (!free) bar.appendChild(BD.el("b", "", "<span id='dTime'>" + fmt(run.total) + "</span>"));
     wrap.appendChild(bar);
     var field = BD.el("div", "dfield2");
     wrap.appendChild(field);
@@ -60,7 +62,7 @@ BD.scenes = BD.scenes || {};
       tick();
       var left = run.total - run.used, t = document.getElementById("dTime");
       if (t) { t.textContent = fmt(left); t.style.color = left <= 30 ? "#ff7b7b" : ""; }
-      if (run.zero) return;
+      if (run.free) return;
       if (run.show) run.show(fmt(left), left <= 30);
       if (left <= 0) end("time");
     }, 250);
@@ -111,7 +113,8 @@ BD.scenes = BD.scenes || {};
     // arg：0 のはじまりはダンジョンそのもの。ふつうは地図の詳細ウィンドウから { d, orb（持ち物の何番目）, helper }
     enter: function (arg) {
       run = null;
-      if (arg.d) {
+      if (arg.side) begin(arg.d, null);
+      else if (arg.d) {
         var s = BD.Save.get(), o = s.orbs[arg.orb];
         if (!o) { BD.go("map"); return; }
         s.orbs.splice(arg.orb, 1); BD.Save.write();   // オーブは入るときに1つ使う（11-01 決定）
@@ -144,7 +147,7 @@ BD.scenes = BD.scenes || {};
       var r = BD.root(), D = BD.DATA || {};
       var box = BD.el("div", "box glass scroll");
       var h = "<h2>データ（企画用シートから）</h2>";
-      h += "<p>敵 " + (D.enemies || []).length + "　敵の技 " + (D.enemySkills || []).length + "</p><table>";
+      h += "<p>敵 " + (D.enemies || []).length + "　敵の技 " + (D.enemySkills || []).length + "　武器 " + (D.weapons || []).length + "　技 " + (D.skills || []).length + "　ダンジョン " + (D.dungeons || []).length + "</p><table>";
       (D.enemies || []).forEach(function (e) {
         var sk = (D.enemySkills || []).filter(function (k) { return k.user.indexOf(e.name.replace(/（.*/, "")) === 0; });
         h += "<tr><td>" + e.name + "</td><td>" + e.rank + "</td><td>" + (e.where || "") + "</td><td>" + sk.map(function (k) { return k.name; }).join("・") + "</td></tr>";
