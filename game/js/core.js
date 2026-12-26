@@ -17,6 +17,9 @@ BD.scenes = BD.scenes || {};
     root.className = "scene scene-" + name;
     cur = sc; curName = name;
     sc.enter(arg);
+    // デバッグ用のセーブで動いているときは、いつも右上に印を出す（12-26 保護者：今どちらで動いているか分かりにくい）
+    var s = name !== "title" && BD.Save && BD.Save.has() ? BD.Save.get() : null;
+    if (s && s.mode === "debug") root.appendChild(BD.el("div", "modebadge", "デバッグ用　セーブ" + BD.Save.slot()));
   };
   BD.sceneName = function () { return curName; };
   BD.root = function () { return root; };

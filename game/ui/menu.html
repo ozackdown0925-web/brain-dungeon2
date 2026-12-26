@@ -210,11 +210,42 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 var GAME=(function(){
   var P=null;try{P=parent&&parent!==window&&parent.BD?parent.BD:null;}catch(e){P=null;}
   var s=P&&P.Save?P.Save.get():null, COL={gold:"#f2c14e",silver:"#c8ccd8",bronze:"#c88a4a"};
+  function cnt(n){return s&&s.items[n]?s.items[n]:0;}
   return {
+    save:s,
     gold:s?s.gold:12480,
     place:(P&&P.menuPlace)||"フェルン村",
     orbHtml:function(){var h="",o=s?s.orbs:[];for(var i=0;i<5;i++)h+=orbDiv(o[i]?COL[o[i].c]:null);return h;},
-    close:function(){if(P&&P.closeMenu)P.closeMenu();else toast('メニューをとじる');}
+    // キャラと装備品を本体のセーブから（12-26）。武器は武器シート（BD.DATA.weapons）の名前、防具・アクセは BASE の名前
+    load:function(){
+      if(!s)return;
+      var W=(P.DATA&&P.DATA.weapons)||[],byName={};
+      for(var k in BASE)byName[BASE[k].n]=k;
+      W.forEach(function(w,i){if(byName[w.name])return;var key="W"+i,sl="";
+        for(var j=0;j<w.slot;j++)sl+="b";for(j=0;j<w.mslot;j++)sl+="m";
+        BASE[key]={n:w.name,k:"w",t:w.kindName,pa:w.atk,ma:w.matk,sl:sl};byName[w.name]=key;});
+      INV=s.inv.map(function(it){return {b:byName[it.n],g:it.g.slice()};}).filter(function(it){return it.b;});
+      CH=s.party;
+      CH.forEach(function(c){   // たたかう力＝装備の数字＋もとの力（仮の計算。R3-1 で決める）
+        [0,1].forEach(function(w){var b=c.slot[w]===null?null:BASE[INV[c.slot[w]].b];c.wp[w].atk=[(b&&b.pa||0)+c.base[0],(b&&b.ma||0)+c.base[2]];});
+        var cb=c.slot[2]===null?null:BASE[INV[c.slot[2]].b];c.def=[(cb&&cb.pd||0)+c.base[1],(cb&&cb.md||0)+c.base[3]];});
+      BAG={};for(var g in GEM)if(cnt(GEM[g].n))BAG[g]=cnt(GEM[g].n);
+    },
+    loadItems:function(){
+      if(!s)return;
+      CONS.forEach(function(x){x.c=cnt(x.n);});
+      MATS=MATS.filter(function(x){x.c=cnt(x.n);return x.c>0;});
+      PLANS=PLANS.filter(function(x){return cnt(x.n)>0;});
+      KEYS=KEYS.filter(function(x){return (s.flags.zero&&(x.n=="世界地図"||x.n=="神殿のしるし"))||cnt(x.n)>0;});
+    },
+    write:function(){
+      if(!s)return;
+      s.party=CH;s.inv=INV.map(function(it){return {n:BASE[it.b].n,g:it.g.slice()};});
+      for(var g in GEM)if(BAG[g])s.items[GEM[g].n]=BAG[g];else delete s.items[GEM[g].n];
+      CONS.forEach(function(x){if(x.c>0)s.items[x.n]=x.c;else delete s.items[x.n];});
+      P.Save.write();
+    },
+    close:function(){this.write();if(P&&P.closeMenu)P.closeMenu();else toast('メニューをとじる');}
   };
 })();
 var WEAP=["剣術","小剣術","大剣術","槍術","斧術","弓術","拳術","杖術"];
@@ -298,7 +329,7 @@ function page1(c){
   var col1='<div class="col" style="width:190px;flex:none">'+box("flex:none",a)+box("flex:1",b)+'</div>';
   var nm=["筋力","体力","魔力","知力"],d='<h3>もとの力</h3>';
   nm.forEach(function(n,i){d+='<div class="row"><span>'+n+'</span><b>'+c.base[i]+'</b></div>';});
-  var e='<h3>装備<span class="tap">武器をタップで 攻撃とパッシブを切りかえ</span></h3>';
+  var e='<h3>装備</h3>';
   c.eq.forEach(function(q,i){var g='<div class="gems">';q[1].forEach(function(t,j){g+=gemDiv(t,q[2][j]);});g+='</div>';
     e+='<div class="eq'+(i==wsel?' sel':'')+'"'+(i<2?' data-w="'+i+'" style="cursor:pointer"':'')+'><div class="k">'+EQN[i]+(i==c.hold?'<br><em>使用中</em>':'')+'</div><div class="n">'+(q[0]||'<span style="color:#5a5f74">なし</span>')+'</div>'+g+'</div>';});
   var col2='<div class="col" style="width:245px;flex:none">'+box("flex:none",d)+box("flex:1",e)+'</div>';
@@ -352,7 +383,7 @@ function wselBar(c){
   return h+'</div>';
 }
 function page2(c){
-  var h=box("width:52%;flex:none",'<h3>武器の熟練度</h3><span class="hint">名前をタップ</span><div class="radar">'+radar(WEAP,c.w,null)+'</div>',"flexbox");
+  var h=box("width:52%;flex:none",'<h3>武器の熟練度</h3><div class="radar">'+radar(WEAP,c.w,null)+'</div>',"flexbox");
   var l='<h3>おぼえた技'+(focus>=0?' ― '+WEAP[focus]:'')+'</h3><div class="note" style="margin:-2px 0 4px">使用中の武器: '+wname(c)+'</div><div class="scroll">';
   sortFocus(c.sk.slice(),WEAP[focus]).forEach(function(s){var cls=focus<0?"":(s[0]==WEAP[focus]?" hi":" dim");
     l+='<div class="skl'+cls+'"><span class="w">'+s[0]+'</span>'+s[1]+'<span class="s">'+stars(s[2])+'</span></div>';});
@@ -362,7 +393,7 @@ function page2(c){
 }
 function page3(c){
   var cols=MAG.map(function(m){return MAGCOL[m];});
-  var h=box("width:52%;flex:none",'<h3>術の熟練度</h3><span class="hint">名前をタップ</span><div class="radar">'+radar(MAG,c.m,cols)+'</div>',"flexbox");
+  var h=box("width:52%;flex:none",'<h3>術の熟練度</h3><div class="radar">'+radar(MAG,c.m,cols)+'</div>',"flexbox");
   var ok=c.sp.filter(function(s){return s[3];}).length;
   var l='<h3>使える術 <span style="color:var(--sub);font-weight:normal;font-size:12px">いま '+ok+' / おぼえた '+c.sp.length+'</span></h3><div class="scroll">';
   var list=c.sp.slice().sort(function(a,b){return b[3]-a[3];});
@@ -523,6 +554,7 @@ var INV=[{b:"bsword",g:["atk5","efire",""]},{b:"lbow",g:["atk5",""]},{b:"chain",
  {b:"hbow",g:["atk5","ewind",""]},{b:"ssword",g:[""]},{b:"leather",g:["def5"]},
  {b:"isword",g:["atk5",""]},{b:"ispear",g:["",""]},{b:"haxe",g:[""]},{b:"mstaff",g:["",""]},{b:"rsword",g:["","","","",""]},{b:"sstaff",g:["","","","",""]},{b:"cgs",g:[""]},{b:"cfist",g:["",""]},{b:"travel",g:[""]},{b:"charm",g:[]},{b:"sband",g:["",""]}];
 CH[0].slot=[0,1,2,3];CH[1].slot=[4,5,6,7];CH[2].slot=[8,9,10,null];
+GAME.load();
 var lastKey='';
 var KIND=["w","w","c","a"],mode="status",eslot=-1,epick=null,emode="equip";
 function B(id){return id===null||id===undefined?null:BASE[INV[id].b];}
@@ -712,6 +744,7 @@ var KEYS=[
  {n:"神殿のしるし",ic:"#f2c14e",d:"霧の神殿で もらった 光のしるし。",use:"地図の上から いつでも 霧の神殿へ 行ける"},
  {n:"町長への手紙",ic:"#d0c0a0",d:"エルム村の村長から ボルダの町長あての 手紙。",use:"鉱山の町ボルダで 話を聞くと わたせる",kari:1}];
 var KN={w:"武器",c:"防具",a:"アクセ"};
+GAME.loadItems();
 function icon(col,txt){return '<span class="ic" style="background:radial-gradient(circle at 35% 30%,'+shade(col,.6)+' 0%,'+col+' 50%,'+shade(col,-.45)+' 100%)">'+(txt||'')+'</span>';}
 function bagList(){ // 今の分類の [見出し, 行のhtml, キー] の一覧
   var L=[];
@@ -726,7 +759,7 @@ function bagList(){ // 今の分類の [見出し, 行のhtml, キー] の一覧
   if(btab==5)KEYS.forEach(function(x,i){L.push(["",icon(x.ic,'★')+'<span class="n">'+x.n+'</span>','k'+i]);});
   return L;}
 function bagDetail(key){
-  if(!key)return '<div class="empty-hint">左の一覧から<br>道具を選んでください</div>';
+  if(!key)return '<div class="empty-hint"></div>';
   var t=key[0],a=key.slice(1),h='<div class="bd" style="display:flex;flex-direction:column;flex:1;min-height:0">';
   function kari(x){return x.kari?'<span class="kari">仮</span>':'';}
   if(t=="e"){var id=+a,b=B(id),o=owner(id),gs=INV[id].g.filter(function(g){return g;});
@@ -736,7 +769,7 @@ function bagDetail(key){
     h+='<div class="use">'+(o?CH[o[0]].name+'が 装備中。ジェムは 装備画面の「◆ ジェム」で 入れかえる':'だれも装備していない')+'</div>';
     h+='<div class="bacts"><div class="bb'+(o||!gs.length?' dis':'')+'" id="bx">全部はずす</div><div class="bb'+(o||!b.sl.length?' dis':'')+'" id="bg">付けかえ</div></div>';}
   if(t=="c"){var x=CONS[+a];h+='<h2>'+x.n+'</h2><div class="kd">消耗品・'+x.c+'こ</div><div class="tx">'+x.d+'</div><div class="use">手に入る所: <b>'+x.w+'</b></div>';
-    if(x.st!==undefined)h+='<div class="use" style="color:#cfe0ff">◀ 左の光っている仲間を タップして 使う</div>';
+    if(x.st!==undefined)h+='';
     else h+='<div class="use">戦闘中に バトルメニューから 使う（出発すると 全回復するので メニューでは 使わない）</div>';}
   if(t=="m"){var x=MATS[+a];h+='<h2>'+x.n+kari(x)+'</h2><div class="kd">素材・'+x.c+'こ</div><div class="tx">'+x.d+'</div><div class="use">使い道: <b>'+x.use+'</b></div><div class="use">手に入る所: <b>'+x.w+'</b></div>';}
   if(t=="p"){var x=PLANS[+a];h+='<h2>'+x.n+kari(x)+'</h2><div class="kd">図面</div><div class="tx">'+x.d+'</div><div class="use">使い道: <b>'+x.use+'</b></div><div class="use">手に入る所: <b>'+x.w+'</b></div><div class="use">段ごとの物は「鍛冶の書」、派生武器は1本ずつの「図面」</div>';}
