@@ -24,14 +24,28 @@ BD.State = (function () {
   }
   var ORB_MAX = 5;     // ためておける数（ロードマップ R2-3。数は仮）
 
-  function member(name, weapon) {
-    return { name: name, lv: 1, exp: 0, hp: 100, hpMax: 100, sp: 30, spMax: 30, weapon: weapon };
+  // パーティ（メニュー game/ui/menu.html のキャラと同じ形。ステータス画面の試作 12-09 版の CH）。
+  // 数字の決まり（レベルで上がる量・たたかう力の計算）は R3-1 で決める。いまは Lv1 の仮の数字
+  // slot：[武器1, 武器2, 服, アクセ] は inv の何番目か（null＝なし）。inv の n は武器シートの名前か、メニューの防具・アクセの名前
+  function member(name, col, hair, base, hp, sp, slot) {
+    function ws() { return { atk: [0, 0], pas: [], A: [null, null, null], B: [null, null, null] }; }
+    return { name: name, col: col, hair: hair, lv: 1, exp: [0, 100], hp: [hp, hp], mp: [sp, sp], def: [0, 0], base: base, hold: 0,
+      eq: [["", []], ["", []], ["", []], ["", []]], pas: [], wp: [ws(), ws()],
+      w: [0, 0, 0, 0, 0, 0, 0, 0], m: [0, 0, 0, 0, 0, 0], sk: [], sp: [], slot: slot };
+  }
+  function startInv() {
+    return [{ n: "木刀", g: [] }, { n: "木の弓", g: [] }, { n: "旅人の服", g: [""] },
+      { n: "木の杖", g: [""] }, { n: "木刀", g: [] }, { n: "旅人の服", g: [""] },
+      { n: "木の弓", g: [] }, { n: "木の短剣", g: [] }, { n: "旅人の服", g: [""] }];
   }
   function fresh() {
     return {
       ver: VER,
       made: new Date().toISOString(),
-      party: [member("主人公", "sword"), member("仲間1", "bow"), member("仲間2", "staff")],   // 名前・武器は仮
+      party: [member("アレン", "#b04a3a", "#d8a040", [9, 8, 4, 5], 64, 16, [0, 1, 2, null]),   // 名前はキャラクリ（R3）まで試作の名前
+        member("ミラ", "#3a5ab0", "#704020", [4, 6, 10, 9], 52, 30, [3, 4, 5, null]),
+        member("ソラ", "#3aa060", "#e0e0e0", [7, 7, 6, 6], 58, 20, [6, 7, 8, null])],
+      inv: startInv(),     // 装備品（武器・防具・アクセ）1つずつ。g＝入っているジェム
       gold: 0,
       orbs: [],            // [{ c: "gold", b: [3,3,2,3] }, ...]
       items: {},           // { "回復薬": 3 }
@@ -46,6 +60,8 @@ BD.State = (function () {
     if (!s || typeof s !== "object") return fresh();
     var f = fresh();
     for (var k in f) if (!(k in s)) s[k] = f[k];
+    // 12-26 まえのセーブはパーティが仮の形だったので、メニューの形に作りなおす
+    if (!s.party[0] || !s.party[0].slot) { s.party = f.party; s.inv = f.inv; }
     // 12-25 まえのセーブはオーブが色だけ（"gold"）だったので、加護つきの形に直す
     var OLD = { gold: [3, 3, 2, 3], silver: [2, 1, 2, 2], bronze: [1, 0, 1, 1] };
     s.orbs = s.orbs.map(function (o) { return typeof o === "string" ? { c: o, b: OLD[o] || [0, 0, 0, 0] } : o; });
