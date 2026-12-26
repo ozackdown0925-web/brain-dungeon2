@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>デバッグ部屋：音</title>
+<style>
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { font-family: -apple-system, "Hiragino Sans", sans-serif; background: #1d1f2b; color: #eee; margin: 0; padding: 16px 20px 40px; }
+  a { color: #9fd3ff; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 26px 0 8px; color: #f2c14e; }
+  h3 { font-size: 15px; margin: 18px 0 6px; color: #bbc; }
+  p.note { font-size: 13px; color: #99a; margin: 4px 0; }
+  table { border-collapse: collapse; width: 100%; max-width: 980px; font-size: 14px; }
+  td, th { border-bottom: 1px solid #333850; padding: 6px 8px; text-align: left; vertical-align: middle; }
+  th { color: #99a; font-weight: normal; font-size: 12px; }
+  td.key { font-family: Menlo, monospace; font-size: 12px; color: #aab; }
+  td.file { font-size: 12px; color: #889; word-break: break-all; }
+  td.none { color: #667; }
+  button { font-size: 14px; padding: 6px 12px; border-radius: 8px; border: 2px solid #3a4160; background: #2c3044; color: #eee; min-width: 64px; }
+  button:active { border-color: #f2c14e; }
+  button.on { border-color: #f2c14e; background: #3a3220; color: #f2c14e; }
+  .bar { position: sticky; top: 0; background: #1d1f2b; padding: 8px 0; z-index: 2; border-bottom: 1px solid #333850; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>デバッグ部屋：音</h1>
+  <p class="note"><a href="index.html">◀ デバッグ部屋</a>　・　今の割り当て表（sound/bgm.js・se-map.js・se-map-oto.js）をそのまま読んで並べています。表を直せば、ここも自動で変わります。</p>
+  <p class="note">ゲームで使う効果音の組：<button id="setBtn" type="button"></button>　<button id="stopBtn" type="button">曲を止める</button></p>
+</div>
+
+<h2>場面ごとの曲（BGM）</h2>
+<table id="bgm"><tr><th>場面</th><th>曲名</th><th>ファイル</th><th></th></tr></table>
+
+<h2>アクションごとの効果音</h2>
+<p class="note">「前作」「OtoLogic」で、その組の音を鳴らします。OtoLogic の組にない場面は前作の音になります（ファイルの所に「前作のまま」と出ます）。</p>
+<div id="se"></div>
+
+<script src="../sound/bgm.js?v=1226d"></script>
+<script src="../sound/se-map.js?v=1226d"></script>
+<script src="../sound/se-map-oto.js?v=1226d"></script>
+<script src="../sound/se.js?v=1226d"></script>
+<script>
+(function () {
+  "use strict";
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+
+  // ---- 効果音の組の切りかえ（ゲームの中で使う組。端末が覚える） ----
+  function paintSet() { $("setBtn").textContent = SE.getSet() === "oto" ? "OtoLogic の音" : "前作の音"; }
+  $("setBtn").onclick = function () { SE.setSet(SE.getSet() === "oto" ? "old" : "oto"); paintSet(); };
+  paintSet();
+
+  // ---- 曲 ----
+  var where = {}, names = {};
+  BGM_LIST.forEach(function (t) { where[t.id] = t.where; names[t.id] = t.name; });
+  var LABEL = { boss: "ボスとの戦い", named: "ネームドとの戦い", general: "幹部との戦い", town: "村", temple: "霧の神殿", world: "地図（村を出てからダンジョン・神殿に入るまで）", title: "タイトル", forest: "森のダンジョン" };
+  var h = "";
+  Object.keys(BGM_MAP).forEach(function (id) {
+    var f = BGM_MAP[id];
+    h += "<tr><td>" + esc(LABEL[id] || where[id] || id) + "</td><td>" + esc(names[id] || "") + "</td>" +
+      (f ? "<td class='file'>" + esc(f) + "</td><td><button type='button' data-bgm='" + esc(id) + "'>▶ 流す</button></td>" : "<td class='none'>まだ曲がない</td><td></td>") + "</tr>";
+  });
+  $("bgm").insertAdjacentHTML("beforeend", h);
+  var playing = "";
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button[data-bgm]") : null; if (!b) return;
+    var id = b.getAttribute("data-bgm");
+    playing = playing === id ? "" : id; BGM.play(playing);
+    Array.prototype.forEach.call(document.querySelectorAll("button[data-bgm]"), function (x) { var on = x.getAttribute("data-bgm") === playing; x.className = on ? "on" : ""; x.textContent = on ? "■ 止める" : "▶ 流す"; });
+  });
+  $("stopBtn").onclick = function () { playing = ""; BGM.play(""); Array.prototype.forEach.call(document.querySelectorAll("button[data-bgm]"), function (x) { x.className = ""; x.textContent = "▶ 流す"; }); };
+
+  // ---- 効果音：se-map.js の行（見出しとコメント）を読んで、場面の名前をつける ----
+  function resolve(M, name) {
+    var n = String(name);
+    while (n) { if (Object.prototype.hasOwnProperty.call(M, n)) return { f: M[n], own: n === name }; var i = n.lastIndexOf("."); n = i > 0 ? n.slice(0, i) : ""; }
+    return null;
+  }
+  function cell(r, fallback) {
+    if (!r) return fallback ? "<td class='none'>前作のまま</td>" : "<td class='none'>（なし）</td>";
+    if (!r.f) return "<td class='none'>鳴らさない</td>";
+    return "<td class='file'>" + esc(r.f) + (r.own ? "" : "（上の行と同じ）") + "</td>";
+  }
+  function build(text) {
+    var out = "", open = false;
+    text.split("\n").forEach(function (line) {
+      var hm = /^\s*\/\/\s*-+\s*(.+?)\s*-+\s*$/.exec(line);
+      if (hm) {
+        if (open) out += "</table>";
+        out += "<h3>" + esc(hm[1]) + "</h3><table><tr><th>場面</th><th>名前</th><th>前作の音</th><th></th><th>OtoLogic の音</th><th></th></tr>";
+        open = true; return;
+      }
+      var m = /^\s*"([^"]+)"\s*:\s*"([^"]*)"\s*,?\s*(?:\/\/\s*(.*))?$/.exec(line);
+      if (!m || !open) return;
+      var key = m[1], label = m[3] || "", old = resolve(SE_MAP, key), oto = typeof SE_MAP_OTO !== "undefined" ? resolve(SE_MAP_OTO, key) : null;
+      var otoFile = oto ? oto.f : (old ? old.f : "");
+      out += "<tr><td>" + esc(label || "（まとめ）") + "</td><td class='key'>" + esc(key) + "</td>" +
+        cell(old) + "<td>" + (old && old.f ? "<button type='button' data-f='" + esc(old.f) + "'>前作</button>" : "") + "</td>" +
+        cell(oto, true) + "<td>" + (otoFile ? "<button type='button' data-f='" + esc(otoFile) + "'>OtoLogic</button>" : "") + "</td></tr>";
+    });
+    if (open) out += "</table>";
+    $("se").innerHTML = out;
+  }
+  fetch("../sound/se-map.js?v=" + Date.now()).then(function (r) { return r.text(); }).then(build, function () { $("se").textContent = "表を読めませんでした"; });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button[data-f]") : null; if (!b) return;
+    SE.playFile(b.getAttribute("data-f"));
+  });
+})();
+</script>
+</body>
+</html>

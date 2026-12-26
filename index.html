@@ -30,7 +30,9 @@
 <div id="list" style="display:none">
 <h1>Brain Dungeon2 試作</h1>
 <p class="note">♪ タイトルの曲「旅立ちのうた」が流れます（画面にさわると始まります）。<button id="bgmBtn" type="button" style="font-size:13px;padding:4px 10px">曲：オン</button></p>
+<p class="note">効果音の聞き比べ：<button id="seBtn" type="button" style="font-size:13px;padding:4px 10px">効果音：前作の音</button>（押すと切りかわり、試しに1回鳴ります。ダンジョンの試作にも効きます）</p>
 <a class="card" href="play/town.html" style="border:2px solid #f2c14e"><b>▶ つなげた試作（村から遊ぶ）</b><span>村 → 霧の神殿（光の祭壇でオーブ・闘技場）→ 地図 → ダンジョン → 村。仮のまま1つの流れにした</span></a>
+<a class="card" href="debug/index.html"><b>デバッグ部屋</b><span>たしかめ用のページ。音（場面ごとの曲・アクションごとの効果音）</span></a>
 <a class="card" href="game.html" style="border:2px solid #9fd3ff"><b>▶ ゲーム本体（作りはじめ）</b><span>本番のゲーム。いまは村 → 神殿 → 地図 → ダンジョン（仮）→ 結果 の流れとセーブだけ。部屋と戦闘はこれから試作から移す</span></a>
 <a class="card" href="prototype/terrain/live/terrain-live-1211.html"><b>崖の部屋の試作（いちばん新しい）</b><span>地形・戦闘・地図。12-11 の版</span></a>
 <a class="card" href="prototype/terrain/terrain.html"><b>崖の部屋の試作（リポジトリの版）</b><span>PR で入れた版。上より少し古いことがある</span></a>
@@ -41,12 +43,18 @@
 <a class="card" href="prototype/arena/arena.html"><b>闘技場の試作</b><span>入口・3対3・スカウト（11-24 の版）</span></a>
 <p class="note">スマホ・iPad で上のアドレスバーを消すには：Safari の共有ボタン（□に↑）→「ホーム画面に追加」。ホーム画面のアイコンから開くと全画面になる（はじめの1回だけ、合言葉をもう一度入れる）。</p>
 <p class="note">新しい試作を足したら、このページにも1行足す。</p>
+<p class="note">クレジット：効果音の一部 OtoLogic（CC BY 4.0）<a href="https://otologic.jp" style="color:#9fd3ff">https://otologic.jp</a></p>
 </div>
-<script src="sound/bgm.js?v=1225"></script>
+<script src="sound/bgm.js?v=1226"></script>
+<script src="sound/se-map.js?v=1226"></script>
+<script src="sound/se-map-oto.js?v=1226"></script>
+<script src="sound/se.js?v=1226d"></script>
 <script>
 // 12-24 タイトルの曲（iPad は画面にさわってから鳴る）
 BGM.play("title");
 (function () { var b = document.getElementById("bgmBtn"); function paint() { b.textContent = "曲：" + (BGM.isOn() ? "オン" : "オフ"); } paint(); b.onclick = function () { BGM.setOn(!BGM.isOn()); paint(); }; })();
+// 12-26 効果音の組の切りかえ（前作の音 ⇔ OtoLogic の音）
+(function () { var b = document.getElementById("seBtn"); function paint() { b.textContent = "効果音：" + (SE.getSet() === "oto" ? "OtoLogic の音" : "前作の音"); } paint(); b.onclick = function () { SE.setSet(SE.getSet() === "oto" ? "old" : "oto"); paint(); setTimeout(function () { SE.play("attack.sword"); }, 100); }; })();
 // 簡易な入口の守り（合言葉そのものは書かず、ハッシュだけを置く）。1回合えばこの端末が覚える
 var GATE_HASH = "e095ae863f2bbfae496292bd0d8a271f740a69edf5331db1340cd13672803607", GATE_KEY = "bd2-gate";
 function show() { document.getElementById("gate").style.display = "none"; document.getElementById("list").style.display = "block"; }

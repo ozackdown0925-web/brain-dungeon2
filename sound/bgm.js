@@ -48,8 +48,12 @@ var BGM = (function () {
   ["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
   document.addEventListener("visibilitychange", function () {
     if (!ctx) return;
-    if (document.hidden) { if (ctx.suspend) ctx.suspend(); } else if (ctx.resume) ctx.resume();
+    if (document.hidden) { if (ctx.suspend) ctx.suspend(); } else { if (ctx.resume) ctx.resume(); if (want && !src) start(want); }
   });
+
+  // ページを離れるときは止める（iPad の Safari は前のページを覚えておくので、もどる・進むで曲が2重になることがある。12-26）
+  window.addEventListener("pagehide", function () { stop(); if (ctx && ctx.suspend) ctx.suspend(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted && ctx) { if (ctx.resume) ctx.resume(); if (want && !src) start(want); } });
 
   function load(file) {
     if (buffers[file]) return Promise.resolve(buffers[file]);
@@ -66,7 +70,7 @@ var BGM = (function () {
     if (!file) return;
     now = name;
     load(file).then(function (buf) {
-      if (want !== name || src || !on) return;
+      if (want !== name || src || !on || document.hidden) return;
       var s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(gain); s.start(0);
       src = s;
     }, function () { now = ""; });
