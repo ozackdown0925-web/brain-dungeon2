@@ -1902,10 +1902,6 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y, d = Math.sqrt(dx * dx + dy * dy); if (d < F.r + 6 && (d < 8 || Math.cos(Math.atan2(dy, dx) - t.fanA) > F.w)) hurt(m, ekD(t, F.dmg)); });
   }
   function drawHazards() {
-    if (inBattle) partyList().forEach(function (m) {   // 12-26 おそくなっている仲間：足もとに泥がまとわりつく
-      if (!(SLOW[m.ci] > 0)) return; var fl0 = Math.floor(performance.now() / 160) % 2;
-      ctx.save(); ctx.globalAlpha = 0.85; px(Math.round(m.x + 2), Math.round(m.y + 13), 12, 3, "#4a3624"); px(Math.round(m.x + 3 + fl0), Math.round(m.y + 12), 4, 1, "#73583c"); px(Math.round(m.x + 9 - fl0), Math.round(m.y + 12), 3, 1, "#73583c"); ctx.restore();
-    });
     MUD.forEach(function (m) {   // 12-26 泥（ふちはでこぼこ・消える前はうすく）
       var a0 = Math.min(1, m.t / 1.5) * 0.85; ctx.save(); ctx.globalAlpha = a0;
       for (var q = 0; q < 3; q++) { var rr = m.r * (1 - q * 0.28); ctx.fillStyle = q === 0 ? "#4a3624" : q === 1 ? "#5e4630" : "#73583c";
