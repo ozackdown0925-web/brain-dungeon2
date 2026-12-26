@@ -9,7 +9,7 @@ var BD = window.BD || (window.BD = {});
     BD.menuPlace = place || "";
     ov = BD.el("div", "menuov");
     var fr = document.createElement("iframe");
-    fr.src = "game/ui/menu.html?v=1226";   // メニューの中身を直したら数字を上げる
+    fr.src = "game/ui/menu.html?v=1226b";   // メニューの中身を直したら数字を上げる
     BD.Frame.fixText(fr);
     ov.appendChild(fr);
     document.body.appendChild(ov);
