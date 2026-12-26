@@ -8,6 +8,7 @@ var SE_MAP_OTO = {
   "ui":            "oto/rpg1-10-select.mp3",
   "ui.open":       "oto/rpg1-11-select.mp3",
   "ui.close":      "oto/rpg1-12-select.mp3",
+  "ui.next":       "oto/rpg1-08-message.mp3",   // メッセージ送り（12-26）
 
   // ---- ふつうの攻撃をふる・うつ（武器ごと） ----
   "attack":        "oto/rpg5-01-attack-sword.mp3",
@@ -71,6 +72,7 @@ var SE_MAP_OTO = {
   "battle.start":  "oto/rpg1-07-message.mp3",     // ‼ のティリーン（12-26。聞いて合わなければ差しかえ）
   "battle.first":  "oto/rpg1-07-message.mp3",
   "battle.spin":   "oto/rpg5-17-encounter.mp3",   // 画面が回って白くなる（12-26）
+  "battle.win":    "",                            // 戦闘の終わりの結果の枠（12-26 保護者「いらない」）
 
   // ---- ダンジョン ----
   "chest":         "oto/rpg1-01-chest.mp3",
