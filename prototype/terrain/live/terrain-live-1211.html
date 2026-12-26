@@ -2649,7 +2649,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       allies.forEach(function (a) { if (a.ci === k && a.order) hold = true; });
       var capG = inBattle || enc ? 100 : 50;   // 戦闘の外（はじまる前）は半分の50で止まる（12-10）
       if (C.ag > capG) C.ag = capG;
-      if (!hold && C.ag < capG) C.ag = Math.min(capG, C.ag + GR * dt);
+      if (!hold && C.ag < capG) C.ag = Math.min(capG, C.ag + GR * dt * (SLOW[k] > 0 ? 0.5 : 1));   // 12-26 おそくなる：技ゲージのたまり方も半分
     });
     for (var i = 0; i < 3; i++) {
       var C2 = CHARS[i], key = Math.floor(C2.ag) + (C2.ag >= 100 ? "f" : "");
