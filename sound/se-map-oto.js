@@ -5,10 +5,11 @@
 // ・音はファイル名（剣・矢・ダメージ・炎…）を見て割り当てた。聞いて合わなければ、右側の名前を se/oto/ のほかの音に書きかえる。
 var SE_MAP_OTO = {
   // ---- 画面 ----
-  "ui":            "oto/rpg1-10-select.mp3",
+  "ui":            "oto/rpg1-11-select.mp3",   // 進む・決めるタップはメニューを開くと同じ音（12-26 保護者）
   "ui.open":       "oto/rpg1-11-select.mp3",
   "ui.close":      "oto/rpg1-12-select.mp3",
-  "ui.next":       "oto/rpg1-08-message.mp3",   // メッセージ送り（12-26）
+  "ui.next":       "oto/rpg1-11-select.mp3",   // 進む・メッセージ送り（メニューを開くと同じ音。12-26）
+  "ui.back":       "oto/rpg1-12-select.mp3",   // もどる・とじる（メニューを閉じると同じ音。12-26）
 
   // ---- ふつうの攻撃をふる・うつ（武器ごと） ----
   "attack":        "oto/rpg5-01-attack-sword.mp3",

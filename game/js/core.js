@@ -34,7 +34,9 @@ BD.scenes = BD.scenes || {};
   // ボタン（タップで fn）
   BD.btn = function (label, fn, cls) {
     var b = BD.el("div", "btn" + (cls ? " " + cls : ""), label);
-    b.addEventListener("click", function (ev) { ev.preventDefault(); if (window.SE && SE.play) SE.play("ui"); fn(); });
+    // 12-26 保護者：進む・決めるタップは「メニューを開く」の音、もどる・とじるタップは「メニューを閉じる」の音にそろえる
+    var back = /もどる|戻る|帰る|とじる|閉じる|やめる|キャンセル|◀/.test(String(label).replace(/<[^>]*>/g, ""));
+    b.addEventListener("click", function (ev) { ev.preventDefault(); if (window.SE && SE.play) SE.play(back ? "ui.back" : "ui.next"); fn(); });
     return b;
   };
   // 短い知らせ（2秒で消える）
