@@ -52,7 +52,7 @@ BD.scenes = BD.scenes || {};
       var sure = false;   // セーブがあるときは2回押すと消す（confirm は claude.ai の試しのページで使えないため）
       var nb = BD.btn("はじめから", function () {
         if (BD.Save.has() && !sure) { sure = true; nb.innerHTML = "もう一度押すとセーブを消して、はじめから"; return; }
-        BD.Save.start(); BD.goHome();
+        BD.Save.start(); BD.say(T.opening, function () { BD.goHome(); });
       }, BD.Save.has() ? "" : "gold");
       box.appendChild(nb);
       if (/[?&]debug/.test(location.search) || BD.TRY) {   // 作り手用（?debug か claude.ai の試しのページのときだけ）
@@ -74,7 +74,11 @@ BD.scenes = BD.scenes || {};
       var list = frame("フェルン村", "ウィロウデール", "play/img/village.png");
       BD.root().appendChild(BD.el("div", "orbs glass", orbText(s)));
       list.appendChild(BD.el("div", "lh", "村"));
-      var tb = BD.btn("話を聞く" + (pendingTalk(s) ? "<span class='new'>NEW</span>" : ""), function () { talk(function () { BD.go("town"); }); }, "it");
+      var tb = BD.btn("話を聞く" + (firstNew(s, T.talk) ? "<span class='new'>NEW</span>" : ""), function () {
+        var t = firstNew(s, T.talk);
+        if (t) play(s, t, function () { BD.go("town"); });
+        else BD.say(chat(s));
+      }, "it");
       list.appendChild(tb);
       ["道具屋", "武器屋", "鍛冶屋", "訓練所"].forEach(function (n) {
         list.appendChild(BD.btn(n, function () { BD.note(n + "（未実装）"); }, "it off"));
@@ -84,6 +88,8 @@ BD.scenes = BD.scenes || {};
       list.appendChild(BD.btn("霧の神殿へ", function () { BD.go("temple"); }, "it"));
       list.appendChild(BD.btn("地図へ（出発）▶", function () { BD.go("map"); }, "it go"));
       BD.music("town");
+      var a = firstNew(s, T.auto);   // 村に戻った直後の話（★）
+      if (a) setTimeout(function () { play(s, a, function () { BD.go("town"); }); }, 300);
     }
   };
 
@@ -127,7 +133,10 @@ BD.scenes = BD.scenes || {};
       });
       list.appendChild(BD.el("div", "sp"));
       list.appendChild(BD.btn("メニュー", function () { BD.openMenu("霧の神殿"); }, "it"));
-      if (from === "zero") list.appendChild(BD.btn("フェルン村へ帰る ▶", function () { s.flags.home = true; BD.Save.write(); BD.go("town"); BD.note("村の施設と、ダンジョンへの出発ができるようになった"); }, "it go"));
+      if (from === "zero") {
+        list.appendChild(BD.btn("フェルン村へ帰る ▶", function () { s.flags.home = true; BD.Save.write(); BD.go("town"); }, "it go"));
+        if (!seen(s).altar) setTimeout(function () { firstGem(s); }, 300);
+      }
       else if (from === "map") list.appendChild(BD.btn("◀ 地図に戻る", function () { BD.Save.write(); BD.go("map"); }, "it"));
       else {
         list.appendChild(BD.btn("◀ フェルン村に戻る", function () { BD.Save.write(); BD.go("town"); }, "it"));
@@ -157,37 +166,67 @@ BD.scenes = BD.scenes || {};
     return d.zero || /[?&]debug/.test(location.search) || !!s.flags[d.need] || (d.need === "home" && s.flags.home);
   };
 
-  // 村の「話を聞く」（R3-4 の先どり。12-25 ユーザー：ダンジョンから直接村に帰るので、そこで会話につなげやすい）。
-  // after のダンジョンをクリアしたら NEW。聞くと flag が立って地図に次の場所が出る。文は story/region1.md の動機をもとにした仮で、世界・シナリオ担当が書きなおす
-  var TALKS = [
-    { after: "1-1", flag: "talk1-1", who: "鍛冶師", lines: ["根の紋の石板か……。これは森の奥の、古い洞窟の入口にあった紋だ。", "あの洞窟で鉄がとれなくなってな。ようすを見に行った弟子も、まだ帰ってこない。"], open: "1-2" },
-    { after: "1-2", flag: "talk1-寄", who: "木こり", lines: ["東の古い坑に、でかいのが住みついちまった。", "あそこには、沼でも足を取られないお守りがしまってあるんだがなあ。"], open: "1-寄" },
-    { after: "1-2", flag: "talk1-2", who: "長老", lines: ["砦の古い鍵……。湖の向こうの、沼にしずんだ砦のものじゃ。", "漁村と連絡がとれん。湖の霧がいちばん濃い。霧の中で足が重くなるという話もある。"], open: "1-3" }
-  ];
-  var RUMORS = ["森のコボルトは、弓を持ったやつから先にたおすといいらしい。", "霧の神殿の光の祭壇で、オーブを授かってから出かけるといい。", "導きの石にふれておけば、次はその先の階から行けるそうだ。"];
-  function pendingTalk(s) {
-    for (var i = 0; i < TALKS.length; i++) { var t = TALKS[i], st = s.dungeons[t.after]; if (st && st.cleared && !s.flags[t.flag]) return t; }
+  // 会話（文は game/data/talk-region1.js ＝ docs/story/talk-region1.md）。12-25 ユーザー：ダンジョンから直接村に帰るので、そこで会話につなげる
+  var T = BD.DATA.talk;
+  // 話の窓：[話す人, 文] を1つずつ出し、タップで次へ。終わったら done
+  BD.say = function (lines, done) {
+    var ov = BD.el("div", "ov"), box = BD.el("div", "box glass talk"), i = 0;
+    ov.appendChild(box); BD.root().appendChild(ov);
+    function show() {
+      var L = lines[i];
+      box.innerHTML = (L[0] ? "<h2>" + L[0] + "</h2>" : "") + "<p>" + L[1] + "</p>";
+    }
+    ov.addEventListener("click", function () {
+      if (++i < lines.length) { show(); return; }
+      ov.parentNode.removeChild(ov);
+      if (done) done();
+    });
+    show();
+  };
+  function seen(s) { return s.flags.seen || (s.flags.seen = {}); }
+  function firstNew(s, list) {
+    var S = seen(s);
+    for (var i = 0; i < list.length; i++) if (!S[list[i].id] && list[i].when(s)) return list[i];
     return null;
   }
-  function talk(after) {
-    var s = BD.Save.get(), t = pendingTalk(s);
-    var ov = BD.el("div", "ov"), box = BD.el("div", "box glass talk");
-    ov.appendChild(box); BD.root().appendChild(ov);
-    var lines = t ? t.lines : [RUMORS[(s.runs || 0) % RUMORS.length]], i = 0;
-    function show() {
-      box.innerHTML = "<h2>" + (t ? t.who : "村人") + "</h2><p>" + lines[i] + "</p>";
-      box.onclick = function () {
-        if (++i < lines.length) { show(); return; }
-        ov.parentNode.removeChild(ov);
-        if (t) {
-          s.flags[t.flag] = true; BD.Save.write();
-          var d = DUNGEONS.filter(function (x) { return x.id === t.open; })[0];
-          if (d) BD.note("地図に「" + d.name + "」が加わった");
-          after();
-        }
-      };
-    }
-    show();
+  // 話を1つ出し終えたら、しるしをつけてフラグを立て、知らせを出す
+  function play(s, t, after) {
+    BD.say(t.lines, function () {
+      seen(s)[t.id] = true;
+      if (t.then) t.then(s);
+      BD.Save.write();
+      if (after) after();
+      if (t.note) BD.note(t.note);
+    });
+  }
+  function chat(s) {
+    var g = null;
+    T.chat.forEach(function (c) { if (!g && c.when(s)) g = c; });
+    if (!g) return [["村人", "霧が早く晴れるといいんだが。"]];
+    var k = s.flags.chat || 0; s.flags.chat = k + 1;
+    return g.lines[k % g.lines.length];
+  }
+
+  // 0 のあと、はじめて霧の神殿に着いたとき：祭壇の光の話 → 初級の魔宝石を6つから1つ（12-25 決定）
+  var FIRST_GEMS = [
+    { n: "ガーネット", el: "火", col: "#ff7a52" }, { n: "アクアマリン", el: "水", col: "#5aa9ff" }, { n: "ペリドット", el: "風", col: "#7ee08a" },
+    { n: "シトリン", el: "地", col: "#d8a050" }, { n: "クォーツ", el: "光", col: "#ffe27a" }, { n: "アメジスト", el: "闇", col: "#b07aff" }
+  ];
+  function firstGem(s, done) {
+    BD.say(T.zeroEnd.concat(T.altar), function () {
+      var ov = BD.el("div", "ov"), box = BD.el("div", "box glass picker gems");
+      box.appendChild(BD.el("h2", "", "初級の魔宝石"));
+      var ls = BD.el("div", "glist");
+      FIRST_GEMS.forEach(function (g) {
+        ls.appendChild(BD.btn("<i class='gem' style='background:" + g.col + "'></i>" + g.n + "<span>" + g.el + "術</span>", function () {
+          ov.parentNode.removeChild(ov);
+          s.items[g.n] = (s.items[g.n] || 0) + 1; s.flags.firstGem = g.n; seen(s).altar = true; BD.Save.write();
+          BD.note(g.n + "を入手");
+          BD.say(T.altarAfter, done);
+        }, "it"));
+      });
+      box.appendChild(ls); ov.appendChild(box); BD.root().appendChild(ov);
+    });
   }
   BD.DUNGEONS = DUNGEONS;
 })();

@@ -93,3 +93,9 @@ canvas.worldmap{position:absolute;left:0;top:0;width:600px;height:400px;image-re
 /* メニュー（12-26）：試作の写しを画面いっぱいに重ねる */
 .menuov{position:fixed;left:0;top:0;right:0;bottom:0;z-index:50;background:#12141c}
 .menuov iframe{width:100%;height:100%;border:0;display:block}
+/* はじめての魔宝石（12-26） */
+.box.picker.gems{width:520px}
+.glist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.glist .btn{margin:0}
+.glist .btn span{margin-left:auto;font-size:12px;color:var(--sub,#9aa0b4)}
+.gem{display:inline-block;width:14px;height:14px;transform:rotate(45deg);margin:0 10px 0 2px;box-shadow:inset -3px -3px 0 rgba(0,0,0,.25),inset 2px 2px 0 rgba(255,255,255,.45)}
