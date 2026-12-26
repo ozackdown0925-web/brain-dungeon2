@@ -11,6 +11,7 @@ var SE_MAP = {
   "ui":            "se_click.mp3",
   "ui.open":       "se_accept.mp3",      // メニューを開く
   "ui.close":      "se_click_2.mp3",     // メニューを閉じる
+  "ui.next":       "se_click.mp3",       // メッセージ送り（タップで次へ。戦闘の結果の枠をとじるときも。12-26）
 
   // ---- ふつうの攻撃をふる・うつ（武器ごと） ----
   "attack":        "se_swipe_metallic.mp3",
@@ -84,7 +85,7 @@ var SE_MAP = {
   "battle.start":  "se_lockon_available.mp3",   // 敵に気づかれた（‼ のティリーン。12-26）
   "battle.first":  "se_lockon_available.mp3",   // こちらの先制で始まった
   "battle.spin":   "se_scene_transition.mp3",   // 画面が回って白くなる（シュー。12-26）
-  "battle.win":    "se_lap_complete.mp3",       // 戦闘の終わりの結果の枠（12-26）
+  "battle.win":    "",                          // 戦闘の終わりの結果の枠（12-26 保護者「戦闘終わりの音はいらない」→鳴らさない）
 
   // ---- ダンジョン ----
   "chest":         "se_boost_pad.mp3",
