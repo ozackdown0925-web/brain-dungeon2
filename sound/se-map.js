@@ -8,10 +8,12 @@
 // ・今の仮の音は前作（brain-dungeon）の効果音で、NOT JAM MUSIC PACK 2（CC0）。sound/README.md を参照。
 var SE_MAP = {
   // ---- 画面 ----
-  "ui":            "se_click.mp3",
+  // 12-26 保護者：進む・決める・メッセージ送りのタップは「メニューを開く」の音、もどる・とじるタップは「メニューを閉じる」の音にそろえる
+  "ui":            "se_accept.mp3",
   "ui.open":       "se_accept.mp3",      // メニューを開く
   "ui.close":      "se_click_2.mp3",     // メニューを閉じる
-  "ui.next":       "se_click.mp3",       // メッセージ送り（タップで次へ。戦闘の結果の枠をとじるときも。12-26）
+  "ui.next":       "se_accept.mp3",      // 進む・決める・メッセージ送り（メニューを開くと同じ音。戦闘の結果の枠をとじるときも。12-26）
+  "ui.back":       "se_click_2.mp3",     // もどる・とじる（メニューを閉じると同じ音。12-26）
 
   // ---- ふつうの攻撃をふる・うつ（武器ごと） ----
   "attack":        "se_swipe_metallic.mp3",

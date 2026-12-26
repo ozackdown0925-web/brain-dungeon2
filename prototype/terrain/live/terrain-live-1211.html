@@ -629,8 +629,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
 <div id="rotate">横向きにしてください<br><span style="font-size:13px;color:var(--dim)">このゲームは横持ちで遊びます</span></div>
 
 <!-- 12-24 効果音：場面ごとの割り当て表（sound/se-map.js）としくみ（sound/se.js） -->
-<script src="../../../sound/se-map.js?v=1227"></script>
-<script src="../../../sound/se-map-oto.js?v=1227"></script>
+<script src="../../../sound/se-map.js?v=1227u"></script>
+<script src="../../../sound/se-map-oto.js?v=1227u"></script>
 <script src="../../../sound/se.js?v=1226d"></script>
 <script src="../../../sound/bgm.js?v=1227"></script>
 <script>
@@ -3432,7 +3432,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     return got;
   }
   var STAGE_BGM = { forest: "forest", cave: "cave", plain: "plain" };   // 12-26 地形ごとのダンジョンの曲（砦の曲は砦の地形ができたら足す）
-  function stageBgm() { if (window.BGM) BGM.play(fightBgm() || STAGE_BGM[STAGE] || ""); }
+  // 12-26 ゲーム本体（game.html）の中に入っているときは、本体の曲を切りかえる（ここでも鳴らすと、本体の曲と2つ重なって流れるため）
+  function bgmOwner() { try { if (window.parent !== window && window.parent.BGM) return window.parent.BGM; } catch (e) { /* 別のサイトの中 */ } return window.BGM; }
+  function stageBgm() { var B = bgmOwner(); if (B) B.play(fightBgm() || STAGE_BGM[STAGE] || ""); }
   stageBgm();
   function chash(c, r, k) { var h = (c * 374761393 + r * 668265263 + k * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function paintCliff() {

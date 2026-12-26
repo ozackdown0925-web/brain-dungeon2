@@ -5,7 +5,7 @@ var BD = window.BD || (window.BD = {});
 BD.Frame = (function () {
   "use strict";
   // 試作のいまの版（新しい版の名前にしたらここを直す）
-  var SRC = "prototype/terrain/live/terrain-live-1211.html?v=1224";
+  var SRC = "prototype/terrain/live/terrain-live-1211.html?v=1227u";
 
   function doc(frame) { var d = null; try { d = frame.contentDocument; } catch (e) { d = null; } return d; }
 
