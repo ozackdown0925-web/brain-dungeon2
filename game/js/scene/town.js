@@ -43,27 +43,52 @@ BD.scenes = BD.scenes || {};
     else BD.go("town");
   };
 
+  // タイトル：セーブ3つから選ぶ（12-26 保護者）。カードに「対戦用／デバッグ用」・いる所・進み・日時
+  function slotInfo(s) {
+    if (!s) return "<b>データなし</b>";
+    var cl = 0; for (var k in s.dungeons) if (s.dungeons[k].cleared) cl++;
+    var where = !s.flags.zero ? "白霧の森" : s.last && s.last.name ? s.last.name + "から帰った所" : "フェルン村";
+    var d = s.saved ? new Date(s.saved) : null;
+    var when = d ? (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2) : "";
+    return "<b>" + where + "</b><span>クリア " + cl + "　" + when + "</span>";
+  }
   BD.scenes.title = {
     enter: function () {
       var r = BD.root();
-      r.appendChild(BD.el("div", "title-logo", "Brain Dungeon2<span>ゲーム本体（作りはじめ）</span>"));
-      var box = BD.el("div", "title-menu");
-      if (BD.Save.has()) box.appendChild(BD.btn("つづきから", function () { BD.goHome(); }, "gold"));
-      var sure = false;   // セーブがあるときは2回押すと消す（confirm は claude.ai の試しのページで使えないため）
-      var nb = BD.btn("はじめから", function () {
-        if (BD.Save.has() && !sure) { sure = true; nb.innerHTML = "もう一度押すとセーブを消して、はじめから"; return; }
-        BD.Save.start(); BD.say(T.opening, function () { BD.goHome(); });
-      }, BD.Save.has() ? "" : "gold");
-      box.appendChild(nb);
-      if (/[?&]debug/.test(location.search) || BD.TRY) {   // 作り手用（?debug か claude.ai の試しのページのときだけ）
-        box.appendChild(BD.btn("試し：ささやきの森クリアのあとから", function () {
-          var s = BD.Save.start(); s.flags.zero = true; s.flags.home = true;
-          s.dungeons["0"] = { floor: 1, cleared: true }; s.dungeons["1-1"] = { floor: 8, cleared: true };
-          s.orbs.push(BD.State.makeOrb([3, 3, 3, 3])); BD.Save.write(); BD.go("town");
-        }, "gray"));
-        box.appendChild(BD.btn("データ", function () { BD.go("data"); }, "gray"));
+      r.appendChild(BD.el("div", "title-logo", "Brain Dungeon2"));
+      var wrap = BD.el("div", "slots"), acts = BD.el("div", "title-menu"), pick = BD.Save.slot(), sure = false;
+      function render() {
+        wrap.innerHTML = ""; acts.innerHTML = ""; sure = false;
+        for (var n = 1; n <= BD.Save.N; n++) (function (n) {
+          var s = BD.Save.peek(n);
+          var c = BD.el("div", "slot2 glass" + (n === pick ? " on" : ""),
+            "<div class='sh'>セーブ" + n + (s ? "<i class='" + (s.mode === "debug" ? "dbg" : "") + "'>" + (s.mode === "debug" ? "デバッグ用" : "対戦用") + "</i>" : "") + "</div>" + slotInfo(s));
+          c.addEventListener("click", function () { pick = n; render(); });
+          wrap.appendChild(c);
+        })(n);
+        var s = BD.Save.peek(pick);
+        if (s) acts.appendChild(BD.btn("つづきから", function () { BD.Save.use(pick); BD.goHome(); }, "gold"));
+        var nb = BD.btn("はじめから", function () {
+          if (s && !sure) { sure = true; nb.innerHTML = "セーブ" + pick + "を消して、はじめから"; return; }
+          acts.innerHTML = "";
+          acts.appendChild(BD.btn("対戦用ではじめる", function () { begin("play"); }, "gold"));
+          acts.appendChild(BD.btn("デバッグ用ではじめる", function () { begin("debug"); }));
+          acts.appendChild(BD.btn("戻る", render, "gray"));
+        }, s ? "" : "gold");
+        acts.appendChild(nb);
+        if (/[?&]debug/.test(location.search) || BD.TRY) {   // 作り手用（?debug か claude.ai の試しのページのときだけ）
+          acts.appendChild(BD.btn("試し：ささやきの森クリアのあとから", function () {
+            BD.Save.use(pick);
+            var s = BD.Save.start("debug"); s.flags.zero = true; s.flags.home = true;
+            s.dungeons["0"] = { floor: 1, cleared: true }; s.dungeons["1-1"] = { floor: 8, cleared: true };
+            s.orbs.push(BD.State.makeOrb([3, 3, 3, 3])); BD.Save.write(); BD.go("town");
+          }, "gray"));
+          acts.appendChild(BD.btn("データ", function () { BD.go("data"); }, "gray"));
+        }
       }
-      r.appendChild(box);
+      function begin(mode) { BD.Save.use(pick); BD.Save.start(mode); BD.say(T.opening, function () { BD.goHome(); }); }
+      r.appendChild(wrap); r.appendChild(acts);
+      render();
       BD.music("title");
     }
   };

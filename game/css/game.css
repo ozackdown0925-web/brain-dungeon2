@@ -99,3 +99,16 @@ canvas.worldmap{position:absolute;left:0;top:0;width:600px;height:400px;image-re
 .glist .btn{margin:0}
 .glist .btn span{margin-left:auto;font-size:12px;color:var(--sub,#9aa0b4)}
 .gem{display:inline-block;width:14px;height:14px;transform:rotate(45deg);margin:0 10px 0 2px;box-shadow:inset -3px -3px 0 rgba(0,0,0,.25),inset 2px 2px 0 rgba(255,255,255,.45)}
+/* タイトルのセーブ3つ・デバッグ用の印（12-26） */
+.scene-title .title-logo{top:36px}
+.slots{position:absolute;left:40px;right:40px;top:120px;display:flex;gap:14px}
+.slot2{flex:1;padding:10px 14px;border:2px solid #3a3f55;border-radius:12px;cursor:pointer;min-height:92px;box-sizing:border-box}
+.slot2.on{border-color:#ffe28a;animation:selBlink 1.2s ease-in-out infinite}
+.slot2 .sh{font-size:13px;color:var(--sub);margin-bottom:6px}
+.slot2 .sh i{font-style:normal;margin-left:8px;padding:0 6px;border-radius:4px;background:#3a4c7a;color:#dfe8ff;font-size:12px}
+.slot2 .sh i.dbg{background:#7a3a3a;color:#ffe0e0}
+.slot2 b{display:block;font-size:16px}
+.slot2 span{display:block;font-size:12px;color:var(--sub);margin-top:4px}
+.scene-title .title-menu{top:250px}
+.scene-title .title-menu .btn{min-width:180px;display:inline-block}
+.modebadge{position:absolute;right:6px;top:4px;z-index:40;font-size:11px;padding:1px 8px;border-radius:4px;background:rgba(122,58,58,.9);color:#ffe0e0;pointer-events:none}
