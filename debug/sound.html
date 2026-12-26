@@ -38,7 +38,7 @@
 <p class="note">「前作」「OtoLogic」で、その組の音を鳴らします。OtoLogic の組にない場面は前作の音になります（ファイルの所に「前作のまま」と出ます）。</p>
 <div id="se"></div>
 
-<script src="../sound/bgm.js?v=1226d"></script>
+<script src="../sound/bgm.js?v=1227"></script>
 <script src="../sound/se-map.js?v=1226d"></script>
 <script src="../sound/se-map-oto.js?v=1226d"></script>
 <script src="../sound/se.js?v=1226d"></script>
@@ -56,7 +56,7 @@
   // ---- 曲 ----
   var where = {}, names = {};
   BGM_LIST.forEach(function (t) { where[t.id] = t.where; names[t.id] = t.name; });
-  var LABEL = { boss: "ボスとの戦い", named: "ネームドとの戦い", general: "幹部との戦い", town: "村", temple: "霧の神殿", world: "地図（村を出てからダンジョン・神殿に入るまで）", title: "タイトル", forest: "森のダンジョン" };
+  var LABEL = { boss: "ボスとの戦い", named: "ネームドとの戦い", general: "幹部との戦い", town: "村", temple: "霧の神殿", world: "地図（村を出てからダンジョン・神殿に入るまで）", title: "タイトル", forest: "森のダンジョン", cave: "洞窟のダンジョン", fort: "砦のダンジョン", plain: "平原のダンジョン" };
   var h = "";
   Object.keys(BGM_MAP).forEach(function (id) {
     var f = BGM_MAP[id];
