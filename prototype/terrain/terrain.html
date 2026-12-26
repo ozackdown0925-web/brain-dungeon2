@@ -319,7 +319,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       </div>
       <div class="grp">
         <div class="lbl">森（12-22）：敵の種類（1-1 湖畔の森の敵・絵は仮）</div>
-        <button data-ekind="1">1-1 湖畔の森の敵</button><button data-ekind="2">1-2 古根の洞窟の敵（12-25）</button><button data-ekind="0">スライムだけ（前の形）</button>
+        <button data-ekind="1">1-1 湖畔の森の敵</button><button data-ekind="2">1-2 古根の洞窟の敵（12-25）</button><button data-ekind="3">1-3 沈みし砦の大沼の敵（12-26）</button><button data-ekind="0">スライムだけ（前の形）</button>
       </div>
       <div class="grp">
         <div class="lbl">森（12-18）：葉のうしろにいるキャラ・敵（味方は白・敵は赤）</div>
@@ -1035,6 +1035,18 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     skN:   { nm: "古い戦士の骸骨", lv: 15, hp: 200, spd: 20, reach: 24, wind: 0.7, cd: 2.2, dmg: 20, atk: "hop", body: "skel", gear: "great", scale: 1.5, revive: true, fan: { nm: "大剣のなぎ払い", r: 42, w: 0.1, wind: 0.7, cd: 4.5, dmg: 24 }, named: "古い戦士の骸骨", wk: { blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0 } },
     orcH:  { nm: "オークの頭", lv: 12, hp: 260, spd: 18, reach: 110, wind: 1.4, cd: 7.0, dmg: 22, atk: "big", big: true, bigNm: "大地割り", lines: true, call: true, callNm: "雄たけび", fan: { nm: "突進なぎ払い", r: 30, w: 0.2, wind: 0.8, cd: 6, dmg: 22, dash: 60 }, sub: { r: 28, dmg: 16, wind: 0.55, cd: 2.0 }, body: "orc", scale: 1.15, cl: ["#9a8a4a", "#6a5a2a", "#7a2a2a"], named: "オークの頭", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } },
     armor: { nm: "甲冑の番人", lv: 16, hp: 340, spd: 15, reach: 160, wind: 1.6, cd: 7.5, dmg: 26, atk: "big", big: true, bigNm: "根ゆらし", rocks: true, guardTimed: true, sub: { r: 36, dmg: 18, wind: 0.6, cd: 2.2, narrow: true }, body: "armor", scale: 1.5, named: "甲冑の番人", wk: { slash: 0.5, blunt: 1.5, pierce: 0.5, light: 1.5, dark: 0.5 } },
+    // 12-26 1-3 沈みし砦の大沼（新しく描くのはラグスバウザだけ。ほかは色ちがい・持ち物・大きさ）
+    pfrog: { nm: "毒ガエル", lv: 15, hp: 70, spd: 18, reach: 52, wind: 0.5, cd: 2.2, dmg: 11, atk: "tongue", body: "frog", cl: ["#8a5aa0", "#4a2a5a", "#e8d870"], wk: { wind: 1.5, water: 0.5 } },
+    mudsl: { nm: "泥スライム", lv: 15, hp: 75, spd: 20, reach: 22, wind: 0.45, cd: 1.8, dmg: 12, atk: "hop", body: "slime", mud: true, col: ["#8a6a4a", "#5a4230", "#c8a880"], wk: { slash: 1.5, blunt: 0.5, fire: 1.5, water: 0.5, wind: 1.5, earth: 0.5 } },
+    pmoth: { nm: "毒ガ", lv: 16, hp: 55, spd: 26, reach: 30, wind: 0.7, cd: 3.0, dmg: 10, atk: "spore", body: "moth", fly: true, cl: ["#a070c0", "#603a80"], wk: { fire: 1.5, earth: 0.5 } },
+    hound: { nm: "黒沼の猟犬", lv: 16, hp: 65, spd: 42, reach: 18, wind: 0.3, cd: 1.2, dmg: 12, atk: "hop", body: "wolf", cl: ["#3a3440", "#1e1a24", "#6a6070"], eye: "#ff4a3a", wk: { fire: 1.5, earth: 0.5 } },
+    kspr:  { nm: "コボルト（槍兵）", lv: 17, hp: 80, spd: 22, reach: 22, wind: 0.4, cd: 1.8, dmg: 11, atk: "hop", body: "kob", gear: "spear", cl: ["#6a5a3a", "#3a3020"], fan: { nm: "槍の突き", r: 36, w: 0.9, wind: 0.5, cd: 3, dmg: 14 }, wk: { pierce: 1.5 } },
+    kpois: { nm: "コボルト（毒矢）", lv: 17, hp: 60, spd: 22, reach: 96, keep: 56, wind: 0.5, cd: 2.4, dmg: 11, atk: "shot", shot: "arrow", body: "kob", gear: "bow", cl: ["#3a6a5a", "#1e4034"], wk: { slash: 1.5 } },
+    fskel: { nm: "骸骨（砦の兵）", lv: 19, hp: 85, spd: 22, reach: 20, wind: 0.4, cd: 1.6, dmg: 14, atk: "hop", body: "skel", gear: "sword", cl: ["#c8d0a8", "#7a8a60"], wk: { blunt: 1.5, pierce: 0.5, water: 0.5, light: 1.5, dark: 0.5 } },
+    fskbow: { nm: "骸骨（砦の弓兵）", lv: 19, hp: 65, spd: 20, reach: 96, keep: 56, wind: 0.5, cd: 2.4, dmg: 12, atk: "shot", shot: "arrow", body: "skel", gear: "bow", cl: ["#c8d0a8", "#7a8a60"], wk: { blunt: 1.5, pierce: 0.5, water: 0.5, light: 1.5, dark: 0.5 } },
+    knight: { nm: "沈んだ砦の騎士", lv: 22, hp: 320, spd: 17, reach: 22, wind: 0.6, cd: 2.0, dmg: 20, atk: "hop", body: "armor", cl: ["#8a6a4a", "#5a4030", "#b89068"], crest: true, guardTimed: true, fan: { nm: "さびた槍の突き", r: 44, w: 0.9, wind: 0.6, cd: 3.5, dmg: 22 }, named: "沈んだ砦の騎士", wk: { blunt: 1.5, slash: 0.5, pierce: 0.5, water: 1.5, light: 1.5, dark: 0.5 } },
+    fking: { nm: "大ガエルの親玉", lv: 18, hp: 380, spd: 16, reach: 34, wind: 1.2, cd: 6.5, dmg: 24, atk: "big", big: true, bigNm: "大ジャンプ", call: true, callNm: "子分を呼ぶ", summon: "pfrog", fan: { nm: "毒の沼ふき", r: 60, w: 0.5, wind: 1.0, cd: 7, dmg: 16 }, sub: { r: 30, dmg: 16, wind: 0.5, cd: 2.0 }, body: "frog", scale: 2, crown: true, named: "大ガエルの親玉", wk: { wind: 1.5, water: 0.5 } },
+    ragsb: { nm: "ラグスバウザ", lv: 22, hp: 700, spd: 20, reach: 120, wind: 1.4, cd: 7.5, dmg: 30, atk: "big", big: true, bigNm: "大地断ち", lines: true, call: true, callNm: "獣王のほえ声", summon: "hound", mire: true, fan: { nm: "獣の突進", r: 30, w: 0.2, wind: 0.8, cd: 6, dmg: 26, dash: 64 }, sub: { r: 32, dmg: 20, wind: 0.6, cd: 2.0 }, body: "beast", scale: 1.4, named: "ラグスバウザ", wk: { pierce: 1.5, wind: 1.5, blunt: 0.5, earth: 0 } },
     orc:   { nm: "オークの荒くれ", lv: 10, hp: 240, spd: 16, reach: 28, wind: 1.1, cd: 5.5, dmg: 24, atk: "big", big: true, bigNm: "地ならし", sub: { r: 28, dmg: 18, wind: 0.6, cd: 2.4 }, body: "orc", named: "オークの荒くれ", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } }
   };
   // 森1階の部屋ごとのグループ（docs/enemies/1-1.md の組。試作なので1つの階にぜんぶの組を出す）
@@ -1044,6 +1056,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
                 G2: ["skel", "fmoth", "fmoth"], N2: ["skN", "skel", "skel"], M2: ["orcH", "orcN", "orcN", "orcM"], B0: ["armor"], S2: ["mslime"] };
   var FSQG2 = { A: ["S2"], B: ["A2", "B2"], C: ["C2", "A2"], D: ["B2", "D2"], E: ["F2", "C2"], F: ["A2", "G2"], G: ["D2", "E2"], H: ["F2", "B2"], I: ["N2", "G2"], J: ["E2", "D2"], K: ["M2", "B2"], L: ["B0", "C2"] };
   for (var fg in FGRP2) FGRP[fg] = FGRP2[fg];
+  var FGRP3 = { A3: ["mudsl", "mudsl", "pfrog"], B3: ["hound", "hound"], C3: ["pmoth", "pmoth", "pfrog"], D3: ["kspr", "kspr", "kpois"], E3: ["kspr", "hound", "hound"], F3: ["pfrog", "pfrog", "pfrog"],
+                G3: ["fskel", "fskel", "fskbow"], N3: ["knight", "fskel", "fskel"], M3: ["fking", "pfrog", "pfrog"], X3: ["ragsb"], S3: ["mudsl"] };   // 12-26 1-3
+  var FSQG3 = { A: ["S3"], B: ["A3", "B3"], C: ["C3", "A3"], D: ["B3", "D3"], E: ["F3", "C3"], F: ["A3", "E3"], G: ["D3", "E3"], H: ["F3", "B3"], I: ["N3", "G3"], J: ["E3", "D3"], K: ["M3", "G3"], L: ["X3", "B3"] };
+  for (fg in FGRP3) FGRP[fg] = FGRP3[fg];
   var FSQG = { A: ["S"], B: ["A", "B"], C: ["C", "A"], D: ["B", "D"], E: ["F", "C"], F: ["A", "C"], G: ["D", "E"], H: ["F", "B"], I: ["N", "G"], J: ["E", "D"], K: ["G", "B"], L: ["M", "C", "F"] };
   var EKIND = true, EKSET = "1-1";   // 設定「敵の種類」：1-1 / 1-2（12-25）/ スライムだけ＝前の形
   var ESHOT = [], EFX = [];
@@ -1064,6 +1080,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function ekUpdate(party) {
     var dt = 1 / 60;
     SQ.forEach(function (q) { if (q.buff > 0) q.buff -= dt; });
+    for (var sl = 0; sl < 3; sl++) if (SLOW[sl] > 0) SLOW[sl] -= dt;
+    if (WHITE > 0) WHITE -= dt;
+    for (var mu0 = MUD.length - 1; mu0 >= 0; mu0--) { MUD[mu0].t -= dt; if (MUD[mu0].t <= 0) MUD.splice(mu0, 1); }
     TARGETS.forEach(function (o) { if (o.reviving > 0) { o.reviving -= dt; if (o.reviving <= 0 && !inactive(o)) { var oc = tcenter(o); ekTxt(oc.x, oc.y - 34, "立ち上がった！", "#ffb0a0"); } } });
     for (var i = ESHOT.length - 1; i >= 0; i--) {
       var s = ESHOT[i];
@@ -1094,9 +1113,20 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var K = t.K; if (!K) return false;
     var dt0 = 1 / 60;
     if (t.cd2 > 0) t.cd2 -= dt0;
+    if (K.mire && !dark) {   // 12-26 ラグスバウザの霧「ぬかるみ」：はじめと HP 半分で1回ずつ、部屋のあちこちに泥
+      var stage = t.hp < t.max * 0.5 ? 2 : 1;
+      if ((t.mireN || 0) < stage) {
+        t.mireN = stage; WHITE = WHITE_MAX;
+        for (var sci = 0; sci < 3; sci++) SLOW[sci] = stage === 1 ? 10 : 14;
+        party.forEach(function (m) { ekTxt(m.x + 8, m.y - 14, "おそくなる", "#d8b080"); });
+        note(K.nm + "の 霧「ぬかるみ」", "enemy"); return true;
+      }
+    }
     if (K.call) {   // 隊長の号令
       t.callT = (t.callT == null ? 3 : t.callT) - dt0;
-      if (t.callT <= 0) { t.callT = 10; SQ[t.sq].buff = 6; var cc0 = tcenter(t); ekTxt(cc0.x, cc0.y - 30, K.callNm ? K.callNm + "！" : "かかれ！", "#ffb040"); note(K.nm + "の " + (K.callNm || "号令「かかれ」"), "enemy"); }
+      if (t.callT <= 0) { t.callT = 10; SQ[t.sq].buff = 6;
+        if (K.summon) { var alive = 0; SQ[t.sq].members.forEach(function (j) { var o = TARGETS[j]; if (o.summoned && !inactive(o)) alive++; }); for (var sm = alive; sm < 2; sm++) ekSpawn(t, K.summon); }   /* 12-26 呼ぶ（いつも2体まで） */
+        var cc0 = tcenter(t); ekTxt(cc0.x, cc0.y - 30, K.callNm ? K.callNm + "！" : "かかれ！", "#ffb040"); note(K.nm + "の " + (K.callNm || "号令「かかれ」"), "enemy"); }
     }
     if (K.curse && t.cd <= 0 && !(SQ[t.sq].buff > 0) && Math.random() < 0.015) {   // 呪い師：チームを強くする
       SQ[t.sq].buff = 6; t.cd = 3; var cc1 = tcenter(t); ekTxt(cc1.x, cc1.y - 20, "力の呪い", "#c08aff"); EFX.push({ type: "heal", x: cc1.x, y: cc1.y, t: 0, max: 0.6 }); return true;
@@ -1196,6 +1226,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (g === "sword") { R(5, -14, 1, 9, "#c8d0d8"); R(4, -6, 3, 1, "#8a6a2a"); }
     else if (g === "bow") { R(5, -17, 1, 12, "#8a5a2a"); R(6, -18, 1, 2, "#8a5a2a"); R(6, -6, 1, 2, "#8a5a2a"); R(4, -16, 1, 10, "#e8e0c8"); }
     else if (g === "shield") { R(4, -13, 4, 9, LINE); R(5, -12, 3, 7, "#8a9ab0"); R(6, -10, 1, 3, "#d0d8e0"); }
+    else if (g === "spear") { R(6, -24, 1, 22, "#8a6a3a"); R(5, -27, 3, 3, "#c8d0d8"); R(6, -28, 1, 1, "#e8f0f8"); }
     else if (g === "staff") { R(5, -18, 1, 15, "#7a5a3a"); R(4, -21, 3, 3, "#c070ff"); }
   }
   function drawKindBody(t, x, y, f, lift) {
@@ -1223,7 +1254,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       R(1, -16, 2, 2, "#1a1420");                                            // 目
       drawGear(R, K.gear);
     } else if (K.body === "skel") {   // 12-25 骸骨（剣士・弓兵・大剣）
-      var B1 = "#e8e0c8", B2 = "#a8a088";
+      var B1 = K.cl ? K.cl[0] : "#e8e0c8", B2 = K.cl ? K.cl[1] : "#a8a088";
       R(-4, -5, 2, 5 + step, B2); R(2, -5, 2, 5 - step, B2);                    // 足の骨
       R(-4, -11, 8, 7, LINE); R(-3, -10, 6, 1, B1); R(-3, -8, 6, 1, B1); R(-3, -6, 6, 1, B1); R(-1, -11, 2, 7, B1);   // あばら
       R(-5, -18, 10, 8, LINE); R(-4, -17, 8, 6, B1); R(-3, -15, 2, 2, "#1a1420"); R(1, -15, 2, 2, "#1a1420"); R(-1, -12, 3, 1, B2);   // 頭
@@ -1234,7 +1265,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       R(-10, hy2 - 2 + fl3, 7, 3, LINE); R(3, hy2 - 2 + fl3, 7, 3, LINE); R(-9, hy2 - 1 + fl3, 6, 2, "#4a3a5a"); R(3, hy2 - 1 + fl3, 6, 2, "#4a3a5a");
       R(-3, hy2 - 4, 6, 6, LINE); R(-2, hy2 - 3, 4, 4, "#5a4a6a"); R(-2, hy2 - 5, 1, 2, "#5a4a6a"); R(1, hy2 - 5, 1, 2, "#5a4a6a"); R(-1, hy2 - 2, 1, 1, "#ff4a4a"); R(1, hy2 - 2, 1, 1, "#ff4a4a");
     } else if (K.body === "armor") {   // 12-25 甲冑の番人（中はからっぽ・すき間から霧）
-      var A1 = "#7a8a9a", A2 = "#4a5a6a", A3 = "#b0c0d0";
+      var A1 = K.cl ? K.cl[0] : "#7a8a9a", A2 = K.cl ? K.cl[1] : "#4a5a6a", A3 = K.cl ? K.cl[2] : "#b0c0d0";
+      if (K.crest) { R(-1, -29, 2, 4, "#a03030"); R(1, -30, 2, 2, "#c04040"); }   // かぶとの飾り（ネームドの印）
       R(-5, -6, 4, 6 + step, A2); R(1, -6, 4, 6 - step, A2);
       R(-7, -17, 14, 12, LINE); R(-6, -16, 12, 10, A1); R(-6, -16, 12, 2, A3); R(-1, -14, 2, 7, A2);   // 胴
       R(-5, -25, 10, 9, LINE); R(-4, -24, 8, 7, A1); R(-4, -24, 8, 1, A3); R(-3, -21, 6, 1, "#1a1420");   // かぶと・のぞき穴
@@ -1242,8 +1274,17 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       R(6, -30, 1, 26, "#8a6a3a"); R(5, -33, 3, 4, "#c8d0d8");                                   // 槍
       var gd = t.guardT > 0;
       R(gd ? 5 : -10, -16, 5, 11, LINE); R(gd ? 6 : -9, -15, 3, 9, gd ? "#d8e0f0" : "#6a7a8a"); R(gd ? 7 : -8, -13, 1, 4, "#c8a040");   // 盾（構えると前へ）
+    } else if (K.body === "beast") {   // 12-26 ラグスバウザ（仮の絵：オオカミ寄りの顔・たてがみ・斧の大男）
+      var F1 = "#7a5a3a", F2 = "#4a3420", MN = "#3a2a1e", AR = "#6a6a74", AR2 = "#9a9aa4";
+      R(-6, -7, 5, 7 + step, F2); R(1, -7, 5, 7 - step, F2);                                   // 足
+      R(-9, -20, 18, 14, LINE); R(-8, -19, 16, 12, F1); R(-8, -19, 16, 3, AR); R(-8, -10, 16, 2, "#5a3a2a");   // 体・肩のよろい・こし帯
+      R(-11, -27, 14, 10, MN);                                                                  // たてがみ
+      R(-5, -27, 10, 9, LINE); R(-4, -26, 8, 7, F1); R(3, -23, 5, 3, F1); R(7, -23, 1, 1, "#1a1420");   // 頭と鼻づら
+      R(-4, -29, 2, 3, F2); R(1, -29, 2, 3, F2); R(1, -24, 2, 1, "#ffd84a");                   // 耳・目
+      R(9, -30, 2, 26, "#6a4a2a"); R(9, -31, 7, 8, LINE); R(10, -30, 5, 6, AR); R(14, -30, 1, 6, AR2);   // 大斧
     } else if (K.body === "frog") {
-      var G1 = "#6a9a3a", G2 = "#3a5a22", G3 = "#c8d890";
+      var G1 = K.cl ? K.cl[0] : "#6a9a3a", G2 = K.cl ? K.cl[1] : "#3a5a22", G3 = K.cl ? K.cl[2] : "#c8d890";
+      if (K.crown) { R(-3, -14, 6, 2, "#e0b030"); R(-3, -16, 1, 2, "#e0b030"); R(0, -16, 1, 2, "#e0b030"); R(2, -16, 1, 2, "#e0b030"); R(-1, -14, 1, 1, "#d03030"); }   // 親玉のかんむり
       R(-7, -8, 14, 8, LINE); R(-6, -7, 12, 6, G1); R(-5, -3, 10, 2, G3); R(-7, -2, 3, 2, G2); R(4, -2, 3, 2, G2);
       R(-5, -11, 4, 4, LINE); R(1, -11, 4, 4, LINE); R(-4, -10, 2, 2, "#f0e070"); R(2, -10, 2, 2, "#f0e070"); R(-3, -10, 1, 1, "#1a1420"); R(3, -10, 1, 1, "#1a1420");
       R(-3, -5, 7, 1, G2);
@@ -1255,12 +1296,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       R(-7, hy - 2 + flap, 2, 2, "#6a4a8a"); R(5, hy - 2 + flap, 2, 2, "#6a4a8a");
       R(-2, hy - 5, 4, 9, LINE); R(-1, hy - 4, 2, 7, "#8a6a3a"); R(-2, hy - 7, 1, 2, "#8a6a3a"); R(1, hy - 7, 1, 2, "#8a6a3a");
     } else if (K.body === "wolf") {
-      var W1 = "#7a7a84", W2 = "#4a4a54", W3 = "#b8b8c0";
+      var W1 = K.cl ? K.cl[0] : "#7a7a84", W2 = K.cl ? K.cl[1] : "#4a4a54", W3 = K.cl ? K.cl[2] : "#b8b8c0";
       R(-6, -4, 2, 4 + step, W2); R(-3, -4, 2, 4 - step, W2); R(2, -4, 2, 4 - step, W2); R(5, -4, 2, 4 + step, W2);   // 足
       R(-8, -10, 14, 7, LINE); R(-7, -9, 12, 5, W1); R(-6, -5, 10, 1, W3);         // 体
       R(-11, -10, 4, 2, W1); R(-12, -11, 2, 2, W2);                                // しっぽ
       R(4, -14, 7, 7, LINE); R(5, -13, 5, 5, W1); R(9, -11, 3, 2, W1); R(11, -11, 1, 1, "#1a1420");   // 頭
-      R(5, -16, 2, 3, W2); R(8, -16, 1, 3, W2); R(7, -12, 1, 1, "#ffd84a");       // 耳と目
+      R(5, -16, 2, 3, W2); R(8, -16, 1, 3, W2); R(7, -12, 1, 1, K.eye || "#ffd84a");       // 耳と目
     } else if (K.body === "orc") {
       var O1 = K.cl ? K.cl[0] : "#6a8a4a", O2 = K.cl ? K.cl[1] : "#3a5a2a", OC = K.cl ? K.cl[2] : "#6a4a3a";
       R(-6, -6, 4, 6 + step, O2); R(2, -6, 4, 6 - step, O2);
@@ -1270,8 +1311,21 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       else { R(8, -22, 3, 15, "#7a5a3a"); R(7, -25, 5, 5, "#5a4a3a"); }                    // こん棒
     }
   }
+  // 12-26 泥（泥スライムの泥だまり・ラグスバウザの霧「ぬかるみ」）：上を歩くとおそくなる（敵は平気）
+  var MUD = [], MUD_SLOW = 0.5;
+  var SLOW = [0, 0, 0], WHITE = 0, WHITE_MAX = 1.3;   // 12-26 幹部の霧の攻撃：画面ぜんたいが1回白くなり、みんなに状態異常（ぬかるみ＝おそくなる）
+  function inMud(x, y) { for (var i = 0; i < MUD.length; i++) { var m = MUD[i], dx = x - m.x, dy = (y - m.y) * 1.4; if (dx * dx + dy * dy < m.r * m.r) return true; } return false; }
+  function addMud(x, y, r, life) { if (solidTile(Math.floor(x / T), Math.floor(y / T))) return; MUD.push({ x: x, y: y, r: r, t: life, max: life, k: Math.random() * 9 }); if (MUD.length > 40) MUD.shift(); }
+  function ekSpawn(t, kind) {   // 戦闘中に呼ばれて出てくる敵（猟犬・子分のカエル）
+    var K = EK[kind], a = Math.random() * 6.28, x = t.x + Math.cos(a) * 30, y = t.y + Math.sin(a) * 20;
+    if (blocked(x, y)) { x = t.x; y = t.y; }
+    var n = { c: t.c, r: t.r, x: x, y: y, hp: K.hp, max: K.hp, big: false, K: K, flash: 0.3, down: 0, stun: 0, cd: 1, wind: 0, windMax: 1, hop: 0, timer: 0, dx: 0, dy: 0, ax: 0, ay: 0, fx: 0, fy: 0, kbx: 0, kby: 0,
+              bob: TARGETS.length, sq: t.sq, leader: false, hid: false, gone: false, lv: K.lv, named: "", summoned: true };
+    SQ[t.sq].members.push(TARGETS.length); TARGETS.push(n);
+    EFX.push({ type: "puff", x: x + 8, y: y + 10, t: 0, max: 0.4, col: "#c8b8a0" });
+  }
   function mkSquads(defs) {
-    SQ = []; TARGETS = []; ESHOT = []; EFX = [];
+    SQ = []; TARGETS = []; ESHOT = []; EFX = []; MUD = []; SLOW = [0, 0, 0]; WHITE = 0;
     defs.forEach(function (d, si) {
       var kinds = d[5] || null, n = kinds ? kinds.length : d[2];
       var sq = { c: d[0], r: d[1], members: [], engaged: false, cleared: false, respawn: 0, link: d.length > 4 ? d[4] : -1, ter: n > 1 ? TER : TER_ONE };
@@ -1330,8 +1384,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (ROOM === 1) { mkSquads([[8, 7, 1], [19, 11, 3, false], [39, 11, 1], [34, 14, 3, true], [9, 15, 1]]); startC = 34; startR = roomFrom >= 0 ? 2 : 8; }
       else if (TERRAIN === "forest") {   // 12-18 森の1階：部屋ごとの形・敵。宝箱は C、導きの石は S（どちらも通れない）
         var FR = fRoom();
-        var gl = (EKSET === "1-2" ? FSQG2 : FSQG)[FR.id] || [];
-        mkSquads(FR.squads.map(function (q, qi) { return EKIND ? [q[0], q[1], 0, false, -1, FGRP[gl[qi] || (EKSET === "1-2" ? "A2" : "A")]] : [q[0], q[1], q[2], false]; }));   // 12-22 部屋の敵をグループの組に
+        var gl = (EKSET === "1-3" ? FSQG3 : EKSET === "1-2" ? FSQG2 : FSQG)[FR.id] || [];
+        mkSquads(FR.squads.map(function (q, qi) { return EKIND ? [q[0], q[1], 0, false, -1, FGRP[gl[qi] || (EKSET === "1-3" ? "A3" : EKSET === "1-2" ? "A2" : "A")]] : [q[0], q[1], q[2], false]; }));   // 12-22 部屋の敵をグループの組に
         if (FR.chest) MAP[FR.chest[1]] = MAP[FR.chest[1]].substr(0, FR.chest[0]) + "C" + MAP[FR.chest[1]].substr(FR.chest[0] + 1);
         if (FR.stone) MAP[FR.stone[1]] = MAP[FR.stone[1]].substr(0, FR.stone[0]) + "S" + MAP[FR.stone[1]].substr(FR.stone[0] + 1);
         var ent = FDOOR_IN[FENTER] || FDOOR_IN.b; startC = ent[0]; startR = ent[1];
@@ -1848,6 +1902,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     party.forEach(function (m) { var dx = m.x + 8 - c.x, dy = m.y + 8 - c.y, d = Math.sqrt(dx * dx + dy * dy); if (d < F.r + 6 && (d < 8 || Math.cos(Math.atan2(dy, dx) - t.fanA) > F.w)) hurt(m, ekD(t, F.dmg)); });
   }
   function drawHazards() {
+    MUD.forEach(function (m) {   // 12-26 泥（ふちはでこぼこ・消える前はうすく）
+      var a0 = Math.min(1, m.t / 1.5) * 0.85; ctx.save(); ctx.globalAlpha = a0;
+      for (var q = 0; q < 3; q++) { var rr = m.r * (1 - q * 0.28); ctx.fillStyle = q === 0 ? "#4a3624" : q === 1 ? "#5e4630" : "#73583c";
+        ctx.beginPath(); for (var k = 0; k <= 16; k++) { var an = k / 16 * 6.283, w = rr * (0.85 + 0.15 * Math.sin(an * 3 + m.k + q)); var X = Math.round(m.x + Math.cos(an) * w), Y = Math.round(m.y + Math.sin(an) * w / 1.4); if (k) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); } ctx.fill(); }
+      ctx.fillStyle = "#9a7c58"; ctx.fillRect(Math.round(m.x - m.r * 0.3), Math.round(m.y - m.r * 0.2), 2, 1); ctx.restore();
+    });
     TARGETS.forEach(function (t) {   // 12-25 扇の技の予告（突進は通り道の帯も）
       if (!t.fanOn || inactive(t) || !(t.wind > 0)) return;
       var F = t.K.fan, c = tcenter(t), fc = ekFanC(t), bl = 0.5 + 0.5 * Math.sin(performance.now() / 90), hw = Math.acos(F.w);
@@ -1939,7 +1999,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (t.K && t.K.body !== "slime") {   // 12-22 敵の種類ごとの仮の絵
         var lf = t.hop > 0 ? Math.round(Math.sin((1 - t.hop / 0.22) * Math.PI) * 6) : 0;
         drawKindBody(t, x, y, f, lf);
-        var hw2 = t.big ? 22 : 14, top = y - Math.round(((t.K.body === "orc" || t.K.body === "armor" ? 30 : t.K.body === "moth" || t.K.body === "bat" ? 18 : 22) - 15) * (t.K.scale || 1));
+        var hw2 = t.big ? 22 : 14, top = y - Math.round(((t.K.body === "beast" ? 34 : t.K.body === "orc" || t.K.body === "armor" ? 30 : t.K.body === "moth" || t.K.body === "bat" ? 18 : 22) - 15) * (t.K.scale || 1));
         if (!noBar) { px(x + 8 - hw2 / 2 - 1, top - 4, hw2 + 2, 3, "#1a1420"); px(x + 8 - hw2 / 2, top - 3, Math.round(hw2 * t.hp / t.max), 1, t.hp > t.max * 0.4 ? "#e05a4a" : "#ff9a3a"); }
         if (t.big && t.wind > 0 && !t.sub && !t.fanOn) fxRing(x + 8, y + 12, 20, 1 - t.wind / t.windMax, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
         else if (t.wind > 0 && (t.K.atk !== "hop" || t.sub)) { ctx.globalAlpha = 0.8; px(x + 7, top - 9, 2, 4, "#ffd84a"); px(x + 7, top - 4, 2, 1, "#ffd84a"); ctx.globalAlpha = 1; }   // 飛び道具などの構え：頭の上に「！」
@@ -2288,7 +2348,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       }
       if (t.hop > 0) {
         t.hop -= dt; emove(t, t.ax * 130 * dt, t.ay * 130 * dt);
-        if (!t.hopHit) party.forEach(function (m) { if (!t.hopHit && Math.abs(m.x - t.x) < 12 && Math.abs(m.y - t.y) < 12) { t.hopHit = true; hurt(m, t.K ? ekD(t) : 8); } });
+        if (!t.hopHit) party.forEach(function (m) { if (!t.hopHit && Math.abs(m.x - t.x) < 12 && Math.abs(m.y - t.y) < 12) { t.hopHit = true; hurt(m, t.K ? ekD(t) : 8); if (t.K && t.K.mud) addMud(m.x + 8, m.y + 12, 14, 6); } });
         return;
       }
       // 聖剣風：敵はそれぞれ「受けもち」の1人をねらう（みんなが1人に集まらないように）
@@ -2576,7 +2636,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       allies.forEach(function (a) { if (a.ci === k && a.order) hold = true; });
       var capG = inBattle || enc ? 100 : 50;   // 戦闘の外（はじまる前）は半分の50で止まる（12-10）
       if (C.ag > capG) C.ag = capG;
-      if (!hold && C.ag < capG) C.ag = Math.min(capG, C.ag + GR * dt);
+      if (!hold && C.ag < capG) C.ag = Math.min(capG, C.ag + GR * dt * (SLOW[k] > 0 ? 0.5 : 1));   // 12-26 おそくなる：技ゲージのたまり方も半分
     });
     for (var i = 0; i < 3; i++) {
       var C2 = CHARS[i], key = Math.floor(C2.ag) + (C2.ag >= 100 ? "f" : "");
@@ -3301,6 +3361,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var base = spd;
     var skMv = P.sk ? (AUTO ? 0.6 : SKILLS[P.sk.set][P.sk.i].mv) : 1;   // ため中に歩けるかは技ごと（0＝その場、0.5＝ゆっくり）
     spd = spd * ((P.busy > 0 || P.dash || P.mot) ? 0 : P.sk ? skMv : (P.charging ? 0.5 : 1));
+    if (MUD.length && inMud(P.x + 8, P.y + 12) || SLOW[ctrl] > 0) spd = spd * MUD_SLOW;   // 12-26 泥の上はおそい
     if (runOut && !inBattle) spd = spd * 1.5;          // 戦闘の前は走る（1.5倍）   // ためている間はゆっくり、振ったあとは少し止まる
     if (mode === "old") updateOld(d);
     else if (mode === "a") updateA(d);
@@ -5509,6 +5570,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function moveAlly(a, dx, dy, sp) {
     var len = Math.sqrt(dx * dx + dy * dy); if (len < 1) { a.moving = false; return; }
+    if (MUD.length && inMud(a.x + 8, a.y + 12) || SLOW[a.ci] > 0) sp *= MUD_SLOW;   // 12-26 泥の上はおそい
     var vx = dx / len * sp / 60, vy = dy / len * sp / 60;
     a.fx = (a.fx || 0) + vx; a.fy = (a.fy || 0) + vy;
     var mx = Math.trunc(a.fx), my = Math.trunc(a.fy); a.fx -= mx; a.fy -= my;
@@ -6748,6 +6810,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (pauseGuide() && !nuiOn()) drawPauseGuide();   // 12-21 4つのボタンの形では、上の帯（ガラス）に出す
     else { if (!nuiOn()) drawNamedBar(); drawNotes(); }
     drawBossFlash();
+    if (WHITE > 0) { var wp = 1 - WHITE / WHITE_MAX; ctx.globalAlpha = wp < 0.15 ? wp / 0.15 : Math.max(0, 1 - (wp - 0.15) / 0.85); px(0, 0, VW, VH, "#f4f8f4"); ctx.globalAlpha = 1; }   // 12-26 霧の攻撃：画面が1回白くなる
     drawCBanner();
     if (roomFade > 0) { ctx.globalAlpha = Math.min(1, roomFade / 0.4); px(0, 0, VW, VH, "#000000"); ctx.globalAlpha = 1; }   // 部屋を移ったとき：黒からだんだん明るく
   }
@@ -7142,7 +7205,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     bs = document.querySelectorAll("button[data-tblk]");
     for (i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-tblk") === TREE_BLK ? "on" : "";
     bs = document.querySelectorAll("button[data-ekind]");
-    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-ekind") === (EKIND ? (EKSET === "1-2" ? "2" : "1") : "0") ? "on" : "";
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-ekind") === (EKIND ? (EKSET === "1-3" ? "3" : EKSET === "1-2" ? "2" : "1") : "0") ? "on" : "";
     bs = document.querySelectorAll("button[data-hide]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-hide") === HIDE_SHOW ? "on" : "";
     bs = document.querySelectorAll("button[data-hideb]");
@@ -7256,7 +7319,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-tl]", function () { TILEV = Number(this.getAttribute("data-tl")); if (TILEV) { STAGE = "snowwall"; TERRAIN = "mount3"; buildRoom(46); } roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-gthick]", function () { GRASS_THICK = +this.getAttribute("data-gthick"); treeImgs = null; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-tblk]", function () { TREE_BLK = +this.getAttribute("data-tblk"); refreshButtons(); this.blur(); });
-  bindAll("button[data-ekind]", function () { var ekv = this.getAttribute("data-ekind"); EKIND = ekv !== "0"; EKSET = ekv === "2" ? "1-2" : "1-1"; if (STAGE === "forest") { buildRoom(46); fit(); } refreshButtons(); this.blur(); });
+  bindAll("button[data-ekind]", function () { var ekv = this.getAttribute("data-ekind"); EKIND = ekv !== "0"; EKSET = ekv === "3" ? "1-3" : ekv === "2" ? "1-2" : "1-1"; if (STAGE === "forest") { buildRoom(46); fit(); } refreshButtons(); this.blur(); });
   bindAll("button[data-hide]", function () { HIDE_SHOW = this.getAttribute("data-hide"); refreshButtons(); this.blur(); });
   bindAll("button[data-hideb]", function () { HIDE_BATTLE = this.getAttribute("data-hideb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = STAGE === "forest" ? "forest" : STAGE === "cave" ? "cave" : "mount3"; if (STAGE === "cave") { EKSET = "1-2"; } if (STAGE === "forest") { FROOM = FOREST_FLOOR.start; FENTER = ""; } roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
