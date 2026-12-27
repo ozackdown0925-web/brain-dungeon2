@@ -118,6 +118,20 @@ async function main() {
     s.dungeons[d.id] = { floor: d.floors, cleared: false };
     await oneRun(d, false);
     check(s.dungeons[d.id].cleared === false, name + "：最後の階で導きの石にふれずに出たのにクリアになった");
+
+    // ⑤ 主・幹部の階（12-27 決定：セーブポイント → ボス。クリアするまではセーブポイントから、クリアしたらボスの階は出てこない）
+    var bf = BD.bossFloor ? BD.bossFloor(d) : 0;
+    if (bf) {
+      check(s.dungeons[d.id].camp === true, name + "：ボスの階に入ったのにセーブポイントの印がつかない");
+      await oneRun(d, false);
+      check(BD.startFloor(d, s.dungeons[d.id]) === bf, name + "：ボスの階で負けて出たら、次がセーブポイントから始まらない");
+      await oneRun(d, true);
+      var sb = s.dungeons[d.id];
+      check(sb.cleared === true && sb.camp === false, name + "：ボスの階でボスをたおしたのにクリアにならない（" + JSON.stringify(sb) + "）");
+      check(BD.startFloor(d, sb) === bf - 1, name + "：クリアしたあと、ボスの階がまだ出てくる（" + BD.startFloor(d, sb) + "階から）");
+      await oneRun(d, true);
+      check(BD.startFloor(d, s.dungeons[d.id]) === bf - 1 && s.dungeons[d.id].cleared === true, name + "：クリアのあと最後のふつうの階で導きの石にふれたら、ボスの階が開いた");
+    }
   }
   BD.Save.erase();
   console.log((bad ? "×" : "○") + " クリアの記録のたしかめ：地図のダンジョン " + G.length + "こ（シート " + D.length + "こ）・たしかめ " + (good + bad) + "こ・おかしい所 " + bad + "こ");
