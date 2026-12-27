@@ -588,8 +588,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button data-stw="card">ステータスだけ</button>
         <button data-sta="arrow">段は矢印の数（物攻↑↑）</button>
         <button data-sta="num">段は数字（物攻↑2）</button>
-        <button data-stc="1">色分け（状態異常＝むらさき・ダウン＝青・バフ＝だいだい）</button>
-        <button data-stc="0">色分けなし</button>
+        <button data-stc="txt">文字の色だけ（悪い効果＝赤・いい効果＝緑）</button>
+        <button data-stc="bg">色分け（状態異常＝むらさき・ダウン＝青・バフ＝だいだい）</button>
+        <button data-stc="off">色なし</button>
         <button data-stt="1">ためしに3人につける（20秒）</button>
       </div>
       <div class="grp">
@@ -1992,7 +1993,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-10 サーチ範囲：前に向いた扇（半分の角度55度）。すぐそば（12ドット＝ぶつかるくらい）は向きに関係なく気づく。SEARCH="circle" は前のまるい範囲
   // 12-26 ユーザー：戦闘の入り（回りながら白く・残像）と終わり（暗くなってもどる）、もどったあとは少しエンカウントなし
   // 12-27 ユーザー：先制は後ろからぶつかる・移動中も回復の技・HPの目印・弱点の見せ方・バフ等の表示・ため中の動き
-  var BUMP_PRE = true, FIELD_SUP = true, HPL = "bar", WKD = "num", STW = "both", STA = "arrow", STC = true, END_WAIT = 1;
+  var BUMP_PRE = true, FIELD_SUP = true, HPL = "bar", WKD = "num", STW = "card" /* 12-27 ユーザー：ステータスだけ */, STA = "arrow", STC = "txt" /* 12-27 ユーザー：色分けなし・文字の色でいい効果か悪い効果か */, END_WAIT = 1;
   var STS = {   // 企画用シート「状態異常・バフ」の B列「表示」。k＝bad（状態異常）/ down（ダウン）/ up（バフ）
     poison: { d: "毒", k: "bad" }, vpoison: { d: "猛毒", k: "bad" }, burn: { d: "火傷", k: "bad" }, paralyze: { d: "麻痺", k: "bad" }, slow: { d: "遅延", k: "bad" },
     freeze: { d: "凍結", k: "bad" }, sleep: { d: "睡眠", k: "bad" }, stop: { d: "停止", k: "bad" }, confuse: { d: "混乱", k: "bad" }, charm: { d: "魅了", k: "bad" }, seal: { d: "技封", k: "bad" },
@@ -2000,6 +2001,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     patkU: { d: "物攻", k: "up" }, pdefU: { d: "物防", k: "up" }, matkU: { d: "魔攻", k: "up" }, mdefU: { d: "魔防", k: "up" }, evaU: { d: "回避", k: "up" },
     revive: { d: "復活", k: "up1" }, dmgD: { d: "被ダ", k: "upd" }, regen: { d: "時復", k: "up1" }, endure: { d: "不屈", k: "up1" }, hide: { d: "隠密", k: "up1" }, gaugeU: { d: "技速", k: "up" }
   };
+  var STTXT = { bad: "#ff8a8a", down: "#ff8a8a", up: "#8ee8a8" };   // 12-27 文字の色：悪い効果＝赤・いい効果＝緑
+  function stCol(k) { return STC === "bg" ? STCOL[k] : STC === "txt" ? ["rgba(0,0,0,0)", STTXT[k]] : ["#1a1828", "#ffffff"]; }
   var STCOL = { bad: ["#7a3aa0", "#f0d8ff"], down: ["#2a4a90", "#d8e6ff"], up: ["#a8641a", "#fff0d0"] };
   function stList(C) {   // その人についている状態の表示（並び＝状態異常 → ダウン → バフ）
     var L = [], k, o;
@@ -6842,7 +6845,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         var so = stNow(C);
         if (so) {
           fxc.save(); fxc.font = "bold 6px sans-serif"; fxc.textAlign = "center"; fxc.textBaseline = "middle";
-          var tw = fxc.measureText(so.d).width + 4, tx = bx + (big ? 14 : 11), ty = hy + 1, cc = STC ? STCOL[so.k] : ["#1a1828", "#ffffff"];
+          var tw = fxc.measureText(so.d).width + 4, tx = bx + (big ? 14 : 11), ty = hy + 1, cc = stCol(so.k); if (STC === "txt") cc = ["rgba(10,8,20,0.75)", cc[1]];
           fxc.globalAlpha = 0.88; fxc.fillStyle = cc[0]; fxc.strokeStyle = "rgba(255,255,255,0.75)"; fxc.lineWidth = 0.6;
           fxc.beginPath(); if (fxc.roundRect) fxc.roundRect(tx - tw / 2, ty - 4, tw, 8, 2); else fxc.rect(tx - tw / 2, ty - 4, tw, 8); fxc.fill(); fxc.stroke();
           fxc.globalAlpha = 1; fxc.fillStyle = cc[1]; fxc.fillText(so.d, tx, ty + 0.3); fxc.restore();
@@ -6856,7 +6859,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var el = document.getElementById("c" + i), nm = el && el.querySelector(".nmr"); if (!nm) return;
       var sp = nm.querySelector(".st"); if (!sp) { sp = document.createElement("span"); sp.className = "st"; nm.insertBefore(sp, nm.lastChild); }
       var so = STW === "card" || STW === "both" ? stNow(C) : null, key = so ? so.d + so.k + STC : "";
-      if (sp.getAttribute("data-k") !== key) { sp.setAttribute("data-k", key); sp.textContent = so ? so.d : ""; sp.style.display = so ? "" : "none"; var lvS = nm.lastChild; if (lvS && lvS !== sp && lvS.style) lvS.style.display = so ? "none" : "";   /* 状態があるときは Lv のかわりに出す */ var cc = so ? (STC ? STCOL[so.k] : ["#1a1828", "#fff"]) : null; if (cc) { sp.style.background = cc[0]; sp.style.color = cc[1]; } }
+      if (sp.getAttribute("data-k") !== key) { sp.setAttribute("data-k", key); sp.textContent = so ? so.d : ""; sp.style.display = so ? "" : "none"; var lvS = nm.lastChild; if (lvS && lvS !== sp && lvS.style) lvS.style.display = so ? "none" : "";   /* 状態があるときは Lv のかわりに出す */ var cc = so ? stCol(so.k) : null; if (cc) { sp.style.background = cc[0]; sp.style.color = cc[1]; } }
     });
   }
   // 12-27 ユーザー案：0の森で教える戦い3回（1回目＝ため攻撃と技、2回目＝道具と仲間への指示、3回目が終わると森をぬける）
@@ -7394,7 +7397,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < srs.length; i++) srs[i].className = srs[i].getAttribute("data-srch") === SEARCH ? "on" : "";
     var prs = document.querySelectorAll("button[data-pre]");
     for (i = 0; i < prs.length; i++) prs[i].className = (prs[i].getAttribute("data-pre") === "1") === PRE_GAUGE ? "on" : "";
-    [["bmp", function (v) { return (v === "1") === BUMP_PRE; }], ["hpl", function (v) { return v === HPL; }], ["wkd", function (v) { return v === WKD; }], ["stw", function (v) { return v === STW; }], ["sta", function (v) { return v === STA; }], ["stc", function (v) { return (v === "1") === STC; }]].forEach(function (q) {
+    [["bmp", function (v) { return (v === "1") === BUMP_PRE; }], ["hpl", function (v) { return v === HPL; }], ["wkd", function (v) { return v === WKD; }], ["stw", function (v) { return v === STW; }], ["sta", function (v) { return v === STA; }], ["stc", function (v) { return v === STC; }]].forEach(function (q) {
       var bs = document.querySelectorAll("button[data-" + q[0] + "]"); for (var j = 0; j < bs.length; j++) bs[j].className = q[1](bs[j].getAttribute("data-" + q[0])) ? "on" : "";
     });
     var bgr = document.querySelectorAll("button[data-bgr]");
@@ -7521,7 +7524,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-wkd]", function () { WKD = this.getAttribute("data-wkd"); refreshButtons(); this.blur(); });
   bindAll("button[data-stw]", function () { STW = this.getAttribute("data-stw"); refreshButtons(); this.blur(); });
   bindAll("button[data-sta]", function () { STA = this.getAttribute("data-sta"); refreshButtons(); this.blur(); });
-  bindAll("button[data-stc]", function () { STC = this.getAttribute("data-stc") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-stc]", function () { STC = this.getAttribute("data-stc"); refreshButtons(); this.blur(); });
   bindAll("button[data-stt]", function () { stTest(); this.blur(); });
   bindAll("button[data-tut]", function () { if (this.getAttribute("data-tut") === "1") tutDemo(); else { TUT.demo = false; BD2T.clear(); } this.blur(); });
   bindAll("button[data-bgr]", function () { BGRP = this.getAttribute("data-bgr") === "1"; refreshButtons(); this.blur(); });
