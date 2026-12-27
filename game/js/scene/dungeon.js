@@ -7,6 +7,15 @@ BD.scenes = BD.scenes || {};
   var ORB = BD.State.ORB;
   var run = null, timer = 0;
 
+  // 主・幹部の階（12-27 保護者、docs/decisions.md）：本道と幹部の根城のいちばん奥の階は「セーブポイントの部屋 → ボスの部屋」だけの階。
+  // 前の階の導きの石で開き、入るのにオーブを1つ使う。時間は進まない。クリアするまでは、何度出てもこの階（セーブポイント）から始まる。
+  // クリアしたあとは、この階は出てこない（ふつうの階の最後から）。中ボスの階はふつうの階のまま。
+  function bossFloor(d) { return !d.zero && !d.side && (d.role === "本道" || d.boss) ? d.floors : 0; }
+  BD.bossFloor = bossFloor;
+  // 入るときの階（クリアしたあとはボスの階をとばす）
+  function startFloor(d, st) { var bf = bossFloor(d); return bf && st.cleared ? Math.min(st.floor, bf - 1) : st.floor; }
+  BD.startFloor = startFloor;
+
   function fmt(sec) { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2); }
 
   // ダンジョンに入る。中身は崖の部屋の試作をそのまま枠に入れる（field/frame.js）。上の帯に名前・オーブ・のこり時間・出る
@@ -15,8 +24,10 @@ BD.scenes = BD.scenes || {};
     var s = BD.Save.get();
     var st = s.dungeons[d.id] || (s.dungeons[d.id] = { floor: 1, cleared: false });
     var zero = !!d.zero && !s.flags.zero;   // 0：オーブなし・時間なし・出られない（クリアするまで）
-    var free = zero || !orb;                 // 寄り道もオーブなし・時間なし（出るのは自由）
-    run = { d: d, orb: orb, helper: helper || "", zero: zero, free: free, floor: st.floor, start: st.floor, total: free ? 1e9 : (BD.State.START_MIN + ORB[orb.c].add) * 60, used: 0, stone: false, kills: 0, gold: 0, out: "" };
+    var fl = startFloor(d, st), boss = !!bossFloor(d) && fl === bossFloor(d);
+    var free = zero || !orb || boss;         // 寄り道もオーブなし・時間なし（出るのは自由）。ボスの階も時間は進まない
+    if (boss) st.camp = true;               // セーブポイントに着いた（クリアするまでここから）
+    run = { d: d, orb: orb, helper: helper || "", zero: zero, free: free, boss: boss, floor: fl, start: fl, total: free ? 1e9 : (BD.State.START_MIN + ORB[orb.c].add) * 60, used: 0, stone: false, kills: 0, gold: 0, out: "" };
     s.runs++; BD.Save.write();
     BD.music(d.stage);
 
@@ -25,6 +36,19 @@ BD.scenes = BD.scenes || {};
     if (!zero) bar.appendChild(BD.btn("出る", askOut, "small"));
     bar.appendChild(BD.el("b", "", d.name + "　<span id='dFloor'>" + run.floor + "</span>階"));
     if (zero) bar.appendChild(BD.el("span", "sub", "霧に巻かれた。奥へ進むしかない"));
+    else if (boss) {
+      bar.appendChild(BD.el("span", "sub", "セーブポイント"));
+      if (s.items["キャンプセット"] > 0) {   // セーブポイントでキャンプセットを使うと HP と SP がもどる
+        var camp = BD.btn("キャンプセット ×" + s.items["キャンプセット"], function () {
+          if (!(s.items["キャンプセット"] > 0)) return;
+          s.items["キャンプセット"]--;
+          s.party.forEach(function (c) { c.hp[0] = c.hp[1]; c.mp[0] = c.mp[1]; });
+          BD.Save.write(); BD.note("HPとSPがもどった");
+          if (s.items["キャンプセット"] > 0) camp.innerHTML = "キャンプセット ×" + s.items["キャンプセット"]; else camp.parentNode.removeChild(camp);
+        }, "small");
+        bar.appendChild(camp);
+      }
+    }
     else if (!orb) bar.appendChild(BD.el("span", "sub", "霧が薄い"));
     else bar.appendChild(BD.el("span", "sub", "<i class='dot' style='background:" + ORB[orb.c].col + "'></i>" + ORB[orb.c].name + "（" + BD.State.START_MIN + "分＋" + ORB[orb.c].add + "分）"));
     bar.appendChild(BD.el("span", "sp"));
@@ -54,6 +78,8 @@ BD.scenes = BD.scenes || {};
         if (act === "runok" && !run.zero) { setTimeout(function () { end("exit"); }, 300); }                       // メニューの「出る」
       });
       field.appendChild(fr);
+      if (zero) teach(fr);
+      BD.waitFor(new Promise(function (ok) { fr.addEventListener("load", function () { setTimeout(ok, 300); }); }));   // 枠の試作が読めるまでロード画面
       var clk = BD.Frame.clock(fr);
       tick = function () { var c = clk(); if (c) { run.used += c.used; run.show = c.show; } };
     }
@@ -66,6 +92,35 @@ BD.scenes = BD.scenes || {};
       if (run.show) run.show(fmt(left), left <= 30);
       if (left <= 0) end("time");
     }, 250);
+  }
+
+  // 0 白霧の森の教える戦い3回（12-27 保護者の案）。戦いは枠の試作の中なので、試作のつなぎ口 window.BD2T（PR 55）を使う。
+  // 1回目＝ため攻撃と技、2回目＝道具と仲間への指示、3回目が終わると森をぬけて霧の神殿へ。文の形は PR 55 の試作のためしの文から
+  var TEACH = {
+    a: ["攻撃ボタンを長押しして力をため、はなすと強い攻撃が出る", "atk"],
+    s: ["技ボタンで技を選び、攻撃ボタンの長押しで出す", "sk"],
+    i: ["道具ボタンで道具を使う", "it"],
+    o: ["技ボタンの上の名前で仲間を選び、技を指示する", "sk"]
+  };
+  function teach(fr) {
+    fr.addEventListener("load", function () {
+      var T = null; try { T = fr.contentWindow.BD2T; } catch (e) { T = null; }
+      if (!T || !T.on) return;   // 試作がつなぎ口を持っていない版のときは、これまでどおり導きの石で神殿へ
+      T.reset();
+      var st = "";
+      function show(k) { st = k; T.say(TEACH[k][0]); T.point(TEACH[k][1]); }
+      T.on(function (ev, v) {
+        if (!run || !run.zero) return;
+        if (ev === "battle-start" && v === 1) show("a");
+        else if (ev === "attack" && st === "a" && v >= 1) show("s");
+        else if (ev === "skill" && st === "s") { st = ""; T.clear(); }
+        else if (ev === "battle-start" && v === 2) show("i");
+        else if (ev === "item" && st === "i") show("o");
+        else if (ev === "order" && st === "o") { st = ""; T.clear(); }
+        else if (ev === "battle-start" && v >= 3) { st = ""; T.clear(); }
+        else if (ev === "battle-end" && v >= 3) { st = ""; T.clear(); run.floor = run.d.floors; setTimeout(stoneOut, 1200); }   // 森をぬける
+      });
+    });
   }
 
   // 導きの石から出る。0 は次の階へ続けて進み、いちばん奥で霧の神殿へ（試作は1つの階しかないので、同じ部屋を読みなおす）
@@ -101,9 +156,10 @@ BD.scenes = BD.scenes || {};
     var s = BD.Save.get(), st = s.dungeons[run.d.id];
     var reach = run.stone ? Math.min(run.floor + 1, run.d.floors) : run.floor;   // 石にふれた階の次から始められる
     st.floor = Math.max(st.floor, reach);
-    if (run.stone && run.floor >= run.d.floors) st.cleared = true;
+    if (run.stone && run.floor >= run.d.floors) { st.cleared = true; st.camp = false; }   // いちばん奥（ボスの階ならボスをたおした）
+    reach = startFloor(run.d, st);
     s.gold += run.gold;
-    s.last = { dungeon: run.d.id, name: run.d.name, orb: run.orb ? run.orb.c : "", from: run.start, to: reach, why: why, stone: run.stone, kills: run.kills, gold: run.gold, at: new Date().toISOString() };
+    s.last = { dungeon: run.d.id, name: run.d.name, orb: run.orb ? run.orb.c : "", from: run.start, to: reach, camp: !!st.camp && !st.cleared, why: why, stone: run.stone, kills: run.kills, gold: run.gold, at: new Date().toISOString() };
     BD.Save.write();
     run = null;
     BD.go("result");
@@ -135,7 +191,7 @@ BD.scenes = BD.scenes || {};
       if (L.stone && L.why !== "stone") why += "（導きの石にはふれた）";
       var box = BD.el("div", "box glass",
         "<h2>冒険の結果</h2><p class='res'>" + L.name + (ORB[L.orb] ? "（" + ORB[L.orb].name + "）" : "") + "<br>" +
-        L.from + "階から　" + why + "<br>次は " + L.to + "階から</p>");
+        L.from + "階から　" + why + "<br>次は " + (L.camp ? "セーブポイントから" : L.to + "階から") + "</p>");
       box.appendChild(BD.btn("フェルン村へ", function () { BD.go("town"); }, "gold"));
       r.appendChild(box);
     }

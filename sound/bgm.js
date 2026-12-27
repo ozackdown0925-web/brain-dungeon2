@@ -87,7 +87,21 @@ var BGM = (function () {
     stop();
     if (want) start(want);
   }
+  // 場所を移るとき（12-27 保護者「まずちゃんと止めて、必要ならフェードアウト」）：ms かけて音を小さくしてから止める
+  function fadeOut(ms, done) {
+    want = "";
+    if (!src || !ctx || !gain) { stop(); if (done) done(); return; }
+    var t = ctx.currentTime;
+    try { gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(0, t + ms / 1000); } catch (e) { /* そのまま */ }
+    setTimeout(function () { stop(); if (gain) gain.gain.value = VOL; if (done) done(); }, ms);
+  }
+  // 曲を先に読みこむ（ロード画面のあいだに。読めたら ok、読めない・音なしでも ok）
+  function preload(name) {
+    var file = BGM_MAP[name];
+    if (!file || !ctx || !on) return Promise.resolve();
+    return load(file).then(function () {}, function () {});
+  }
   function setOn(v) { on = !!v; try { localStorage.setItem(STORE, on ? "on" : "off"); } catch (e) { /* そのまま */ } if (on) { unlock(); if (want) start(want); } else stop(); }
 
-  return { play: play, unlock: unlock, setOn: setOn, isOn: function () { return on; }, playing: function () { return src ? now : ""; } };
+  return { play: play, fadeOut: fadeOut, preload: preload, unlock: unlock, setOn: setOn, isOn: function () { return on; }, playing: function () { return src ? now : ""; } };
 })();

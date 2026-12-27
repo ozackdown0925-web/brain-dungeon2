@@ -28,8 +28,20 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 /* メニュー画面 */
 #menu{position:absolute;inset:0;left:0;top:0;right:0;bottom:0;background:#12141c;display:flex;z-index:5}
 #menu.hide{display:none}
+.qv{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;gap:14px;padding:14px 16px 56px;box-sizing:border-box}
+.qcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.qcol h3{margin:0 0 2px;font-size:15px;color:var(--gold)}
+.qnow{border:2px solid var(--gold);border-radius:10px;background:#2b2a22;padding:10px 12px}
+.qnow b{font-size:18px}.qnow p,.qsub p{margin:6px 0 0;font-size:14px;line-height:1.6}
+.qdone{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--sub);padding:2px 4px}
+.qdone div:before{content:"✓ ";color:var(--hp)}
+.qsub{border:2px solid var(--line2);border-radius:10px;background:var(--panel2);padding:9px 12px}
+.qsub b{font-size:16px}.qsub span{float:right;font-size:12px;color:var(--sub)}
+.qsub.end{opacity:.6}
+.qnone{font-size:14px;color:var(--sub);padding:2px 4px}
+.qback{position:absolute;left:16px;bottom:12px;width:160px}
 .mlist{width:200px;flex:none;background:#181b26;border-right:2px solid var(--line);padding:10px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px}
-.mi{display:flex;align-items:center;gap:10px;padding:9px 12px;border:2px solid var(--line2);border-radius:10px;background:var(--panel2);font-size:17px;cursor:pointer}
+.mi{display:flex;align-items:center;gap:10px;padding:6px 12px;border:2px solid var(--line2);border-radius:10px;background:var(--panel2);font-size:17px;cursor:pointer}
 .mi:active{border-color:var(--gold);background:#2b2a22}
 .mi i{font-style:normal;width:22px;text-align:center;color:var(--gold)}
 .mi.soon{color:#7a7f94}.mi.soon i{color:#6b6f80}
@@ -435,8 +447,27 @@ function fit(){var a=document.getElementById('area'),vw=a.clientWidth,vh=a.clien
   var H=Math.max(H0,Math.min(600,Math.round(W*vh/vw)));
   st.style.width=W+'px';st.style.height=H+'px';var s=Math.min(vw/W,vh/H);st.style.transform='scale('+s+')';}
 window.addEventListener('resize',fit);window.addEventListener('orientationchange',function(){setTimeout(fit,300);});
-var ITEMS=[["ステータス","◎",1],["装備","⚔",1],["技セット","✦",0],["道具","▣",1],["作戦","⚑",0],["設定","⚙",0]];
+var ITEMS=[["ステータス","◎",1],["装備","⚔",1],["技セット","✦",0],["道具","▣",1],["クエスト","◆",1],["作戦","⚑",0],["設定","⚙",0]];
 var toastT=null;function toast(m){var t=document.getElementById('toast');t.textContent=m;t.className="toast on";clearTimeout(toastT);toastT=setTimeout(function(){t.className="toast";},1400);}
+// クエスト（12-27 保護者）：左にメインクエスト（いまの目的とすんだこと）、右に受けたサブクエスト。中身は本体の BD.DATA.quests とセーブから
+function showQuest(){
+  var m=document.getElementById('menu'),P=null;try{P=parent.BD;}catch(e){P=null;}
+  var Q=P&&P.DATA&&P.DATA.quests,s=GAME.save,h='<div class="qv"><div class="qcol"><h3>メインクエスト</h3>';
+  if(Q&&s){
+    var nowQ=null,done=[];
+    Q.main.forEach(function(q){if(!nowQ&&q.when(s))nowQ=q;else if(q.done(s))done.push(q);});
+    if(nowQ)h+='<div class="qnow"><b>'+nowQ.name+'</b><p>'+nowQ.text+'</p></div>';
+    if(done.length){h+='<div class="qdone">';done.slice().reverse().forEach(function(q){h+='<div>'+q.name+'</div>';});h+='</div>';}
+    h+='</div><div class="qcol"><h3>サブクエスト</h3>';
+    var any=false;
+    Q.sub.forEach(function(q){var st=q.state(s);if(!st)return;any=true;
+      h+='<div class="qsub'+(st>=2?' end':'')+'"><b>'+q.name+'</b><span>'+(st>=2?'達成':q.by)+'</span><p>'+q.text+'</p></div>';});
+    if(!any)h+='<div class="qnone">受けているサブクエストはない</div>';
+  }
+  h+='</div><div class="close qback" id="qback">◀ もどる</div></div>';
+  m.innerHTML=h;
+  document.getElementById('qback').onclick=function(){showMenu();};
+}
 function showMenu(){
   var m=document.getElementById('menu');m.className="";
   var h='<div class="mlist">';
@@ -454,6 +485,7 @@ function showMenu(){
   m.innerHTML=h;
   var cv=m.querySelectorAll('canvas');for(var k=0;k<cv.length;k++)face(cv[k],CH[+cv[k].getAttribute('data-c')]);
   var mi=m.querySelectorAll('.mi');for(k=0;k<mi.length;k++)(function(el){el.onclick=function(){var it=ITEMS[+el.getAttribute('data-i')];
+    if(it[0]=="クエスト"){showQuest();return;}
     if(it[2]){var mi_=+el.getAttribute('data-i');mode=mi_==1?"equip":mi_==3?"bag":"status";btab=0;bsel=null;emode="equip";eslot=-1;epick=null;m.className="hide";page=0;focus=-1;wsel=CH[cur].hold;draw();}else toast(it[0]+'は これから作ります');};})(mi[k]);
   var pc=m.querySelectorAll('.pc');for(k=0;k<pc.length;k++)(function(el){el.onclick=function(){cur=+el.getAttribute('data-c');mode="status";m.className="hide";page=0;focus=-1;wsel=CH[cur].hold;draw();};})(pc[k]);
   document.getElementById('mclose').onclick=function(){GAME.close();};

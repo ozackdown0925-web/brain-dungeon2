@@ -28,7 +28,7 @@ BD.scenes = BD.scenes || {};
     BD.DUNGEONS.forEach(function (d) {
       if (!BD.dungeonOpen(d)) return;
       var st = s.dungeons[d.id];
-      L.push({ n: d.name, k: "forest", x: d.x, y: d.y, d: d, sub: st ? (st.cleared ? "クリア" : st.floor + "階まで") : "NEW", go: function () { openDetail(d); } });
+      L.push({ n: d.name, k: "forest", x: d.x, y: d.y, d: d, sub: st ? (st.cleared ? "クリア" : st.camp ? "セーブポイント" : st.floor + "階まで") : "NEW", go: function () { openDetail(d); } });
     });
     return L;
   }
@@ -142,9 +142,9 @@ BD.scenes = BD.scenes || {};
     function render() {
       box.innerHTML = "";
       var left = BD.el("div", "dl"), right = BD.el("div", "dr");
-      var en = floorEnemies(d.id, st.floor);
+      var en = floorEnemies(d.id, BD.startFloor(d, st));
       left.innerHTML = "<h2>" + d.name + "</h2><div class='sub'>ウィロウデール　全" + d.floors + "階　" + (st.cleared ? "クリア" : s.dungeons[d.id] ? "" : "NEW") + "</div>" +
-        "<div class='fl'>" + st.floor + "階</div>" +
+        "<div class='fl'>" + BD.startFloor(d, st) + "階" + (st.camp && !st.cleared ? "　セーブポイント" : BD.bossFloor(d) === BD.startFloor(d, st) && !st.cleared ? "　ボスの階" : "") + "</div>" +
         "<table><tr><td>出る敵</td><td>" + (en.length ? en.join("・") : "？？？") + "</td></tr></table>";
       var bar = BD.el("div", "dbtns");
       bar.appendChild(BD.btn("閉じる", close, "gray"));
