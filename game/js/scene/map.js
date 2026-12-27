@@ -256,6 +256,7 @@ BD.scenes = BD.scenes || {};
 
   BD.scenes.map = {
     enter: function () {
+      BD.music("world");   // 地図「外の世界へ」（12-25 保護者：村を出てからダンジョン・神殿に入るまで）
       var r = BD.root();
       cv = document.createElement("canvas"); cv.width = VW; cv.height = VH; cv.className = "worldmap";
       g = cv.getContext("2d");

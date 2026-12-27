@@ -126,12 +126,14 @@ BD.scenes = BD.scenes || {};
       var orbs = BD.el("div", "orbs glass", orbText(s));
       BD.root().appendChild(orbs);
       list.appendChild(BD.el("div", "lh", "霧の神殿"));
+      BD.music("temple");
       // 光の祭壇：R2-1 で前作の知恵の試練につなぐ。いまは教科ごとの正解率を選ぶだけの仮（加護の段とオーブの色が決まる）
       list.appendChild(BD.btn("光の祭壇", function () {
         if (s.orbs.length >= BD.State.ORB_MAX) { BD.note("オーブはこれ以上持てない（" + BD.State.ORB_MAX + "こまで）"); return; }
         var lv = [3, 3, 3, 3];
         var ov = BD.el("div", "ov"), box = BD.el("div", "box glass detail");
         ov.appendChild(box); BD.root().appendChild(ov);
+        BD.music("trial");   // 12-27 問題を解くあいだは「知恵の試練」の曲
         function render() {
           box.innerHTML = "<h2>光の祭壇</h2>";
           BD.State.BLESS.forEach(function (B, j) {
@@ -144,10 +146,10 @@ BD.scenes = BD.scenes || {};
           var o = BD.State.makeOrb(lv);
           box.appendChild(BD.el("div", "", orbCard(o)));
           var bar = BD.el("div", "dbtns");
-          bar.appendChild(BD.btn("閉じる", function () { ov.parentNode.removeChild(ov); }, "gray"));
+          bar.appendChild(BD.btn("閉じる", function () { ov.parentNode.removeChild(ov); BD.music("temple"); }, "gray"));
           bar.appendChild(BD.btn("オーブを受け取る", function () {
             s.orbs.push(o); BD.Save.write();
-            ov.parentNode.removeChild(ov); orbs.innerHTML = orbText(s);
+            ov.parentNode.removeChild(ov); orbs.innerHTML = orbText(s); BD.music("temple");
             BD.note(ORB[o.c].name + "を入手");
           }, "gold"));
           box.appendChild(bar);
@@ -259,6 +261,7 @@ BD.scenes = BD.scenes || {};
     BD.say(T.zeroEnd.concat(T.altar), function () {
       var ov = BD.el("div", "ov"), box = BD.el("div", "box glass quiz"), qi = 0, lv = [], busy = false;
       ov.appendChild(box); BD.root().appendChild(ov);
+      BD.music("trial");   // 12-27 問題を解くあいだは「知恵の試練」の曲
       function showQ() {
         var q = FIRST_QS[qi];
         box.innerHTML = "<h2>光の祭壇　" + (qi + 1) + " / " + FIRST_QS.length + "</h2><div class='subj'>" + q.s + "</div><div class='q'>" + q.q + "</div>";
@@ -278,6 +281,7 @@ BD.scenes = BD.scenes || {};
         box.appendChild(row);
       }
       function result() {
+        BD.music("temple");
         var o = BD.State.makeOrb(lv);
         box.innerHTML = "<h2>光の祭壇</h2>";
         box.appendChild(BD.el("div", "", orbCard(o)));

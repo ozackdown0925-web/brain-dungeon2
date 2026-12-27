@@ -73,7 +73,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
   <div class="note" id="note"></div>
 </div></div>
 <script src="flow.js?v=5"></script>
-<script src="../sound/bgm.js?v=1227"></script>
+<script src="../sound/bgm.js?v=1227t"></script>
 <script>BGM.play("temple");   // 12-25 霧の神殿の曲</script>
 <script>
 var S = BD.load();
@@ -108,7 +108,7 @@ var QS = [
 ];
 var KAGO = { '算数': '物理の加護（物攻・物防）', '国語': '魔法の加護（魔攻・魔防）', '理科': '報酬の加護（ゴールド・素材・宝箱）', '社会': '経験の加護（経験値・熟練度）' };
 var qi = 0, ok = [];
-function openAltar() { qi = 0; ok = []; $('ovAltar').className = 'ov on'; showQ(); }
+function openAltar() { qi = 0; ok = []; $('ovAltar').className = 'ov on'; BGM.play('trial'); showQ(); }   // 12-27 問題を解くあいだは「知恵の試練」
 function showQ() {
   var q = QS[qi], h = '<h2>光の祭壇　' + (qi + 1) + ' / ' + QS.length + '</h2><div class="subj">' + q.s + '（仮の問題）</div><div class="q">' + q.q + '</div><div>';
   q.c.forEach(function (t, i) { h += '<span class="ch" onclick="answer(' + i + ',this)">' + t + '</span>'; });
@@ -126,7 +126,7 @@ function answer(i, el) {
 function result() {
   var n = 0; ok.forEach(function (v) { if (v) n++; });
   var k = n === 4 ? 'gold' : n === 3 ? 'silver' : 'bronze', o = BD.ORB[k];
-  S.orbs.push(k); BD.save(S); showOrbs();
+  S.orbs.push(k); BD.save(S); showOrbs(); BGM.play('temple');
   var h = '<h2>光の祭壇　結果</h2><div class="res"><span class="dot" style="background:' + o.col + ';width:20px;height:20px"></span><b style="color:' + o.col + ';font-size:20px">' + o.name + '</b> を入手（' + n + ' / 4 正解・探索 ' + (5 + o.add) + '分）<br>';
   QS.forEach(function (q, i) { h += q.s + '：' + (ok[i] ? '○ ' + KAGO[q.s] : '<span style="color:#a3a8bd">× 加護なし</span>') + '<br>'; });
   h += '<span style="font-size:13px;color:#a3a8bd">加護の効果は未実装。</span></div>';
@@ -151,6 +151,6 @@ function showMusic() {
 }
 function pickMusic(id) { BGM.play(BGM.playing() === id ? 'temple' : id); setTimeout(showMusic, 150); setTimeout(showMusic, 1500); }
 function closeMusic() { $('ovMusic').className = 'ov'; }
-function closeAltar() { $('ovAltar').className = 'ov'; }
+function closeAltar() { $('ovAltar').className = 'ov'; BGM.play('temple'); }
 </script>
 </body></html>
