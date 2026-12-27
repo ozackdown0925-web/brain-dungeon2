@@ -278,6 +278,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
 .ov .card { flex-direction: column; align-items: stretch; gap: 2px; padding: 3px 5px; font-size: 10px; }
 .ov .card .tag { display: none; }
 .ov .card .nmr span { display: none; }
+.ov .card .nmr { padding-right: 9px; }
+.ov .card .nmr span.st { display: inline; font-size: 8px; padding: 0 2px; margin-left: 2px; letter-spacing: -0.5px; }   /* 12-27 スマホでも状態は出す（Lv は出さないまま） */
 .ov #timer b { font-size: 16px; }
 .ov #menuBtn { padding: 6px 4px; font-size: 12px; }
 </style>
@@ -6161,7 +6163,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       // 相手を選ぶあいだは、Lv のところに HP の数を出す（場所は動かさない）
       var pk = menuOpen || armWait() ? pickState(i) : "";
       if (pk) el.className += " " + pk;
-      el.querySelector(".nmr span").textContent = pk && path[0] === "item" ? "HP" + C.hp + (C.poison > 0 ? " 毒" : "") : "Lv" + C.lv;
+      el.querySelector(".nmr span:not(.st)").textContent = pk && path[0] === "item" ? "HP" + C.hp + (C.poison > 0 ? " 毒" : "") : "Lv" + C.lv;
     }
     if (typeof CHARS[0].lim === "number") refreshLim(true);   // 12-12 リミットの枠（className を書きなおしたので）
   }
