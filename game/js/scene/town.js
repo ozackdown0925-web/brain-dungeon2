@@ -79,7 +79,8 @@ BD.scenes = BD.scenes || {};
         if (/[?&]debug/.test(location.search) || BD.TRY) {   // 作り手用（?debug か claude.ai の試しのページのときだけ）
           acts.appendChild(BD.btn("試し：ささやきの森クリアのあとから", function () {
             BD.Save.use(pick);
-            var s = BD.Save.start("debug"); s.flags.zero = true; s.flags.home = true;
+            var s = BD.Save.start("debug"); s.flags.zero = true; s.flags.home = true; s.flags["talk1-0"] = true;
+            s.flags.seen = { home: true, altar: true, "t-g": true, "t-o": true };
             s.dungeons["0"] = { floor: 1, cleared: true }; s.dungeons["1-1"] = { floor: 8, cleared: true };
             s.orbs.push(BD.State.makeOrb([3, 3, 3, 3])); BD.Save.write(); BD.go("town");
           }, "gray"));
@@ -160,7 +161,7 @@ BD.scenes = BD.scenes || {};
       list.appendChild(BD.btn("メニュー", function () { BD.openMenu("霧の神殿"); }, "it"));
       if (from === "zero") {
         list.appendChild(BD.btn("フェルン村へ帰る ▶", function () { s.flags.home = true; BD.Save.write(); BD.go("town"); }, "it go"));
-        if (!seen(s).altar) BD.afterLoad(function () { firstGem(s); }, 300);
+        if (!seen(s).altar) BD.afterLoad(function () { firstAltar(s, null, function () { orbs.innerHTML = orbText(s); }); }, 300);
       }
       else if (from === "map") list.appendChild(BD.btn("◀ 地図に戻る", function () { BD.Save.write(); BD.go("map"); }, "it"));
       else {
@@ -175,7 +176,7 @@ BD.scenes = BD.scenes || {};
   // 開き方（12-25 決定 story/region1.md）：主をたおす → 村の「話を聞く」に NEW → 聞くと地図に次の場所が出る。寄り道はオーブなし・時間なし（12-24 決定）
   var POS = {
     "0":   { x: 401, y: 299, zero: true },
-    "1-1": { x: 372, y: 278, need: "home" },   // 白霧の森と同じ森（12-26 ユーザー）
+    "1-1": { x: 372, y: 278, need: "talk1-0" },   // 村で長老のオーブの話を聞くと開く（12-27）   // 白霧の森と同じ森（12-26 ユーザー）
     "1-2": { x: 583, y: 293, need: "talk1-1" },
     "1-3": { x: 523, y: 233, need: "talk1-2" },
     "1-寄": { x: 530, y: 343, need: "talk1-寄" }
@@ -246,8 +247,52 @@ BD.scenes = BD.scenes || {};
   function gemSpells(el) {
     return ((BD.DATA && BD.DATA.spells) || []).filter(function (m) { return m.elem === el && m.rank === 1; });
   }
-  function firstGem(s, done) {
+  // 最初の光の祭壇（12-27 保護者）：知恵の試し（固定の簡単な問題）→ オーブ → ついでに魔宝石を1つ
+  // 問題は play/temple.html（12-11 の版）の4問。1教科1問なので、正解した教科の加護がいちばん上の段になる
+  var FIRST_QS = [
+    { s: "算数", q: "36 ÷ 4 = ？", c: ["8", "9", "7"], a: 1 },
+    { s: "国語", q: "「明るい」の反対の言葉は？", c: ["暗い", "黒い", "低い"], a: 0 },
+    { s: "理科", q: "水がこおりはじめる温度は？", c: ["0度", "10度", "100度"], a: 0 },
+    { s: "社会", q: "日本の首都は？", c: ["大阪", "東京", "京都"], a: 1 }
+  ];
+  function firstAltar(s, done, onOrb) {
     BD.say(T.zeroEnd.concat(T.altar), function () {
+      var ov = BD.el("div", "ov"), box = BD.el("div", "box glass quiz"), qi = 0, lv = [], busy = false;
+      ov.appendChild(box); BD.root().appendChild(ov);
+      function showQ() {
+        var q = FIRST_QS[qi];
+        box.innerHTML = "<h2>光の祭壇　" + (qi + 1) + " / " + FIRST_QS.length + "</h2><div class='subj'>" + q.s + "</div><div class='q'>" + q.q + "</div>";
+        var row = BD.el("div", "chs");
+        q.c.forEach(function (t, i) {
+          var b = BD.el("div", "ch", t);
+          b.addEventListener("click", function () {
+            if (busy) return; busy = true;
+            var good = i === q.a; lv.push(good ? 3 : 0);
+            b.className = "ch " + (good ? "ok" : "ng");
+            if (!good) row.children[q.a].className = "ch ok";
+            if (window.SE && SE.play) SE.play("ui.next");
+            setTimeout(function () { busy = false; qi++; if (qi < FIRST_QS.length) showQ(); else result(); }, 700);
+          });
+          row.appendChild(b);
+        });
+        box.appendChild(row);
+      }
+      function result() {
+        var o = BD.State.makeOrb(lv);
+        box.innerHTML = "<h2>光の祭壇</h2>";
+        box.appendChild(BD.el("div", "", orbCard(o)));
+        box.appendChild(BD.btn("受け取る", function () {
+          ov.parentNode.removeChild(ov);
+          s.orbs.push(o); BD.Save.write(); if (onOrb) onOrb();
+          BD.note(ORB[o.c].name + "を入手");
+          BD.say(T.altarOrb.concat(T.altarGem), function () { firstGem(s, done); });
+        }, "gold"));
+      }
+      showQ();
+    });
+  }
+  function firstGem(s, done) {
+    (function () {
       var ov = BD.el("div", "ov"), box = BD.el("div", "box glass picker gems");
       box.appendChild(BD.el("h2", "", "初級の魔宝石"));
       var row = BD.el("div", "grow"), ls = BD.el("div", "glist"), info = BD.el("div", "ginfo"), pick = null, btns = [];
@@ -274,7 +319,7 @@ BD.scenes = BD.scenes || {};
       }, "go"));
       show(0);
       ov.appendChild(box); BD.root().appendChild(ov);
-    });
+    })();
   }
   BD.DUNGEONS = DUNGEONS;
 })();

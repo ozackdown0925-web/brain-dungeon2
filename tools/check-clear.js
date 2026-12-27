@@ -35,6 +35,7 @@ BD.go = function (name, arg) { went.push(name); };
 BD.el = function () { return fakeEl(); };
 BD.btn = function () { return fakeEl(); };
 BD.note = function () {}; BD.music = function () {}; BD.root = function () { return fakeEl(); };
+BD.waitFor = function () {}; BD.afterLoad = function (f) { f(); };   // ロード画面（core.js）のかわり
 // 部屋の中（崖の部屋の試作）のかわり：中のボタンを押したことにできるようにする
 var press = null;
 BD.Frame = { SRC: "x?", fixText: function () {}, sharpText: function () {}, clock: function () { return function () { return null; }; },
