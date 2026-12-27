@@ -233,24 +233,47 @@ BD.scenes = BD.scenes || {};
   }
 
   // 0 のあと、はじめて霧の神殿に着いたとき：祭壇の光の話 → 初級の魔宝石を6つから1つ（12-25 決定）
+  // 説明は game/ui/menu.html（prototype/status/status.html 12-09 の版）の魔宝石の文と同じ
   var FIRST_GEMS = [
-    { n: "ガーネット", el: "火", col: "#ff7a52" }, { n: "アクアマリン", el: "水", col: "#5aa9ff" }, { n: "ペリドット", el: "風", col: "#7ee08a" },
-    { n: "シトリン", el: "地", col: "#d8a050" }, { n: "クォーツ", el: "光", col: "#ffe27a" }, { n: "アメジスト", el: "闇", col: "#b07aff" }
+    { n: "ガーネット", el: "火", col: "#ff7a52", t: "深紅の結晶が美しい、比較的広く見つかる鉱物。和名は柘榴石。" },
+    { n: "アクアマリン", el: "水", col: "#5aa9ff", t: "海の水のように爽やかな青色を持つ、エメラルドの仲間。和名は藍玉。" },
+    { n: "ペリドット", el: "風", col: "#7ee08a", t: "地球のマントルを構成する鉱物としても知られる黄緑色の石。和名は橄欖石。" },
+    { n: "シトリン", el: "地", col: "#d8a050", t: "水晶の一種で、美しい黄色や黄金色を持つ石。和名は黄水晶。" },
+    { n: "クォーツ", el: "光", col: "#ffe27a", t: "火成岩にも多く含まれる、六角柱の身近な結晶。和名は石英。" },
+    { n: "アメジスト", el: "闇", col: "#b07aff", t: "微量の鉄分によって美しい紫色に変化した水晶。和名は紫水晶。" }
   ];
+  // 魔宝石で使える術（シート「術」の初級）。1つ目は付けたときから使える（12-26 決定）、2つ目からは熟練度で
+  function gemSpells(el) {
+    return ((BD.DATA && BD.DATA.spells) || []).filter(function (m) { return m.elem === el && m.rank === 1; });
+  }
   function firstGem(s, done) {
     BD.say(T.zeroEnd.concat(T.altar), function () {
       var ov = BD.el("div", "ov"), box = BD.el("div", "box glass picker gems");
       box.appendChild(BD.el("h2", "", "初級の魔宝石"));
-      var ls = BD.el("div", "glist");
-      FIRST_GEMS.forEach(function (g) {
-        ls.appendChild(BD.btn("<i class='gem' style='background:" + g.col + "'></i>" + g.n + "<span>" + g.el + "術</span>", function () {
-          ov.parentNode.removeChild(ov);
-          s.items[g.n] = (s.items[g.n] || 0) + 1; s.flags.firstGem = g.n; seen(s).altar = true; BD.Save.write();
-          BD.note(g.n + "を入手");
-          BD.say(T.altarAfter, done);
-        }, "it"));
+      var row = BD.el("div", "grow"), ls = BD.el("div", "glist"), info = BD.el("div", "ginfo"), pick = null, btns = [];
+      function show(i) {
+        var g = FIRST_GEMS[i]; pick = g;
+        btns.forEach(function (b, k) { b.classList.toggle("on", k === i); });
+        var h = "<h3><i class='gem' style='background:" + g.col + "'></i>" + g.n + "<span>" + g.el + "術</span></h3><p class='gt'>" + g.t + "</p><div class='gsp'>";
+        gemSpells(g.el).forEach(function (m) {
+          h += "<div class='sp" + (m.no === 1 ? " now" : "") + "'><b>" + m.name + "</b><span>" + (m.target || "") + "</span><em>" +
+            (m.no === 1 ? "すぐ使える" : "熟練度で使える") + "</em><p>" + (m.text || "") + "</p></div>";
+        });
+        info.innerHTML = h + "</div>";
+      }
+      FIRST_GEMS.forEach(function (g, i) {
+        btns.push(ls.appendChild(BD.btn("<i class='gem' style='background:" + g.col + "'></i>" + g.n + "<span>" + g.el + "術</span>", function () { show(i); }, "it")));
       });
-      box.appendChild(ls); ov.appendChild(box); BD.root().appendChild(ov);
+      row.appendChild(ls); row.appendChild(info); box.appendChild(row);
+      box.appendChild(BD.btn("これにする", function () {
+        var g = pick;
+        ov.parentNode.removeChild(ov);
+        s.items[g.n] = (s.items[g.n] || 0) + 1; s.flags.firstGem = g.n; seen(s).altar = true; BD.Save.write();
+        BD.note(g.n + "を入手");
+        BD.say(T.altarAfter, done);
+      }, "go"));
+      show(0);
+      ov.appendChild(box); BD.root().appendChild(ov);
     });
   }
   BD.DUNGEONS = DUNGEONS;

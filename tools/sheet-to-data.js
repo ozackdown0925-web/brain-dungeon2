@@ -112,7 +112,20 @@ function dungeons() {
   };
 }
 
-var TABLES = { enemies: enemies, enemySkills: enemySkills, weapons: weapons, skills: skills, dungeons: dungeons };
+// 術（属性ごとに初級・中級・上級を2つずつ。名前のない行は spells.json に入れていない）
+var RANKNO = { "初級": 1, "中級": 2, "上級": 3 };
+function spells() {
+  var s = readSheet("spells.json"), cnt = {};
+  return {
+    from: s.sheet + "（" + s.read + " 読み）",
+    list: s.rows.filter(function (r) { return r["魔法"]; }).map(function (r) {
+      var k = r["属性"] + r["段階"]; cnt[k] = (cnt[k] || 0) + 1;
+      return { name: r["魔法"], elem: r["属性"], rank: RANKNO[r["段階"]] || 0, rankName: r["段階"], no: cnt[k], text: r["説明"], target: r["対象"] };
+    })
+  };
+}
+
+var TABLES = { enemies: enemies, enemySkills: enemySkills, weapons: weapons, skills: skills, dungeons: dungeons, spells: spells };
 
 if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
 Object.keys(TABLES).forEach(function (key) {
