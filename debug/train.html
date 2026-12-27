@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>訓練場（技と敵の動き）</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; }
+  a.back { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); z-index: 2; color: #9fd3ff; font: 13px -apple-system, "Hiragino Sans", sans-serif; background: rgba(0,0,0,.55); padding: 4px 8px; border-radius: 6px; text-decoration: none; }
+</style>
+</head>
+<body>
+<!-- 12-27 保護者「デバッグ部屋に技や敵の動きを見る所を」：崖の部屋の試作（ダンジョンの枠と同じ版）を枠に入れ、
+     開いたら試作の設定の「訓練場に入る」を外から押す（試作のファイルは直さない。play/ と同じつなぎ方）。
+     出る敵・技・地形は、試作の中の設定でそのまま選べる -->
+<iframe id="f" src="../prototype/terrain/live/terrain-live-1211.html?v=1227t"></iframe>
+<a class="back" href="index.html">◀ デバッグ部屋</a>
+<script>
+(function () {
+  var f = document.getElementById("f");
+  f.addEventListener("load", function () {
+    var d = null; try { d = f.contentDocument; } catch (e) { d = null; }
+    if (!d) return;
+    var tries = 0;
+    (function go() {
+      var b = d.querySelector('[data-trn="1"]');
+      if (!b) { if (++tries < 40) setTimeout(go, 100); return; }
+      b.click();
+    })();
+  });
+})();
+</script>
+</body>
+</html>
