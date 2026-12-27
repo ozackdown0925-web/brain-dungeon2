@@ -125,3 +125,15 @@ canvas.worldmap{position:absolute;left:0;top:0;width:600px;height:400px;image-re
 .scene-title .title-menu{top:250px}
 .scene-title .title-menu .btn{min-width:180px;display:inline-block}
 .modebadge{position:absolute;right:6px;top:4px;z-index:40;font-size:11px;padding:1px 8px;border-radius:4px;background:rgba(122,58,58,.9);color:#ffe0e0;pointer-events:none}
+
+/* ロード画面（Tips つき。前作 css/game.css 10-18 の版の形。core.js の travel） */
+.loadscr{position:fixed;left:0;top:0;right:0;bottom:0;z-index:50;background:radial-gradient(ellipse at center,#1d2a1f 0%,#0b0f0c 75%);color:#ece7da}
+.loadin{position:absolute;left:50%;top:50%;width:820px;height:400px;transform-origin:50% 50%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.loadin h2{margin:0 0 22px;font-size:24px;color:#f2c14e;letter-spacing:.08em}
+.ltip{width:540px;box-sizing:border-box;border:2px solid rgba(242,193,78,.55);border-radius:12px;background:rgba(10,12,18,.6);padding:14px 18px}
+.ltip b{display:block;font-size:13px;color:#f2c14e;margin-bottom:4px}
+.ltip p{margin:0;font-size:16px;line-height:1.8}
+.ldots{margin-top:22px;display:flex;gap:8px}
+.ldots span{width:9px;height:9px;border-radius:50%;background:#f2c14e;opacity:.25;animation:ldot 1.2s infinite}
+.ldots span:nth-child(2){animation-delay:.2s}.ldots span:nth-child(3){animation-delay:.4s}
+@keyframes ldot{0%,100%{opacity:.25}40%{opacity:1}}

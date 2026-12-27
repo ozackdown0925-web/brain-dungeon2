@@ -54,6 +54,7 @@ BD.scenes = BD.scenes || {};
         if (act === "runok" && !run.zero) { setTimeout(function () { end("exit"); }, 300); }                       // メニューの「出る」
       });
       field.appendChild(fr);
+      BD.waitFor(new Promise(function (ok) { fr.addEventListener("load", function () { setTimeout(ok, 300); }); }));   // 枠の試作が読めるまでロード画面
       var clk = BD.Frame.clock(fr);
       tick = function () { var c = clk(); if (c) { run.used += c.used; run.show = c.show; } };
     }

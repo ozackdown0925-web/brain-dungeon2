@@ -114,7 +114,7 @@ BD.scenes = BD.scenes || {};
       list.appendChild(BD.btn("地図へ（出発）▶", function () { BD.go("map"); }, "it go"));
       BD.music("town");
       var a = firstNew(s, T.auto);   // 村に戻った直後の話（★）
-      if (a) setTimeout(function () { play(s, a, function () { BD.go("town"); }); }, 300);
+      if (a) BD.afterLoad(function () { play(s, a, function () { BD.go("town"); }); }, 300);
     }
   };
 
@@ -160,7 +160,7 @@ BD.scenes = BD.scenes || {};
       list.appendChild(BD.btn("メニュー", function () { BD.openMenu("霧の神殿"); }, "it"));
       if (from === "zero") {
         list.appendChild(BD.btn("フェルン村へ帰る ▶", function () { s.flags.home = true; BD.Save.write(); BD.go("town"); }, "it go"));
-        if (!seen(s).altar) setTimeout(function () { firstGem(s); }, 300);
+        if (!seen(s).altar) BD.afterLoad(function () { firstGem(s); }, 300);
       }
       else if (from === "map") list.appendChild(BD.btn("◀ 地図に戻る", function () { BD.Save.write(); BD.go("map"); }, "it"));
       else {
