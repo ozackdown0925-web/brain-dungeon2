@@ -13,13 +13,15 @@ var BGM_MAP = {
   "plain":   "bgm_plain.mp3",     // 平原のダンジョン「平野を行く」
   "town":    "bgm_town.mp3",      // 村「村の情景」
   "temple":  "bgm_temple.mp3",    // 霧の神殿「霧の神殿」
-  "world":   "bgm_world.mp3"      // 地図「外の世界へ」
+  "world":   "bgm_world.mp3",     // 地図「外の世界へ」
+  "trial":   "bgm_trial.mp3"      // 光の祭壇で問題を解くあいだ「知恵の試練」
 };
 // 音楽の間（神殿の曲のギャラリー）に出す順と、曲名・流れる場面（2026-12-24）
 var BGM_LIST = [
   { id: "title",   name: "旅立ちのうた",   where: "タイトル" },
   { id: "town",    name: "村の情景",       where: "村" },
   { id: "temple",  name: "霧の神殿",       where: "霧の神殿" },
+  { id: "trial",   name: "知恵の試練",     where: "光の祭壇（問題を解くあいだ）" },
   { id: "world",   name: "外の世界へ",     where: "地図" },
   { id: "forest",  name: "静かな森の中で", where: "森のダンジョン" },
   { id: "cave",    name: "暗穴の探索",     where: "洞窟のダンジョン" },
