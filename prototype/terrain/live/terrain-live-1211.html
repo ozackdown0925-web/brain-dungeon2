@@ -30,6 +30,11 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #atk { position: absolute; border-radius: 50%; font-size: 18px; font-weight: 700; padding: 0;
   background: #3a2a1c; border: 3px solid var(--accent); color: var(--accent); touch-action: none; }
 #atk.down { background: #5a3f1e; }
+#atk.dim { opacity: 0.38 !important; }
+#tutRing { position: absolute; z-index: 9; pointer-events: none; border-radius: 50%; border: 3px solid #ffe08a; box-shadow: 0 0 12px #ffd84a; display: none; animation: tutp 1s ease-in-out infinite; }
+@keyframes tutp { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.18); opacity: 0.55; } }
+#nmsg .gf .lv { font-size: 0.8em; margin-left: 0.6em; }
+.card .nmr .st { margin-left: 4px; padding: 0 4px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
 #atk.wait { color: rgba(232,184,74,0.45); border-color: rgba(232,184,74,0.45); }
 #atk.ready { animation: readyflash 0.45s ease-out; }
 #swap { position: absolute; border-radius: 12px; padding: 0; font-size: 13px; line-height: 1.1; font-weight: 700; }
@@ -273,6 +278,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
 .ov .card { flex-direction: column; align-items: stretch; gap: 2px; padding: 3px 5px; font-size: 10px; }
 .ov .card .tag { display: none; }
 .ov .card .nmr span { display: none; }
+.ov .card .nmr { padding-right: 9px; }
+.ov .card .nmr span.st { display: inline; font-size: 8px; padding: 0 2px; margin-left: 2px; letter-spacing: -0.5px; }   /* 12-27 スマホでも状態は出す（Lv は出さないまま） */
 .ov #timer b { font-size: 16px; }
 .ov #menuBtn { padding: 6px 4px; font-size: 12px; }
 </style>
@@ -295,7 +302,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   <button id="atk">攻撃</button>
   <button id="menuBtn">☰ メニュー</button>
   <button class="nb" id="nIt"></button><button class="nb" id="nSk"></button><button class="nb" id="nMn"></button>
-  <div id="npan"></div><div id="nband"></div><div id="nmsg"></div><div id="bres"><div class="box"></div></div>
+  <div id="npan"></div><div id="nband"></div><div id="nmsg"></div><div id="tutRing"></div><div id="bres"><div class="box"></div></div>
 </div>
 
 <div id="menu" hidden>
@@ -556,6 +563,41 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <div class="lbl">戦闘開始・戦闘終了で止まる（12-10）</div>
         <button data-bps="1">止まる（開始1秒・終了0.8秒）</button>
         <button data-bps="0">前の形（開始0.55秒・終了は止まらない）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">先制のしかた（12-27 ユーザー：見つからずに後ろからぶつかれば先制。戦闘の外では攻撃しない）</div>
+        <button data-bmp="1">後ろからぶつかる</button>
+        <button data-bmp="0">前の形（戦闘の外で攻撃）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">HPが減ったときのキャラの目印（12-27 ためし。半分より下で出る。頭の上の棒は気づかないのでやめた）</div>
+        <button data-hpl="tint">体が赤く点滅（半分より下＝0.6秒ごと・4分の1より下＝さらに速く強く）</button>
+        <button data-hpl="pant">息切れ（肩で息をして汗）</button>
+        <button data-hpl="ring">足もとが赤く光る（3割より下）</button>
+        <button data-hpl="tring">赤く点滅＋足もと</button>
+        <button data-hpl="off">なし</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">弱点・半減・無効の見せ方（12-27）</div>
+        <button data-wkd="num">数字の色と大きさ（弱点＝大きいだいだい・半減＝小さい灰色・無効＝「無効」）</button>
+        <button data-wkd="txt">前の形（数字の上に「弱点！」などの文字）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">バフ・デバフ・状態異常（12-27 ためし。2文字＋矢印、いくつもあるときは1.2秒ごとに切りかえ）</div>
+        <button data-stw="both">キャラの頭とステータス</button>
+        <button data-stw="head">キャラの頭だけ</button>
+        <button data-stw="card">ステータスだけ</button>
+        <button data-sta="arrow">段は矢印の数（物攻↑↑）</button>
+        <button data-sta="num">段は数字（物攻↑2）</button>
+        <button data-stc="txt">文字の色だけ（悪い効果＝赤・いい効果＝緑）</button>
+        <button data-stc="bg">色分け（状態異常＝むらさき・ダウン＝青・バフ＝だいだい）</button>
+        <button data-stc="off">色なし</button>
+        <button data-stt="1">ためしに3人につける（20秒）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">0の森の教える戦い（12-27 ユーザー案。文は仮・本番の文と出す所は本体が決める）</div>
+        <button data-tut="1">ためしに教える（戦い3回）</button>
+        <button data-tut="0">教えない</button>
       </div>
       <div class="grp">
         <div class="lbl">戦闘の外の「先制」ボタン（12-10）</div>
@@ -1537,12 +1579,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function hitTarget(t, dmg, lv, el, kind, ang) {
     if (inactive(t)) return false;
     if (el) elHit(t, el);
-    var S0 = SQ[t.sq], sneak = !S0.engaged && !S0.cleared;
+    var S0 = SQ[t.sq], sneak = !S0.engaged && !S0.cleared, wkHit = 1;
     if (sneak) dmg = sneakDmg(t, dmg);
     if (t.K && !t.dummy) {   // 12-22 敵ごとの弱点（弱 1.5・耐 0.5・無 0）と、盾持ちの正面
       var mu = ekMult(t, el, kind), tc0 = tcenter(t);
       if ((t.K.guard || (t.K.guardTimed && t.guardT > 0)) && ang != null && S0.engaged) { var fa = Math.atan2(t.ay, t.ax), fr = Math.cos(ang + Math.PI - fa); if (fr > 0.4) { mu *= 0.2; sfx("hit.guard"); ekTxt(tc0.x, tc0.y - 18, "ガード", "#c0d8ff"); } }
-      if (mu !== 1) { dmg = Math.max(mu === 0 ? 0 : 1, Math.round(dmg * mu)); if (mu > 1) { sfx("hit.weak"); ekTxt(tc0.x, tc0.y - 22, "弱点！", "#ffd84a"); } else if (mu < 1 && !((t.K.guard || t.K.guardTimed) && mu <= 0.2)) { sfx("hit.resist"); ekTxt(tc0.x, tc0.y - 22, mu === 0 ? "効かない" : "いまひとつ", "#a0a0b0"); } }
+      if (mu !== 1 && WKD === "num") { dmg = Math.max(mu === 0 ? 0 : 1, Math.round(dmg * mu)); wkHit = mu; if (mu > 1) sfx("hit.weak"); }   // 12-27 ユーザー：弱点・半減・無効はダメージの数字で見せる
+      else if (mu !== 1) { dmg = Math.max(mu === 0 ? 0 : 1, Math.round(dmg * mu)); if (mu > 1) { sfx("hit.weak"); ekTxt(tc0.x, tc0.y - 22, "弱点！", "#ffd84a"); } else if (mu < 1 && !((t.K.guard || t.K.guardTimed) && mu <= 0.2)) { sfx("hit.resist"); ekTxt(tc0.x, tc0.y - 22, mu === 0 ? "効かない" : "いまひとつ", "#a0a0b0"); } }
     }
     sfx(el ? "hit." + el : "hit." + (kind || "magic"));   // 12-24 当たった音（術は属性・物理は斬打刺）
     if (t.K && t.K.clone) { var mcc = tcenter(t); ekTxt(mcc.x, mcc.y - 22, "まぼろし", "#a0d8ff"); t.flash = 0.15; return true; }   // 12-27 分身にはダメージが通らない
@@ -1557,7 +1600,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!LIM_NOW) limAdd(HITBY >= 0 ? HITBY : ctrl, LIM_HIT);   // 12-12 リミット：当てたとき（少なめ）
     var c = tcenter(t), pc0 = pcenter(), kx = c.x - pc0.x, ky = c.y - pc0.y, kl = Math.sqrt(kx * kx + ky * ky) || 1;
     if (!t.big && t.wind <= 0) { t.stun = 0.22; t.hop = 0; t.kbx = kx / kl; t.kby = ky / kl; }   // 小さい敵は少しのけぞる（大技の構えは止まらない）
-    pops.push({ x: c.x, y: c.y - 14, t: 0, val: dmg, lv: lv });
+    pops.push({ x: c.x, y: c.y - 14, t: 0, val: wkHit === 0 ? "無効" : dmg, lv: lv, wk: wkHit });
     if (t.hp <= 0 && t.K && t.K.revive && !t.revived) {   // 12-25 古い戦士の骸骨：くだけても1回だけ立ち上がる
       t.revived = true; t.hp = Math.round(t.max * 0.5); t.stun = 2.2; t.kbx = 0; t.kby = 0; t.wind = 0; t.hop = 0; t.reviving = 2.2;
       var rc0 = tcenter(t); ekTxt(rc0.x, rc0.y - 20, "くだけた…", "#c0c0c8");
@@ -1603,7 +1646,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (P.hwait > 0) P.hwait -= dt;
     if (!P.lockFace && (d.x || d.y)) { var l = Math.sqrt(d.x * d.x + d.y * d.y); P.ax = d.x / l; P.ay = d.y / l; }
     if (P.sk && P.sk.fromAtk && P.sk.held && !atkHeld) P.sk.held = false;   // 12-21 攻撃ボタンをはなした＝技を出す
-    if (atkHeld && P.busy <= 0 && !(P.hwait > 0 && HPCT !== "old") && !P.sk && !P.dash && !P.mot) {
+    var noAtk = BUMP_PRE && peaceShown && !P.sk;   // 12-27 ユーザー：戦闘の外では攻撃しない（移動中にためられるのが変）。先制はぶつかって
+    if (noAtk) { P.tapQ = false; P.charge = 0; P.charging = false; P.lockFace = false; }
+    if (!noAtk && atkHeld && P.busy <= 0 && !(P.hwait > 0 && HPCT !== "old") && !P.sk && !P.dash && !P.mot) {
       var before = levelOf(P.charge);
       P.charge += dt;
       P.charging = P.charge >= TAP;
@@ -1613,6 +1658,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!atkHeld) P.tapQ = false;
     if (!atkHeld && P.charge > 0 && !P.sk) {
       var hl = levelOf(P.charge);
+      if (!peaceShown) tutEv("attack", hl);   // 12-27 教える戦い
       if (HPCT === "old" || peaceShown) release(hl);
       else { ATKPOW = HPCT === "dmg" ? HMUL[hl] : HMUL[hl] / [1, 2, 3.4][hl]; ATKLV = hl; release(HPCT === "dmg" ? 0 : hl); ATKPOW = 1; ATKLV = -1; P.hwait = HWAIT; }
       P.charge = 0; P.charging = false; P.lockFace = false;
@@ -1720,8 +1766,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-20 ユーザー「スピード感がない、斬撃と同じでなめらかすぎる？」→ ドット風（1ドット単位・コマ送り・すけ方3段）を既定に
   var CAST_DOT = true;
   var ARMSK = true;   // 12-21 ユーザー案：長押しの形のとき、技ボタン＝技をえらぶ、攻撃ボタンの長押し＝ためる、はなす＝出す
-  function armTg() { var d = P.arm && SKILLS[P.arm.set] && SKILLS[P.arm.set][P.arm.i]; return d && (d.tg === "ally" || d.fx === "heal") ? "ally" : "enemy"; }
-  function setArm(v) { P.arm = v; if (v) { if (armTg() === "ally") v.hc = lowestHp(); else v.et = defaultEnemy(); }   // 12-21 ふつうの相手（近い敵・HP の割合が少ない人）をえらんでおく。タップで変えられる
+  function armTg() { var d = P.arm && SKILLS[P.arm.set] && SKILLS[P.arm.set][P.arm.i]; return d && d.tg === "self" ? "self" : d && (d.tg === "ally" || d.fx === "heal") ? "ally" : "enemy"; }
+  function setArm(v) { P.arm = v; if (v) { if (armTg() === "ally") v.hc = lowestHp(); else if (armTg() === "enemy") v.et = defaultEnemy(); }   // 12-21 ふつうの相手（近い敵・HP の割合が少ない人）をえらんでおく。タップで変えられる
     atkShown = "x"; if (v) document.getElementById("swap").innerHTML = "もどる"; else syncWpn(); refreshSkillButtons(); }   // 12-21 えらんでいるあいだ A/B は「もどる」
   function armWait() { return !AUTO && ARMSK && !!P.arm && !P.sk; }   // 12-21 技をえらんでいるあいだは時間が止まる（攻撃ボタンを押すと動き出す）
   function dotLine(x, y, ang, r0, r1, w, ry) {
@@ -1776,7 +1822,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var dt = 1 / 60, i;
     if (shake > 0) shake -= dt;
     for (i = effects.length - 1; i >= 0; i--) { effects[i].t += dt; if (effects[i].t >= effects[i].max) effects.splice(i, 1); }
-    for (i = pops.length - 1; i >= 0; i--) { pops[i].t += dt; if (pops[i].t > (typeof pops[i].val === "string" ? 2 : 0.7)) pops.splice(i, 1); }
+    for (i = pops.length - 1; i >= 0; i--) { pops[i].t += dt; if (pops[i].t > (typeof pops[i].val === "string" && pops[i].wk == null ? 2 : 0.7)) pops.splice(i, 1); }
     TARGETS.forEach(function (t) {
       if (t.flash > 0) t.flash -= dt;
       if (t.down > 0) { t.down -= dt; if (t.down <= 0) { t.gone = true; t.down = 0; } }   // たおれた敵は消える（部隊ごとあとで復活）
@@ -1954,6 +2000,28 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   // 12-10 サーチ範囲：前に向いた扇（半分の角度55度）。すぐそば（12ドット＝ぶつかるくらい）は向きに関係なく気づく。SEARCH="circle" は前のまるい範囲
   // 12-26 ユーザー：戦闘の入り（回りながら白く・残像）と終わり（暗くなってもどる）、もどったあとは少しエンカウントなし
+  // 12-27 ユーザー：先制は後ろからぶつかる・移動中も回復の技・HPの目印・弱点の見せ方・バフ等の表示・ため中の動き
+  var BUMP_PRE = true, FIELD_SUP = true, HPL = "tint" /* 12-27 ユーザー：頭の上の棒では気づかない→体が赤く点滅を既定に */, WKD = "num", STW = "card" /* 12-27 ユーザー：ステータスだけ */, STA = "arrow" /* 12-27 ユーザー：矢印の数 */, STC = "txt" /* 12-27 ユーザー：色分けなし・文字の色でいい効果か悪い効果か */, END_WAIT = 1;
+  var STS = {   // 企画用シート「状態異常・バフ」の B列「表示」。k＝bad（状態異常）/ down（ダウン）/ up（バフ）
+    poison: { d: "毒", k: "bad" }, vpoison: { d: "猛毒", k: "bad" }, burn: { d: "火傷", k: "bad" }, paralyze: { d: "麻痺", k: "bad" }, slow: { d: "遅延", k: "bad" },
+    freeze: { d: "凍結", k: "bad" }, sleep: { d: "睡眠", k: "bad" }, stop: { d: "停止", k: "bad" }, confuse: { d: "混乱", k: "bad" }, charm: { d: "魅了", k: "bad" }, seal: { d: "技封", k: "bad" },
+    patkD: { d: "物攻", k: "down" }, pdefD: { d: "物防", k: "down" }, matkD: { d: "魔攻", k: "down" }, mdefD: { d: "魔防", k: "down" }, hitD: { d: "命中", k: "down" },
+    patkU: { d: "物攻", k: "up" }, pdefU: { d: "物防", k: "up" }, matkU: { d: "魔攻", k: "up" }, mdefU: { d: "魔防", k: "up" }, evaU: { d: "回避", k: "up" },
+    revive: { d: "復活", k: "up1" }, dmgD: { d: "被ダ", k: "upd" }, regen: { d: "時復", k: "up1" }, endure: { d: "不屈", k: "up1" }, hide: { d: "隠密", k: "up1" }, gaugeU: { d: "技速", k: "up" }
+  };
+  var STTXT = { bad: "#ff8a8a", down: "#ff8a8a", up: "#8ee8a8" };   // 12-27 文字の色：悪い効果＝赤・いい効果＝緑
+  function stCol(k) { return STC === "bg" ? STCOL[k] : STC === "txt" ? ["rgba(0,0,0,0)", STTXT[k]] : ["#1a1828", "#ffffff"]; }
+  var STCOL = { bad: ["#7a3aa0", "#f0d8ff"], down: ["#2a4a90", "#d8e6ff"], up: ["#a8641a", "#fff0d0"] };
+  function stList(C) {   // その人についている状態の表示（並び＝状態異常 → ダウン → バフ）
+    var L = [], k, o;
+    if (C.poison > 0 && !(C.sts && C.sts.poison)) L.push({ d: "毒", k: "bad" });
+    for (k in (C.sts || {})) { o = C.sts[k]; var S = STS[k]; if (!S || o.t <= 0) continue;
+      var arr = S.k === "up" ? "↑" : S.k === "down" ? "↓" : S.k === "upd" ? "↓" : "", lv = o.lv || 1;
+      L.push({ d: S.d + (arr ? (STA === "num" ? arr + (lv > 1 ? lv : "") : new Array(lv + 1).join(arr)) : ""), k: S.k === "bad" ? "bad" : S.k === "down" ? "down" : "up" }); }
+    var ord = { bad: 0, down: 1, up: 2 }; L.sort(function (a, b) { return ord[a.k] - ord[b.k]; });
+    return L;
+  }
+  function stNow(C) { var L = stList(C); return L.length ? L[Math.floor(performance.now() / 1200) % L.length] : null; }
   var BGRP = true, SIGHT_NAMED = true;   // 12-22 ユーザー：敵はグループ単位。戦闘中はほかのグループを出さない・たおしたら復活しない
   var TR_WAIT = 0.35, BT = null;   // 12-26 ‼ を見せてから回りはじめる / この戦闘でたおした敵・経験値・お金（終わりの画面に出す）
   function sfx2(n) { if (typeof sfx === "function") sfx(n); }
@@ -2150,6 +2218,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     win:   { bd: "#ffd84a", fg: "#ffe9a8", life: 1.8 },   // 部隊をたおした
     big:   { bd: "#ffd84a", fg: "#ffd84a", life: 3.2 }    // 部屋の敵をぜんぶたおした
   };
+  function skTxt(n, lv) { return n + "<span class='lv'>Lv" + lv + "</span>"; }   // 12-27 ユーザー：技を出すときは Lv も（ファイア Lv3）。使った人は下に小さく
   function note(t, kind, sub) { notes.push({ t: 0, text: t, k: kind || "info", sub: sub || "" }); if (notes.length > 4) notes.shift(); }
   function drawNotes() {
     var i;
@@ -2158,13 +2227,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var y = namedInFight() ? 26 : 6;   // 12-10 ネームドの帯の下に出す
     ctx.textAlign = "center";
     for (i = 0; i < notes.length; i++) {
-      var n = notes[i], K = NK[n.k], bigN = n.k === "big", hh = bigN ? 40 : 17;
-      var w = Math.max(n.text.length * (bigN ? 15 : 10), n.sub.length * 9) + 28;
+      var n = notes[i], K = NK[n.k], bigN = n.k === "big", hh = bigN ? 40 : 17, ntx = n.text.replace(/<[^>]+>/g, "  ");
+      var w = Math.max(ntx.length * (bigN ? 15 : 10), n.sub.length * 9) + 28;
       var a = Math.min(1, n.t / 0.1, (K.life - n.t) / 0.3), dy = (1 - Math.min(1, n.t / 0.1)) * 6;
       ctx.globalAlpha = Math.max(0, a);
       px(VW / 2 - w / 2, y - dy, w, hh, "rgba(10,8,20,0.85)"); px(VW / 2 - w / 2, y - dy, w, 1, K.bd); px(VW / 2 - w / 2, y - dy + hh - 1, w, 1, K.bd);
       ctx.font = bigN ? "bold 15px sans-serif" : "bold 10px sans-serif"; ctx.fillStyle = K.fg;
-      ctx.fillText(n.text, VW / 2, y - dy + (bigN ? 18 : 12));
+      ctx.fillText(n.sub && !bigN ? n.sub + "の " + ntx : ntx, VW / 2, y - dy + (bigN ? 18 : 12));
       if (n.sub) { ctx.font = "bold 9px sans-serif"; ctx.fillStyle = "#ffffff"; ctx.fillText(n.sub, VW / 2, y - dy + 33); }
       ctx.globalAlpha = 1;
       y += hh + 3;
@@ -2226,7 +2295,16 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (s.cleared) return;
       var L = TARGETS[s.members[0]];
       if (!s.engaged) {
-        if (inactive(L) || encGrace > 0 || (BGRP && (inBattle || trOut))) return;   // 12-26 戦闘が終わってもどったあと少しのあいだはエンカウントなし
+        if (inactive(L) || encGrace > 0 || (BGRP && (inBattle || trOut))) return;
+        if (BUMP_PRE && !inBattle && !enc) {   // 12-27 ユーザー：見つからずに後ろからぶつかれば先制（前からぶつかったらふつうの戦闘）
+          var pc1 = pcenter(), lc1 = tcenter(L), bx = pc1.x - lc1.x, by = pc1.y + 4 - lc1.y, bd = Math.sqrt(bx * bx + by * by);
+          if (bd < (L.big ? 20 : 14)) {
+            var da1 = Math.abs(Math.atan2(by, bx) - (L.look || 0)); if (da1 > Math.PI) da1 = Math.PI * 2 - da1;
+            var behind = da1 > FAN_HALF;
+            if (behind) { freeze = 4; pops.push({ x: lc1.x, y: lc1.y - 14, t: 0, val: "先制！" }); sfx2("hit.first"); }
+            engage(si, behind); return;
+          }
+        }   // 12-26 戦闘が終わってもどったあと少しのあいだはエンカウントなし
         var c = tcenter(L), hit = false;
         partyList().forEach(function (m) { var mx = m.x + 8, my = m.y + 8, dx = c.x - mx, dy = c.y - my; if (!hit && seesAt(s, L, mx, my) && los(mx, my, c.x, c.y)) hit = true; });   // 仲間がテリトリーに入っても参戦してくる
         if (hit) engage(si);
@@ -2241,9 +2319,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var any = SQ.some(function (s) { return s.engaged; });
     // 最後の敵をたおしても、2秒は戦闘のまま（そのあいだに次の敵が来たら同じ戦闘の続き。開始・終了は出し直さない）
     if (inBattle && !any) {
-      if (endWait <= 0) endWait = 2;
+      if (endWait <= 0) endWait = END_WAIT;   // 12-27 ユーザー：2秒→1秒に短く
       endWait -= dt;
-      if (endWait <= 0) { endWait = 0; if (BTRANS) trOut = { t: 0, max: TR_OUT, mid: false }; else { inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); if (BPAUSE) endPause = 0.8; } }   // 12-10：戦闘終了でも少し止まる
+      if (endWait <= 0) { endWait = 0; if (BTRANS) trOut = { t: 0, max: TR_OUT, mid: false }; else { inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); if (BPAUSE) endPause = 0.8; tutEv("battle-end", TUT.n); } }   // 12-10：戦闘終了でも少し止まる
     } else endWait = 0;
     if (retractT > 0) {
       retractT -= dt;
@@ -2262,6 +2340,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (enc) { enc.list = enc.list.concat(list); if (BT) BT.sq = BT.sq.concat(list); return; }   // 同時に入ったテリトリーはまとめて
     enc = { t: 0, max: BTRANS ? TR_WAIT + TR_IN + TR_IN2 : BPAUSE ? 1.0 : 0.55, list: list, tr: BTRANS, pre: !!pre };   // 12-10：戦闘開始は少し長く止まる（前は0.55秒）
     if (!BTRANS) { if (pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a"); }
+    TUT.n++; tutEv("battle-start", TUT.n);
     BT = { sq: list.slice(), kill: {}, order: [], ex: 0, g: 0, all: false };   // 12-26 演出ありは白くなりきったところで出す
     if (GAUGE) CHARS.forEach(function (C) { C.ag = pre && PRE_GAUGE ? 100 : Math.min(C.ag, 50); });   // 戦闘の始めはゲージ半分から（先制攻撃なら満タン）
     P.sk = null; P.charge = 0; P.charging = false;
@@ -2613,6 +2692,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < pops.length; i++) {
       var q = pops[i]; if (q.t < 0) continue; var yy = q.y - Math.min(6, q.t * 30);
       if (q.par) { ctx.font = "bold 12px sans-serif"; var py = q.y - Math.min(8, q.t * 40); ctx.fillStyle = "#1a1420"; ctx.fillText("パリィ", q.x + 1, py + 1); ctx.fillStyle = "#ffffff"; ctx.fillText("パリィ", q.x, py); ctx.font = "bold 9px monospace"; continue; }
+      if (q.wk != null && q.wk !== 1) {   // 12-27 弱点＝大きいだいだい・半減＝小さい灰色・無効＝「無効」
+        ctx.font = q.wk === 0 ? "bold 9px sans-serif" : q.wk > 1 ? "bold 13px monospace" : "bold 7px monospace";
+        var wy = q.wk > 1 ? yy - 2 : yy; ctx.fillStyle = "#1a1420"; ctx.fillText(String(q.val), q.x + 1, wy + 1);
+        ctx.fillStyle = q.wk === 0 ? "#b8bcc8" : q.wk > 1 ? "#ffa030" : "#9aa6b8"; ctx.fillText(String(q.val), q.x, wy); ctx.font = "bold 9px monospace"; continue;
+      }
       ctx.fillStyle = "#1a1420"; ctx.fillText(String(q.val), q.x + 1, yy + 1);
       if (q.small) { ctx.font = "bold 7px sans-serif"; ctx.fillStyle = "#1a1420"; ctx.fillText(String(q.val), q.x + 1, yy + 1); ctx.fillStyle = "#ffe08a"; ctx.fillText(String(q.val), q.x, yy); ctx.font = "bold 9px monospace"; continue; }
       ctx.fillStyle = q.heal ? "#7cf08a" : q.psn ? "#c88af0" : q.hurt ? "#ff6a6a" : LVCOL[q.lv]; ctx.fillText(String(q.val), q.x, yy);
@@ -2640,6 +2724,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   };
   // 技のセット：武器ごとに A と B（null は空き）。術（魔石）も同じ枠に入る
   var FIRE = { g: [15, 25, 35], name: "火の玉", lap: 0.5, max: 3, cd: [2.5, 3, 3.5], fx: "fire", mv: 0, mp: 6, tg: "enemy" };
+  // 12-27 ユーザー案：種族・装備に関係なく Lv で使える技。Lv1＝応急処置（自分の HP を少し回復）。技のセット6つの1つに入れる
+  var AID = { g: [10], name: "応急処置", lap: 0.4, max: 1, cd: [8], fx: "aid", mv: 0, mp: 3, tg: "self" };
   var HEAL = { g: [25, 35, 50], name: "いやしの光", lap: 0.8, max: 3, cd: [5, 6, 7], fx: "heal", mv: 0, mp: 10, tg: "ally" };
   // 回復の相手（11-12）：ふだんは HP の割合がいちばん少ない人が自動でえらばれる。Lv えらびの時間停止中に下のステータスをタップで変えられる
   // Lv1＝その人だけ / Lv2＝その人のまわり（半径 HEAL_R）/ Lv3＝全員
@@ -2685,9 +2771,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var MPC = { "とびかかり": 4, "旋風撃": 6, "突進斬り": 4, "連続斬り": 3, "円舞斬": 12, "パリィ": 2, "三本矢": 4, "矢の雨": 6, "貫通矢": 5 };
   ["sword", "bow"].forEach(function (w) { SKILLS[w].forEach(function (d) { d.mp = MPC[d.name]; }); });
   SKILLS = {
-    swordA: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]], swordB: [SKILLS.sword[3], SKILLS.sword[4], SKILLS.sword[5]],
-    bowA: SKILLS.bow, bowB: [SKILLS.bow[2], null, null],
-    staffA: [FIRE, HEAL, null], staffB: [null, null, null]
+    swordA: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]], swordB: [SKILLS.sword[3], SKILLS.sword[4], AID],   /* 12-27 6つの枠がうまっているので、試作ではパリィのかわりに応急処置 */
+    bowA: SKILLS.bow, bowB: [SKILLS.bow[2], AID, null],
+    staffA: [FIRE, HEAL, null], staffB: [AID, null, null]
   };
   var WNAME = { sword: "剣", bow: "弓", staff: "杖" };
   var WITEM = { sword: "鋼の剣", bow: "狩人の弓", staff: "樫の杖" };   // 12-25 試作の仮の武器の名前（技の札の上の段）
@@ -2703,7 +2789,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var GAUGE = true, GR = 8.34, SKCD = true;   /* 12-20 ユーザー：たまる長さは12秒を既定に */   // SKCD：12-19 技ゲージ＋技ごとの待ち（cd 秒。自分の技だけ）
   function gCost(sk, lv) { return sk.g ? sk.g[Math.min(lv, sk.g.length) - 1] : 20 * lv; }
   function gReady(ci) { return CHARS[ci].ag >= 100; }
-  function skReady(i) { return GAUGE ? gReady(ctrl) && (!SKCD || cdA(ctrl + curSet)[i] <= 0) : cdA(ctrl + curSet)[i] <= 0; }
+  function supSk(d) { return !!d && (d.tg === "ally" || d.fx === "heal" || d.fx === "cure" || d.fx === "revive" || d.fx === "aid"); }
+  function skReady(i) { if (!inBattle && FIELD_SUP && nuiOn()) { var d0 = SKILLS[curSet] && SKILLS[curSet][i]; return supSk(d0) && (!SKCD || cdA(ctrl + curSet)[i] <= 0); } return GAUGE ? gReady(ctrl) && (!SKCD || cdA(ctrl + curSet)[i] <= 0) : cdA(ctrl + curSet)[i] <= 0; }
   function gUse(ci, sk, lv) { if (TRAIN && TFREE) return; var C = CHARS[ci]; C.ag = Math.max(0, C.ag - gCost(sk, lv)); C.agWas = false; }
   var agShown = ["", "", ""];
   function updateGauge(dt) {
@@ -2984,7 +3071,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (useDark && DARK_MODE === "flash" && d.dk !== "show") { dark = castDark({ name: d.name, lv: lv, i: sk0.i, set: sk0.set }); if (!sk0.bu) { var bcd = pcenter(); castBurst(bcd.x, P.y + 6, d); } }
       else if (useDark) dark = { t: 0, max: DARK_MODE === "each" && d.dk !== "show" ? (d.ps || PS_DEF) : DARK_T, name: d.name, lv: lv, i: sk0.i, set: sk0.set, show: (DARK_MODE === "table" || DARK_MODE === "each" || DARK_MODE === "flash") && d.dk === "show" };   // 12-19 技ごと：ps＝止まる秒（なければ PS_DEF）。見せ場（dk:"show"）は技が終わるまで
       if (useDark && d.dk === "show") WIDE_T = DARK_T + 2.2;   // 12-11 全体技：暗転から技が終わるまで部屋全体を映す
-      note(CHARS[ctrl].name + "の " + d.name + " Lv" + lv, "skill");
+      note(skTxt(d.name, lv), "skill", CHARS[ctrl].name); tutEv("skill", lv);
       if (GAUGE) { gUse(ctrl, d, lv); if (SKCD) cdA(sk0.ck)[sk0.i] = d.cd[lv - 1]; } else cdA(sk0.ck)[sk0.i] = d.cd[lv - 1];
       if (!(TRAIN && TFREE)) CHARS[ctrl].mp = Math.max(0, CHARS[ctrl].mp - (sk0.tgt || sk0.cap ? selfMp(d, lv) : d.mp)); refreshCards();
       if (d.fx !== "parry") CHARS[ctrl].parry = 0;   // 12-19 ほかの技を使うとパリィは解除
@@ -3045,6 +3132,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     } else if (d.fx === "fire") {
       var fmax = 200; if (et) { var tq = tcenter(et), fdx = tq.x - c.x, fdy = tq.y - c.y; fmax = Math.max(200, Math.sqrt(fdx * fdx + fdy * fdy) + 30); }   // えらんだ敵が遠くても とどく
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * 170, vy: P.ay * 170, dist: 0, max: fmax, dmg: [16, 26, 40][L], lv: L, pierce: false, hit: [], fire: true });
+    } else if (d.fx === "aid") {   // 12-27 応急処置：自分だけ、最大 HP の 15%
+      healArea(ctrl, 1, 0.15);
     } else if (d.fx === "heal") {
       healArea(P.sk0hc != null ? P.sk0hc : lowestHp(), lv, 0.35);
     } else if (d.fx === "pierce") {
@@ -3429,6 +3518,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     updateItemFx();
     CHARS.forEach(function (C) { if (C.icd > 0) C.icd -= 1 / 60; });   // 道具の待ち時間（人ごと）
     if (nItCd > 0) nItCd -= 1 / 60;   // 12-21 道具ボタンの待ち
+    updateSts(1 / 60); tutTick();
     refreshMenuBtn();
     refreshSkillButtons();
     refreshAtkBtn();
@@ -3438,7 +3528,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (P.sk && (d.x || d.y)) { var l0 = Math.sqrt(d.x * d.x + d.y * d.y); P.ax = d.x / l0; P.ay = d.y / l0; setFace(d.x, d.y); }
     var base = spd;
     var skMv = P.sk ? (AUTO ? 0.6 : SKILLS[P.sk.set][P.sk.i].mv) : 1;   // ため中に歩けるかは技ごと（0＝その場、0.5＝ゆっくり）
-    spd = spd * ((P.busy > 0 || P.dash || P.mot) ? 0 : P.sk ? skMv : (P.charging ? 0.5 : 1));
+    var rng = wpn === "bow" || wpn === "staff";   // 12-27 ユーザー：遠距離はため中は動けない（逃げて撃ってノーダメにならないように）。近くの武器もため中はおそく
+    if (P.sk && rng) skMv = 0;
+    spd = spd * ((P.busy > 0 || P.dash || P.mot) ? 0 : P.sk ? skMv : (P.charging ? (rng ? 0 : 0.35) : 1));
     if (MUD.length && inMud(P.x + 8, P.y + 12) || SLOW[ctrl] > 0) spd = spd * MUD_SLOW;   // 12-26 泥の上はおそい
     if (runOut && !inBattle) spd = spd * 1.5;          // 戦闘の前は走る（1.5倍）   // ためている間はゆっくり、振ったあとは少し止まる
     if (mode === "old") updateOld(d);
@@ -5586,12 +5678,27 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
   // キャラの絵：部品（四角）を並べ、先に全部の輪郭、次に色を塗る
   var SKIN = "#f0c8a0", HAIR = "#b8452a", HAIR2 = "#7a2a18", CLOTH = "#2d5fa8", CLOTH2 = "#4a83cf", BELT = "#7a5a2a", BOOT = "#3a2a20", EYE = "#1b1b24", LINE = "#1a1420";
-  var GLOW = 0, WHITEB = false;   // 12-19 パリィ中：白い縁取り（すけ方）／ WHITEB＝体をまっ白に（ダメージ・無敵の点滅）
+  var GLOW = 0, WHITEB = false, REDB = 0;   // 12-27 REDB＝体を赤くする強さ（HP が少ない目印）
+  var redMemo = {};
+  function redMix(c, a) {
+    var q = Math.round(a * 10), k = c + q; if (redMemo[k]) return redMemo[k];
+    if (c.charAt(0) !== "#" || c.length !== 7) return (redMemo[k] = c);
+    var r = parseInt(c.substr(1, 2), 16), g = parseInt(c.substr(3, 2), 16), b = parseInt(c.substr(5, 2), 16), t = q / 10;
+    return (redMemo[k] = "rgb(" + Math.round(r + (255 - r) * t) + "," + Math.round(g * (1 - t * 0.8)) + "," + Math.round(b * (1 - t * 0.8)) + ")");
+  }
+  function hpLow(ci) { var C = CHARS[ci]; if (C.down) return 0; var r = C.hp / C.hpMax; return r < 0.25 ? 2 : r < 0.5 ? 1 : 0; }
+  function lowTint(ci) {   // 赤く点滅：半分より下＝0.6秒ごと、4分の1より下＝0.34秒ごとにさらに強く
+    if (HPL !== "tint" && HPL !== "tring") return 0;
+    var lv = hpLow(ci), t = performance.now() / 1000; if (!lv) return 0;
+    var w = Math.min(1, Math.max(0, Math.sin(t * Math.PI * 2 / (lv === 2 ? 0.34 : 0.6))) * 1.8);   // 12-27 ユーザー：間隔を短く・分かりやすく（光っている時間を長めに）
+    return lv === 2 ? 0.8 * w : 0.6 * w;
+  }
+  function lowBob(ci, moving) { var lv = hpLow(ci); return HPL === "pant" && lv && !moving ? Math.floor(performance.now() / (lv === 2 ? 170 : 260)) % 2 : 0; }   // 12-19 パリィ中：白い縁取り（すけ方）／ WHITEB＝体をまっ白に（ダメージ・無敵の点滅）
   function drawParts(list) {
     var i, q;
     if (GLOW > 0) { ctx.save(); ctx.globalAlpha = GLOW; for (i = 0; i < list.length; i++) { q = list[i]; if (!q[5]) px(q[0] - 2, q[1] - 2, q[2] + 4, q[3] + 4, "#ffffff"); } ctx.restore(); }
     for (i = 0; i < list.length; i++) { q = list[i]; if (!q[5]) px(q[0] - 1, q[1] - 1, q[2] + 2, q[3] + 2, LINE); }
-    for (i = 0; i < list.length; i++) { q = list[i]; px(q[0], q[1], q[2], q[3], WHITEB ? "#ffffff" : q[4]); }
+    for (i = 0; i < list.length; i++) { q = list[i]; px(q[0], q[1], q[2], q[3], WHITEB ? "#ffffff" : REDB > 0.05 ? redMix(q[4], REDB) : q[4]); }
   }
   function faceParts(L, x, y, w, f) {
     // 目と髪（x,y は顔の左上、w は顔の幅）
@@ -5684,6 +5791,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     mage:   { A: [{ k: "fire", g: [15, 25, 35], name: "火の玉", mp: 8, tg: "enemy" }, { k: "heal", g: [25, 35, 50], name: "ヒール", mp: 12, tg: "ally" }], B: [{ k: "bigfire", g: [60, 80, 100], name: "大火球", mp: 14, dk: "show" }, { k: "heal", g: [25, 35, 50], name: "ヒール", mp: 12, tg: "ally" }] }
   };
   var ORDER_SK = { sword: ORDER_SETS.sword.A, archer: ORDER_SETS.archer.A, mage: ORDER_SETS.mage.A };   // 古いメニュー用（今は使わない）
+  ["sword", "archer", "mage"].forEach(function (r) { ORDER_SETS[r].B.push({ k: "aid", g: [10], name: "応急処置", mp: 3, max: 1 }); });   // 12-27 Lv1 の技は仲間も使える
   function orderList(ci) { var S = ORDER_SETS[roleOf(ci)]; return S ? S[CHARS[ci].oset || "A"] : []; }
   function nearestFoe(a) {
     var best = null, bd = 1e9;
@@ -5696,6 +5804,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     lv = lv || 1;
     var m = [1, 1.5, 2.2][lv - 1], L = lv - 1;
     if (sk.k === "heal") { healArea(a.healHc != null ? a.healHc : lowestHp(), lv, 0.4); return; }
+    if (sk.k === "aid") { healArea(a.ci, 1, 0.15); return; }   // 12-27 応急処置
     var f = a.orderEt && !inactive(a.orderEt) ? tcenter(a.orderEt) : nearestFoe(a); a.orderEt = null;
     if (f) { var dx = f.x - a.x - 8, dy = f.y - a.y - 4, l = Math.sqrt(dx * dx + dy * dy) || 1; a.aimx = dx / l; a.aimy = dy / l; }
     var c = { x: a.x + 8, y: a.y + 4 }, ang = Math.atan2(a.aimy, a.aimx), k, cl = Math.min(2, L + 1);
@@ -5744,7 +5853,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (done && inReach && !dark) {
       a.order = null;
       if (GAUGE) gUse(a.ci, o.sk, o.lv);
-      note(C.name + "の " + o.sk.name + " Lv" + o.lv, "ally");
+      note(skTxt(o.sk.name, o.lv), "ally", C.name);
       a.healHc = o.hc; a.orderEt = o.et && !inactive(o.et) ? o.et : null;
       if (DARK_MODE === "flash" && CAST_STOP && o.sk.dk !== "show") { if (!o.bu) castBurst(a.x + 8, a.y + 6, o.sk); dark = castDark({ ally: a, order: o.sk, lv: o.lv, name: o.sk.name }); }
       else if ((DARK_MODE === "table" || DARK_MODE === "flash") && o.sk.dk !== "show") { if (DARK_MODE === "flash" && !o.bu) castBurst(a.x + 8, a.y + 6, o.sk); if (DARK_MODE === "flash" && CAST_DIM) dimRun = { t: 0, max: 0.3, ally: a }; orderSkill(a, o.sk, o.lv); }   // 12-04 表のとおり：ふつうの技は止めない（名前だけ）
@@ -5963,7 +6072,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (a.hurt > 0 && Math.floor(a.hurt * 20) % 2) return;
     var wbA = CHARS[a.ci].inv > PARRY_INV - 0.2;
     var st = a.moving ? a.step : 0;
-    WHITEB = !!wbA; drawOne(CHARS[a.ci], a.x, a.y, a.face, st, a.moving && st ? 1 : 0, a.sw); WHITEB = false;
+    WHITEB = !!wbA; REDB = lowTint(a.ci); drawOne(CHARS[a.ci], a.x, a.y, a.face, st, (a.moving && st ? 1 : 0) || lowBob(a.ci, a.moving), a.sw); WHITEB = false; REDB = 0;
     drawAllyCharge(a);
     if (a.wind > 0) {                         // CPU は技のときだけ発生リング
       var prog = 1 - a.wind / a.windMax, c = { x: a.x + 8, y: a.y + 10 }, R = big ? 14 : 11;
@@ -6101,7 +6210,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       // 相手を選ぶあいだは、Lv のところに HP の数を出す（場所は動かさない）
       var pk = menuOpen || armWait() ? pickState(i) : "";
       if (pk) el.className += " " + pk;
-      el.querySelector(".nmr span").textContent = pk && path[0] === "item" ? "HP" + C.hp + (C.poison > 0 ? " 毒" : "") : "Lv" + C.lv;
+      el.querySelector(".nmr span:not(.st)").textContent = pk && path[0] === "item" ? "HP" + C.hp + (C.poison > 0 ? " 毒" : "") : "Lv" + C.lv;
     }
     if (typeof CHARS[0].lim === "number") refreshLim(true);   // 12-12 リミットの枠（className を書きなおしたので）
   }
@@ -6124,7 +6233,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
     var ready = skd && skLevel() >= skMax();
     var sfr = skd ? Math.min(1, P.sk.t / skNeed()) : 0;
-    var pz = !!peaceShown && !skd;   // 12-10：戦闘の外は「先制」。ための段階（点・色）は出さない
+    var pz = !!peaceShown && !skd && !(FIELD_SUP && nuiOn() && (P.arm || (P.sk && P.sk.fromAtk)));   // 12-10：戦闘の外は「先制」。ための段階（点・色）は出さない（12-27 回復の技をえらんだときは技と同じ）
     var armd = !AUTO && ARMSK && !skd ? (P.arm ? SKILLS[P.arm.set][P.arm.i] : P.sk && P.sk.fromAtk ? SKILLS[P.sk.set][P.sk.i] : null) : null;
     if (armd && !pz && nuiOn()) {   // 12-21 技をえらんだあと：攻撃ボタン＝出す（光を放つ記号）。ためているあいだは Lv の色で1周ずつ
       var fs = P.sk && P.sk.fromAtk, dlap = armd.lap, flv = fs ? skLevel() : 0, fmx = fs ? skMax() : 0, ff = fs ? (flv >= fmx ? 1 : (P.sk.t - flv * dlap) / dlap) : 0;
@@ -6137,6 +6246,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       return;
     }
     if (armd && !pz) { var ak = "arm|" + armd.name; if (ak !== atkShown) { atkShown = ak; atkBtn.innerHTML = "<span style='font-size:12px;line-height:1.1'>" + armd.name + "</span>"; atkBtn.style.background = "#3a3020"; atkBtn.className = atkBtn.className.indexOf("down") >= 0 ? "down" : ""; } return; }   // 12-21 えらんだ技の名前（操作の説明は出さない）
+    if (nuiOn() && pz && BUMP_PRE) { if (atkShown !== "pzd") { atkShown = "pzd"; atkBtn.innerHTML = ico("sword", nIc); atkBtn.style.background = ""; atkBtn.className = "dim"; } return; }   // 12-27 戦闘の外は攻撃しないので暗く
     if (nuiOn() && !pz) {   // 12-21 ユーザー：ためや待ちはキャラのまわりの輪で見る。ボタンは記号だけ（押した感じだけ変わる）
       var dn2 = atkBtn.className.indexOf("down") >= 0 ? "down" : "", nk3 = "nh|" + dn2;
       if (nk3 !== atkShown) { atkShown = nk3; atkBtn.innerHTML = ico("sword", nIc); atkBtn.style.background = ""; atkBtn.className = dn2; }
@@ -6452,6 +6562,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function nSkState(o) {   // その技がいま使えるか
     var d = o.d, cd = Math.max(0, cdA(ctrl + o.set)[o.j]), full = d.cd[d.cd.length - 1], gOk = !GAUGE || gReady(ctrl), mpOk = CHARS[ctrl].mp >= d.mp;
     var ok = gOk && !(SKCD && cd > 0) && mpOk;
+    if (!inBattle && FIELD_SUP) ok = supSk(d) && !(SKCD && cd > 0) && mpOk;   // 12-27 戦闘の外は回復・復活・治す技だけ（技ゲージは見ない）
     var bar = SKCD && cd > 0 ? 1 - cd / full : !gOk ? CHARS[ctrl].ag / 100 : -1;
     return { ok: ok, mpOk: mpOk, bar: bar };
   }
@@ -6473,7 +6584,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var ci = NP.ci, o = nOrdList(ci)[k]; if (!o) return;
     var st = nOrdState(ci, o), C = CHARS[ci];
     if (!st.ok) return;
-    var lv = 3; while (lv > 1 && C.mp < lvMp(o.sk, lv)) lv--;   // MP のたりるいちばん上の Lv（えらばない形）
+    var lv = o.sk.max || 3; while (lv > 1 && C.mp < lvMp(o.sk, lv)) lv--;   // MP のたりるいちばん上の Lv（えらばない形）
     var a0 = nAl(ci), tg = o.sk.tg || "";
     NP = { k: "oT", ci: ci, sk: o.sk, set: o.set, lv: lv, tg: tg, hc: tg === "ally" ? lowestHp() : null, et: tg === "enemy" ? defaultEnemy(a0 ? { x: a0.x + 8, y: a0.y + 8 } : null) : null };
     nKey = ""; atkShown = "x"; refreshCards();
@@ -6482,12 +6593,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var C = CHARS[NP.ci]; C.oset = NP.set;
     var si = orderList(NP.ci).indexOf(NP.sk), q = NP;
     NP = null; nKey = ""; atkShown = "x";
-    if (si >= 0) issueOrder(q.ci, si, q.lv, q.hc, q.tg === "enemy" ? q.et : null);
+    if (si >= 0) { issueOrder(q.ci, si, q.lv, q.hc, q.tg === "enemy" ? q.et : null); tutEv("order", q.lv); }
     refreshCards();
   }
   function nOpen(k, ci) {
     if (!nuiOn() || menuOpen || dark || itemFx || P.sk || allyCh || document.documentElement.className) return;
-    if (k === "sk" && !inBattle && PEACE_BTN) return;
+    if (k === "sk" && !inBattle && PEACE_BTN && !FIELD_SUP) return;   // 12-27 ユーザー：移動中も回復・復活・治す技は使える
     if (k === "it" && nItCd > 0) return;
     setArm(null); atkHeld = false; keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = "";
     NP = k === "it" ? { k: "it", pg: 0 } : { k: "sk", ci: ci != null && nTabOk(ci) ? ci : ctrl }; nKey = ""; atkShown = "x"; refreshCards();
@@ -6510,7 +6621,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function nUseItem() {
     var I = ITEMS[NP.i], ci = NP.ci, C = CHARS[ci];
     if (!I || ci < 0 || !canGive(I, C) || I.n <= 0) return;
-    I.n--; C.icd = itemCDmax; nLastIt = NP.i; NP = null; nKey = ""; atkShown = "x"; nItCd = itemCDmax;
+    I.n--; C.icd = itemCDmax; nLastIt = NP.i; NP = null; nKey = ""; atkShown = "x"; nItCd = itemCDmax; tutEv("item");
     itemFx = { t: 0, max: 0.9, ci: ci, item: I, done: false };   // 演出はメニューから使うときと同じ
     P.busy = 0.9; P.sk = null; P.charge = 0; P.charging = false; refreshCards();
   }
@@ -6602,7 +6713,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var nmsg = document.getElementById("nmsg"), nmKey = "";
   function nMsg() {
     var L = [], k, n;
-    if (dark && dark.show) L.push({ c: "gf big", h: dark.lim ? dark.name : dark.name + "  Lv" + dark.lv, col: dark.lim ? "#ffe9a0" : "#fff", op: 1 });
+    if (TUT.text && !(dark && dark.show) && !nuiSel()) L.push({ c: "gf", h: TUT.text, col: "#fff", op: 1 });   // 12-27 教える文（同じガラスの枠）
+    if (dark && dark.show) L.push({ c: "gf big", h: dark.lim ? dark.name : skTxt(dark.name, dark.lv), col: dark.lim ? "#ffe9a0" : "#fff", op: 1 });
     else if (!nuiSel()) {
       var t = namedInFight();
       if (t) L.push({ c: "gf", h: t.named + "  Lv" + t.lv + "<span class='hpb'><b style='width:" + Math.round(t.hp / t.max * 100) + "%'></b></span>", col: lvCol(t.lv), op: 1 });
@@ -6624,7 +6736,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var anyOk = false; nSkList().forEach(function (o) { if (o && nSkState(o).ok) anyOk = true; });
     var gp = GAUGE ? Math.round(Math.min(1, CHARS[ctrl].ag / 100) * 100) : 100;
     var odAny = !sel && !pz && (odOk(0) || odOk(1) || odOk(2));   // 12-21 だれかのオーバードライブが満タン：技ボタンがだいだいに光る
-    nBtn(nSkEl, sel ? "back" : "skill", sel ? " back" : (pz ? " off" : ""), 100);   // 12-21 ユーザー：使える・使えないはキャラ（足もとの輪・ベール）で見る。技ボタンはいつも同じ見た目
+    nBtn(nSkEl, sel ? "back" : "skill", sel ? " back" : (pz && !FIELD_SUP ? " off" : ""), 100);   // 12-21 ユーザー：使える・使えないはキャラ（足もとの輪・ベール）で見る。技ボタンはいつも同じ見た目
     nBtn(nItEl, "potion", sel || P.sk ? " off" : nItCd > 0 ? " dim" : "", 100);   // 12-21 ユーザー：使った直後は暗く（押しても反応なし）、使えるようになったらもとの明るさ
     nBtn(nMnEl, "menu", sel || P.sk ? " off" : "", 100);
     var mode = NP ? NP.k + (NP.pg || 0) + "|" + (NP.ci != null ? NP.ci : "") + "|" + (NP.hc != null ? NP.hc : "") + "|" + [0, 1, 2].map(odOk).join("") + (NP.k === "sk" && NP.ci !== ctrl ? nOrdList(NP.ci).map(function (o) { var q = nOrdState(NP.ci, o); return q.ok + "" + Math.round(q.bar * 20); }).join(",") : "") : armWait() && armTg() === "ally" ? "heal" + P.arm.hc : "";
@@ -6760,6 +6872,79 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
   }
   // 12-20 ユーザー「仲間もいつ使えるか見たい」：3人の頭の右上に印。◆（白・水色）＝技ゲージ満タン（技が使える）、炎（だいだい）＝オーバードライブが使える
+  // 12-27 ユーザー：HPがかなり減ったことがキャラで分かる／バフ・デバフ・状態異常は2文字＋矢印で、いくつもあるときは時間で切りかえ
+  function drawBodyMarks() {
+    for (var ci = 0; ci < 3; ci++) {
+      var C = CHARS[ci]; if (C.down || (ci !== ctrl && !alliesOut())) continue;
+      var a0 = ci === ctrl ? null : nAl(ci); if (ci !== ctrl && !a0) continue;
+      var bx = (a0 ? a0.x : P.x) + 8, by = (a0 ? a0.y : P.y), r = C.hp / C.hpMax, hy = by - (big ? 22 : 14);
+      if (HPL === "pant" && r < 0.5) {   // 汗のしずく：頭の横から落ちる
+        var sp0 = r < 0.25 ? 0.5 : 0.8, sq = (performance.now() / 1000 / sp0) % 1, sx0 = bx + (Math.floor(performance.now() / 1000 / sp0) % 2 ? 6 : -7), sy0 = hy + 4 + sq * 6;
+        ctx.globalAlpha = 1 - sq * 0.6; px(sx0, sy0, 2, 3, "#1a1420"); px(sx0, sy0, 1, 2, "#bfe8ff"); px(sx0 + 1, sy0 + 1, 1, 1, "#6ab8f0"); ctx.globalAlpha = 1;
+      }
+      if ((HPL === "ring" || HPL === "both" || HPL === "tring") && r < 0.3) {
+        var ph = (performance.now() / 500) % 1; fxRing(bx, by + 13, 9 + ph * 3, 1, "#ff4a4a", null, false, { track: false, ry: 0.45, w: 1.6, a: 0.9 - ph * 0.7 });
+      }
+      if ((HPL === "bar" || HPL === "both") && r < 0.5) {
+        var bw = 14, bl = Math.max(1, Math.round(bw * r)), blink = r < 0.25 && Math.floor(performance.now() / 250) % 2;
+        px(bx - bw / 2 - 1, hy - 1, bw + 2, 4, "#1a1420"); px(bx - bw / 2, hy, bw, 2, "#3a2a30");
+        px(bx - bw / 2, hy, bl, 2, blink ? "#ffffff" : r < 0.25 ? "#ff4a4a" : "#ffc84a");
+      }
+      if (STW === "head" || STW === "both") {
+        var so = stNow(C);
+        if (so) {
+          fxc.save(); fxc.font = "bold 6px sans-serif"; fxc.textAlign = "center"; fxc.textBaseline = "middle";
+          var tw = fxc.measureText(so.d).width + 4, tx = bx + (big ? 14 : 11), ty = hy + 1, cc = stCol(so.k); if (STC === "txt") cc = ["rgba(10,8,20,0.75)", cc[1]];
+          fxc.globalAlpha = 0.88; fxc.fillStyle = cc[0]; fxc.strokeStyle = "rgba(255,255,255,0.75)"; fxc.lineWidth = 0.6;
+          fxc.beginPath(); if (fxc.roundRect) fxc.roundRect(tx - tw / 2, ty - 4, tw, 8, 2); else fxc.rect(tx - tw / 2, ty - 4, tw, 8); fxc.fill(); fxc.stroke();
+          fxc.globalAlpha = 1; fxc.fillStyle = cc[1]; fxc.fillText(so.d, tx, ty + 0.3); fxc.restore();
+        }
+      }
+    }
+  }
+  function updateSts(dt) {
+    CHARS.forEach(function (C, i) {
+      if (C.sts) for (var k in C.sts) { C.sts[k].t -= dt; if (C.sts[k].t <= 0) delete C.sts[k]; }
+      var el = document.getElementById("c" + i), nm = el && el.querySelector(".nmr"); if (!nm) return;
+      var sp = nm.querySelector(".st"); if (!sp) { sp = document.createElement("span"); sp.className = "st"; nm.insertBefore(sp, nm.lastChild); }
+      var so = STW === "card" || STW === "both" ? stNow(C) : null, key = so ? so.d + so.k + STC : "";
+      if (sp.getAttribute("data-k") !== key) { sp.setAttribute("data-k", key); sp.textContent = so ? so.d : ""; sp.style.display = so ? "" : "none"; var lvS = nm.lastChild; if (lvS && lvS !== sp && lvS.style) lvS.style.display = so ? "none" : "";   /* 状態があるときは Lv のかわりに出す */ var cc = so ? stCol(so.k) : null; if (cc) { sp.style.background = cc[0]; sp.style.color = cc[1]; } }
+    });
+  }
+  // 12-27 ユーザー案：0の森で教える戦い3回（1回目＝ため攻撃と技、2回目＝道具と仲間への指示、3回目が終わると森をぬける）
+  // 本体からは枠の window.BD2T を使う：BD2T.on(function (ev, v) {...}) で出来事を受け、say(文)・point(ボタン)・clear() で教える
+  // 出来事：battle-start(何回目) / battle-end(何回目) / attack(ためた段 0〜2) / skill(Lv) / item / order
+  var TUT = { n: 0, text: "", pt: "", fn: [], demo: false };
+  function tutEv(ev, v) { for (var i = 0; i < TUT.fn.length; i++) { try { TUT.fn[i](ev, v); } catch (e) {} } }
+  window.BD2T = {
+    on: function (f) { TUT.fn.push(f); }, say: function (t) { TUT.text = t || ""; }, point: function (b) { TUT.pt = b || ""; }, clear: function () { TUT.text = ""; TUT.pt = ""; },
+    reset: function () { TUT.n = 0; TUT.text = ""; TUT.pt = ""; }, count: function () { return TUT.n; }
+  };
+  var TUT_EL = { atk: "atk", sk: "nSk", it: "nIt", menu: "nMn" };
+  function tutTick() {
+    var r = document.getElementById("tutRing"), el = TUT.pt && document.getElementById(TUT_EL[TUT.pt] || TUT.pt);
+    if (!el || !el.offsetParent || NP || armWait()) { if (r.style.display !== "none") r.style.display = "none"; return; }
+    var b = el.getBoundingClientRect(), ar = document.getElementById("app").getBoundingClientRect(), m = 5;
+    r.style.display = "block"; r.style.left = (b.left - ar.left - m) + "px"; r.style.top = (b.top - ar.top - m) + "px"; r.style.width = (b.width + m * 2 - 6) + "px"; r.style.height = (b.height + m * 2 - 6) + "px";
+  }
+  function tutDemo() {   // 試作のためし。文は仮
+    TUT.demo = true; BD2T.reset(); var st = "";
+    BD2T.on(function (ev, v) {
+      if (!TUT.demo) return;
+      if (ev === "battle-start" && v === 1) { st = "a"; BD2T.say("攻撃ボタンを長押しでためて、はなす"); BD2T.point("atk"); }
+      else if (ev === "attack" && st === "a" && v >= 1) { st = "s"; BD2T.say("技ボタンで技を選んで、攻撃ボタンの長押しで出す"); BD2T.point("sk"); }
+      else if (ev === "skill" && st === "s") { st = ""; BD2T.clear(); }
+      else if (ev === "battle-start" && v === 2) { st = "i"; BD2T.say("道具ボタンで道具を使う"); BD2T.point("it"); }
+      else if (ev === "item" && st === "i") { st = "o"; BD2T.say("技ボタンの上の名前で仲間を選んで、技を指示する"); BD2T.point("sk"); }
+      else if (ev === "order" && st === "o") { st = ""; BD2T.clear(); }
+      else if (ev === "battle-start" && v === 3) { BD2T.clear(); }
+      else if (ev === "battle-end" && v === 3) { note("森をぬけた（このあと霧の神殿）", "info"); TUT.demo = false; }
+    });
+  }
+  function stTest() {   // 試作のためし：3人に状態をつける（20秒）
+    var T0 = 20, S = [{ poison: 1, patkU: 2 }, { vpoison: 1, pdefD: 1, matkU: 3 }, { paralyze: 1 }];
+    CHARS.forEach(function (C, i) { C.sts = C.sts || {}; for (var k in S[i]) C.sts[k] = { lv: S[i][k], t: T0 }; });
+  }
   function drawReadyMarks() {
     if (RDY !== "mark" || !inBattle) return;
     for (var ci = 0; ci < 3; ci++) {
@@ -6799,6 +6984,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var st = moving ? P.step : 0, bob = moving && st ? 1 : 0;
     var C0 = CHARS[ctrl], face = P.mot && P.mot.face ? P.mot.face : P.face, ox = P.x, oy = P.y, k;
     if (P.mot) { st = 0; bob = 0; }
+    if (!bob && !P.mot) bob = lowBob(ctrl, moving);   // 12-27 息切れ：肩で息をする
     // 残像（12-04）：同じ絵をうすく
     for (k = 0; k < ghosts.length; k++) {
       var g = ghosts[k]; ctx.save(); ctx.globalAlpha = 0.4 * (1 - g.t / g.max);
@@ -6818,9 +7004,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     drawWpn(C0, P.x, wy, face, false, P.sw);
     if (C0.parry > 0) GLOW = 0.55 + 0.35 * Math.sin(performance.now() / 90);   // ゆっくり点滅
     else if (invT > 0) GLOW = 0.8;   // 受け止めたあとの無敵：白い縁取り（点滅しない）
-    WHITEB = !!wb;
+    WHITEB = !!wb; REDB = lowTint(ctrl);
     if (big) drawBig(st, bob, face); else drawSmall(st, bob, face);
-    GLOW = 0; WHITEB = false;
+    GLOW = 0; WHITEB = false; REDB = 0;
     drawWpn(C0, P.x, wy, face, true, P.sw);
     if (pu) {   // こぶし（仮の絵。キャラの絵ができたら差しかえ）
       var fx0 = P.x + 8 + pu.ax * (6 + 6 * pk), fy0 = P.y + (big ? 2 : 4) + pu.ay * (6 + 6 * pk);
@@ -6892,6 +7078,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (dimRun.ally) drawAlly(dimRun.ally); else drawPlayerBody();
       }
     }
+    if (!dark) drawBodyMarks();   // 12-27 HPの目印・状態の表示（キャラの頭）
     if ((alliesOut() || selfOn() || armWait() || nuiStop()) && !dark) { drawCtrlMark(); drawReadyMarks(); drawReadyFx(); }   // 操作キャラの ▼ は、ほかのキャラより上に描く
     drawAim();
     drawHealMark();
@@ -6948,7 +7135,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var bx = bresEl.firstChild, r = cv.getBoundingClientRect(); bx.innerHTML = h; bx.style.left = Math.round(r.left + r.width / 2) + "px"; bx.style.top = Math.round(r.top + r.height / 2) + "px";
     bresEl.className = "on"; bresEl.t0 = performance.now(); sfx2("battle.win");
   }
-  function closeResult() { if (!trOut || !trOut.wait || performance.now() - (bresEl.t0 || 0) < 400) return; bresEl.className = ""; trOut.wait = false; BT = null; sfx2("ui.next"); }   // 12-26 結果の枠をとじるタップはメッセージ送りの音
+  function closeResult() { if (!trOut || !trOut.wait || performance.now() - (bresEl.t0 || 0) < 400) return; bresEl.className = ""; trOut.wait = false; BT = null; sfx2("ui.next"); tutEv("battle-end", TUT.n); }   // 12-26 結果の枠をとじるタップはメッセージ送りの音
   bresEl.addEventListener("click", closeResult);
   bresEl.addEventListener("touchend", function (e) { e.preventDefault(); closeResult(); });
   window.addEventListener("keydown", function (e) { if (bresEl.className && (e.key === "Enter" || e.key === " " || e.key === "z" || e.key === "j")) closeResult(); });
@@ -7260,6 +7447,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < srs.length; i++) srs[i].className = srs[i].getAttribute("data-srch") === SEARCH ? "on" : "";
     var prs = document.querySelectorAll("button[data-pre]");
     for (i = 0; i < prs.length; i++) prs[i].className = (prs[i].getAttribute("data-pre") === "1") === PRE_GAUGE ? "on" : "";
+    [["bmp", function (v) { return (v === "1") === BUMP_PRE; }], ["hpl", function (v) { return v === HPL; }], ["wkd", function (v) { return v === WKD; }], ["stw", function (v) { return v === STW; }], ["sta", function (v) { return v === STA; }], ["stc", function (v) { return v === STC; }]].forEach(function (q) {
+      var bs = document.querySelectorAll("button[data-" + q[0] + "]"); for (var j = 0; j < bs.length; j++) bs[j].className = q[1](bs[j].getAttribute("data-" + q[0])) ? "on" : "";
+    });
     var bgr = document.querySelectorAll("button[data-bgr]");
     for (i = 0; i < bgr.length; i++) bgr[i].className = (bgr[i].getAttribute("data-bgr") === "1") === BGRP ? "on" : "";
     var btr = document.querySelectorAll("button[data-btr]");
@@ -7379,6 +7569,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-pb]", function () { PEACE_BTN = this.getAttribute("data-pb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-srch]", function () { SEARCH = this.getAttribute("data-srch"); refreshButtons(); this.blur(); });
   bindAll("button[data-pre]", function () { PRE_GAUGE = this.getAttribute("data-pre") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-bmp]", function () { BUMP_PRE = this.getAttribute("data-bmp") === "1"; refreshButtons(); this.blur(); });
+  bindAll("button[data-hpl]", function () { HPL = this.getAttribute("data-hpl"); refreshButtons(); this.blur(); });
+  bindAll("button[data-wkd]", function () { WKD = this.getAttribute("data-wkd"); refreshButtons(); this.blur(); });
+  bindAll("button[data-stw]", function () { STW = this.getAttribute("data-stw"); refreshButtons(); this.blur(); });
+  bindAll("button[data-sta]", function () { STA = this.getAttribute("data-sta"); refreshButtons(); this.blur(); });
+  bindAll("button[data-stc]", function () { STC = this.getAttribute("data-stc"); refreshButtons(); this.blur(); });
+  bindAll("button[data-stt]", function () { stTest(); this.blur(); });
+  bindAll("button[data-tut]", function () { if (this.getAttribute("data-tut") === "1") tutDemo(); else { TUT.demo = false; BD2T.clear(); } this.blur(); });
   bindAll("button[data-bgr]", function () { BGRP = this.getAttribute("data-bgr") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-btr]", function () { BTRANS = this.getAttribute("data-btr") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-bps]", function () { BPAUSE = this.getAttribute("data-bps") === "1"; refreshButtons(); this.blur(); });
