@@ -571,7 +571,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       </div>
       <div class="grp">
         <div class="lbl">HPが減ったときのキャラの目印（12-27 ためし。半分より下で出る。頭の上の棒は気づかないのでやめた）</div>
-        <button data-hpl="tint">体が赤く点滅（4分の1より下は速く強く）</button>
+        <button data-hpl="tint">体が赤く点滅（半分より下＝0.6秒ごと・4分の1より下＝さらに速く強く）</button>
         <button data-hpl="pant">息切れ（肩で息をして汗）</button>
         <button data-hpl="ring">足もとが赤く光る（3割より下）</button>
         <button data-hpl="tring">赤く点滅＋足もと</button>
@@ -5660,10 +5660,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     return (redMemo[k] = "rgb(" + Math.round(r + (255 - r) * t) + "," + Math.round(g * (1 - t * 0.8)) + "," + Math.round(b * (1 - t * 0.8)) + ")");
   }
   function hpLow(ci) { var C = CHARS[ci]; if (C.down) return 0; var r = C.hp / C.hpMax; return r < 0.25 ? 2 : r < 0.5 ? 1 : 0; }
-  function lowTint(ci) {   // 赤く点滅：半分より下＝1.2秒ごとにうっすら、4分の1より下＝0.6秒ごとに強く
+  function lowTint(ci) {   // 赤く点滅：半分より下＝0.6秒ごと、4分の1より下＝0.34秒ごとにさらに強く
     if (HPL !== "tint" && HPL !== "tring") return 0;
     var lv = hpLow(ci), t = performance.now() / 1000; if (!lv) return 0;
-    return lv === 2 ? 0.6 * Math.max(0, Math.sin(t * Math.PI * 2 / 0.6)) : 0.4 * Math.max(0, Math.sin(t * Math.PI * 2 / 1.2));
+    var w = Math.min(1, Math.max(0, Math.sin(t * Math.PI * 2 / (lv === 2 ? 0.34 : 0.6))) * 1.8);   // 12-27 ユーザー：間隔を短く・分かりやすく（光っている時間を長めに）
+    return lv === 2 ? 0.8 * w : 0.6 * w;
   }
   function lowBob(ci, moving) { var lv = hpLow(ci); return HPL === "pant" && lv && !moving ? Math.floor(performance.now() / (lv === 2 ? 170 : 260)) % 2 : 0; }   // 12-19 パリィ中：白い縁取り（すけ方）／ WHITEB＝体をまっ白に（ダメージ・無敵の点滅）
   function drawParts(list) {
