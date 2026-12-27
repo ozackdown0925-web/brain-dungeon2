@@ -570,10 +570,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         <button data-bmp="0">前の形（戦闘の外で攻撃）</button>
       </div>
       <div class="grp">
-        <div class="lbl">HPが減ったときのキャラの目印（12-27 ためし。半分より下で出る）</div>
-        <button data-hpl="bar">頭の上に小さなHPの棒</button>
+        <div class="lbl">HPが減ったときのキャラの目印（12-27 ためし。半分より下で出る。頭の上の棒は気づかないのでやめた）</div>
+        <button data-hpl="tint">体が赤く点滅（4分の1より下は速く強く）</button>
+        <button data-hpl="pant">息切れ（肩で息をして汗）</button>
         <button data-hpl="ring">足もとが赤く光る（3割より下）</button>
-        <button data-hpl="both">両方</button>
+        <button data-hpl="tring">赤く点滅＋足もと</button>
         <button data-hpl="off">なし</button>
       </div>
       <div class="grp">
@@ -2000,7 +2001,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-10 サーチ範囲：前に向いた扇（半分の角度55度）。すぐそば（12ドット＝ぶつかるくらい）は向きに関係なく気づく。SEARCH="circle" は前のまるい範囲
   // 12-26 ユーザー：戦闘の入り（回りながら白く・残像）と終わり（暗くなってもどる）、もどったあとは少しエンカウントなし
   // 12-27 ユーザー：先制は後ろからぶつかる・移動中も回復の技・HPの目印・弱点の見せ方・バフ等の表示・ため中の動き
-  var BUMP_PRE = true, FIELD_SUP = true, HPL = "bar", WKD = "num", STW = "card" /* 12-27 ユーザー：ステータスだけ */, STA = "arrow", STC = "txt" /* 12-27 ユーザー：色分けなし・文字の色でいい効果か悪い効果か */, END_WAIT = 1;
+  var BUMP_PRE = true, FIELD_SUP = true, HPL = "tint" /* 12-27 ユーザー：頭の上の棒では気づかない→体が赤く点滅を既定に */, WKD = "num", STW = "card" /* 12-27 ユーザー：ステータスだけ */, STA = "arrow" /* 12-27 ユーザー：矢印の数 */, STC = "txt" /* 12-27 ユーザー：色分けなし・文字の色でいい効果か悪い効果か */, END_WAIT = 1;
   var STS = {   // 企画用シート「状態異常・バフ」の B列「表示」。k＝bad（状態異常）/ down（ダウン）/ up（バフ）
     poison: { d: "毒", k: "bad" }, vpoison: { d: "猛毒", k: "bad" }, burn: { d: "火傷", k: "bad" }, paralyze: { d: "麻痺", k: "bad" }, slow: { d: "遅延", k: "bad" },
     freeze: { d: "凍結", k: "bad" }, sleep: { d: "睡眠", k: "bad" }, stop: { d: "停止", k: "bad" }, confuse: { d: "混乱", k: "bad" }, charm: { d: "魅了", k: "bad" }, seal: { d: "技封", k: "bad" },
@@ -5677,12 +5678,26 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
   // キャラの絵：部品（四角）を並べ、先に全部の輪郭、次に色を塗る
   var SKIN = "#f0c8a0", HAIR = "#b8452a", HAIR2 = "#7a2a18", CLOTH = "#2d5fa8", CLOTH2 = "#4a83cf", BELT = "#7a5a2a", BOOT = "#3a2a20", EYE = "#1b1b24", LINE = "#1a1420";
-  var GLOW = 0, WHITEB = false;   // 12-19 パリィ中：白い縁取り（すけ方）／ WHITEB＝体をまっ白に（ダメージ・無敵の点滅）
+  var GLOW = 0, WHITEB = false, REDB = 0;   // 12-27 REDB＝体を赤くする強さ（HP が少ない目印）
+  var redMemo = {};
+  function redMix(c, a) {
+    var q = Math.round(a * 10), k = c + q; if (redMemo[k]) return redMemo[k];
+    if (c.charAt(0) !== "#" || c.length !== 7) return (redMemo[k] = c);
+    var r = parseInt(c.substr(1, 2), 16), g = parseInt(c.substr(3, 2), 16), b = parseInt(c.substr(5, 2), 16), t = q / 10;
+    return (redMemo[k] = "rgb(" + Math.round(r + (255 - r) * t) + "," + Math.round(g * (1 - t * 0.8)) + "," + Math.round(b * (1 - t * 0.8)) + ")");
+  }
+  function hpLow(ci) { var C = CHARS[ci]; if (C.down) return 0; var r = C.hp / C.hpMax; return r < 0.25 ? 2 : r < 0.5 ? 1 : 0; }
+  function lowTint(ci) {   // 赤く点滅：半分より下＝1.2秒ごとにうっすら、4分の1より下＝0.6秒ごとに強く
+    if (HPL !== "tint" && HPL !== "tring") return 0;
+    var lv = hpLow(ci), t = performance.now() / 1000; if (!lv) return 0;
+    return lv === 2 ? 0.6 * Math.max(0, Math.sin(t * Math.PI * 2 / 0.6)) : 0.4 * Math.max(0, Math.sin(t * Math.PI * 2 / 1.2));
+  }
+  function lowBob(ci, moving) { var lv = hpLow(ci); return HPL === "pant" && lv && !moving ? Math.floor(performance.now() / (lv === 2 ? 170 : 260)) % 2 : 0; }   // 12-19 パリィ中：白い縁取り（すけ方）／ WHITEB＝体をまっ白に（ダメージ・無敵の点滅）
   function drawParts(list) {
     var i, q;
     if (GLOW > 0) { ctx.save(); ctx.globalAlpha = GLOW; for (i = 0; i < list.length; i++) { q = list[i]; if (!q[5]) px(q[0] - 2, q[1] - 2, q[2] + 4, q[3] + 4, "#ffffff"); } ctx.restore(); }
     for (i = 0; i < list.length; i++) { q = list[i]; if (!q[5]) px(q[0] - 1, q[1] - 1, q[2] + 2, q[3] + 2, LINE); }
-    for (i = 0; i < list.length; i++) { q = list[i]; px(q[0], q[1], q[2], q[3], WHITEB ? "#ffffff" : q[4]); }
+    for (i = 0; i < list.length; i++) { q = list[i]; px(q[0], q[1], q[2], q[3], WHITEB ? "#ffffff" : REDB > 0.05 ? redMix(q[4], REDB) : q[4]); }
   }
   function faceParts(L, x, y, w, f) {
     // 目と髪（x,y は顔の左上、w は顔の幅）
@@ -6056,7 +6071,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (a.hurt > 0 && Math.floor(a.hurt * 20) % 2) return;
     var wbA = CHARS[a.ci].inv > PARRY_INV - 0.2;
     var st = a.moving ? a.step : 0;
-    WHITEB = !!wbA; drawOne(CHARS[a.ci], a.x, a.y, a.face, st, a.moving && st ? 1 : 0, a.sw); WHITEB = false;
+    WHITEB = !!wbA; REDB = lowTint(a.ci); drawOne(CHARS[a.ci], a.x, a.y, a.face, st, (a.moving && st ? 1 : 0) || lowBob(a.ci, a.moving), a.sw); WHITEB = false; REDB = 0;
     drawAllyCharge(a);
     if (a.wind > 0) {                         // CPU は技のときだけ発生リング
       var prog = 1 - a.wind / a.windMax, c = { x: a.x + 8, y: a.y + 10 }, R = big ? 14 : 11;
@@ -6862,7 +6877,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var C = CHARS[ci]; if (C.down || (ci !== ctrl && !alliesOut())) continue;
       var a0 = ci === ctrl ? null : nAl(ci); if (ci !== ctrl && !a0) continue;
       var bx = (a0 ? a0.x : P.x) + 8, by = (a0 ? a0.y : P.y), r = C.hp / C.hpMax, hy = by - (big ? 22 : 14);
-      if ((HPL === "ring" || HPL === "both") && r < 0.3) {
+      if (HPL === "pant" && r < 0.5) {   // 汗のしずく：頭の横から落ちる
+        var sp0 = r < 0.25 ? 0.5 : 0.8, sq = (performance.now() / 1000 / sp0) % 1, sx0 = bx + (Math.floor(performance.now() / 1000 / sp0) % 2 ? 6 : -7), sy0 = hy + 4 + sq * 6;
+        ctx.globalAlpha = 1 - sq * 0.6; px(sx0, sy0, 2, 3, "#1a1420"); px(sx0, sy0, 1, 2, "#bfe8ff"); px(sx0 + 1, sy0 + 1, 1, 1, "#6ab8f0"); ctx.globalAlpha = 1;
+      }
+      if ((HPL === "ring" || HPL === "both" || HPL === "tring") && r < 0.3) {
         var ph = (performance.now() / 500) % 1; fxRing(bx, by + 13, 9 + ph * 3, 1, "#ff4a4a", null, false, { track: false, ry: 0.45, w: 1.6, a: 0.9 - ph * 0.7 });
       }
       if ((HPL === "bar" || HPL === "both") && r < 0.5) {
@@ -6964,6 +6983,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var st = moving ? P.step : 0, bob = moving && st ? 1 : 0;
     var C0 = CHARS[ctrl], face = P.mot && P.mot.face ? P.mot.face : P.face, ox = P.x, oy = P.y, k;
     if (P.mot) { st = 0; bob = 0; }
+    if (!bob && !P.mot) bob = lowBob(ctrl, moving);   // 12-27 息切れ：肩で息をする
     // 残像（12-04）：同じ絵をうすく
     for (k = 0; k < ghosts.length; k++) {
       var g = ghosts[k]; ctx.save(); ctx.globalAlpha = 0.4 * (1 - g.t / g.max);
@@ -6983,9 +7003,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     drawWpn(C0, P.x, wy, face, false, P.sw);
     if (C0.parry > 0) GLOW = 0.55 + 0.35 * Math.sin(performance.now() / 90);   // ゆっくり点滅
     else if (invT > 0) GLOW = 0.8;   // 受け止めたあとの無敵：白い縁取り（点滅しない）
-    WHITEB = !!wb;
+    WHITEB = !!wb; REDB = lowTint(ctrl);
     if (big) drawBig(st, bob, face); else drawSmall(st, bob, face);
-    GLOW = 0; WHITEB = false;
+    GLOW = 0; WHITEB = false; REDB = 0;
     drawWpn(C0, P.x, wy, face, true, P.sw);
     if (pu) {   // こぶし（仮の絵。キャラの絵ができたら差しかえ）
       var fx0 = P.x + 8 + pu.ax * (6 + 6 * pk), fy0 = P.y + (big ? 2 : 4) + pu.ay * (6 + 6 * pk);
