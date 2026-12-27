@@ -94,8 +94,21 @@ canvas.worldmap{position:absolute;left:0;top:0;width:600px;height:400px;image-re
 .menuov{position:fixed;left:0;top:0;right:0;bottom:0;z-index:50;background:#12141c}
 .menuov iframe{width:100%;height:100%;border:0;display:block}
 /* はじめての魔宝石（12-26） */
-.box.picker.gems{width:520px}
-.glist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.box.picker.gems{left:50px;top:20px;width:720px;max-height:360px;padding:12px 18px}
+.grow{display:flex;gap:14px;margin-top:8px;align-items:stretch}
+.glist{display:flex;flex-direction:column;gap:5px;width:210px;flex:none}
+.glist .btn.on{outline:2px solid #ffe27a}
+.ginfo{flex:1;text-align:left}
+.ginfo h3{display:flex;align-items:center;margin:2px 0 4px;font-size:17px}
+.ginfo h3 span{margin-left:auto;font-size:12px;font-weight:normal;color:var(--sub,#9aa0b4)}
+.ginfo .gt{margin:0 0 10px;font-size:12px;line-height:1.6;color:var(--sub,#9aa0b4)}
+.gsp .sp{border-top:1px solid rgba(255,255,255,.12);padding:7px 2px;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;opacity:.55}
+.gsp .sp.now{opacity:1}
+.gsp .sp b{font-size:15px}
+.gsp .sp span{font-size:12px;color:var(--sub,#9aa0b4)}
+.gsp .sp em{margin-left:auto;font-style:normal;font-size:12px;color:#ffe27a}
+.gsp .sp p{margin:0;width:100%;font-size:13px}
+.box.picker.gems>.btn.go{position:absolute;right:18px;bottom:12px;width:200px;margin:0;text-align:center}
 .glist .btn{margin:0}
 .glist .btn span{margin-left:auto;font-size:12px;color:var(--sub,#9aa0b4)}
 .gem{display:inline-block;width:14px;height:14px;transform:rotate(45deg);margin:0 10px 0 2px;box-shadow:inset -3px -3px 0 rgba(0,0,0,.25),inset 2px 2px 0 rgba(255,255,255,.45)}
