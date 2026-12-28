@@ -912,6 +912,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
 
   function inputDir() {
+    if (TUT.auto) return tutDir();   // 12-28 保護者：教えているあいだはキャラを自動で動かす（十字キーは見ない）
     var x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + pad.x;
     var y = (keys.d ? 1 : 0) - (keys.u ? 1 : 0) + pad.y;
     return { x: x > 0 ? 1 : x < 0 ? -1 : 0, y: y > 0 ? 1 : y < 0 ? -1 : 0 };
@@ -7091,11 +7092,25 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-27 ユーザー案：0の森で教える戦い3回（1回目＝ため攻撃と技、2回目＝道具と仲間への指示、3回目が終わると森をぬける）
   // 本体からは枠の window.BD2T を使う：BD2T.on(function (ev, v) {...}) で出来事を受け、say(文)・point(ボタン)・clear() で教える
   // 出来事：battle-start(何回目) / battle-end(何回目) / attack(ためた段 0〜2) / skill(Lv) / item / order
-  var TUT = { n: 0, text: "", pt: "", fn: [], demo: false };
+  var TUT = { n: 0, text: "", pt: "", fn: [], demo: false, auto: false };
+  function tutDir() {   // いちばん近い戦っている敵へ近づく（近くの武器＝となりまで、弓・杖＝少しはなれた所まで）。ふつうの攻撃は自分ではしない
+    if (!inBattle || P.busy > 0 || P.sk || P.arm) return { x: 0, y: 0 };
+    var c = pcenter(), best = null, bd = 1e9;
+    TARGETS.forEach(function (t) { if (inactive(t) || !SQ[t.sq].engaged) return; var q = tcenter(t), d = (q.x - c.x) * (q.x - c.x) + (q.y - c.y) * (q.y - c.y); if (d < bd) { bd = d; best = q; } });
+    if (!best) return { x: 0, y: 0 };
+    var dx = best.x - c.x, dy = best.y - c.y, dist = Math.sqrt(bd), want = wpn === "bow" || wpn === "staff" ? 70 : 22;
+    if (Math.abs(dist - want) < 6) { P.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"); return { x: 0, y: 0 }; }
+    var sg = dist > want ? 1 : -1, ax = Math.abs(dx) >= Math.abs(dy);   // 1つの向きだけに進む。動けなかったらもう一方の向きに
+    if (TUT.lx === Math.round(P.x) && TUT.ly === Math.round(P.y)) TUT.stk = (TUT.stk || 0) + 1; else TUT.stk = 0;
+    TUT.lx = Math.round(P.x); TUT.ly = Math.round(P.y);
+    if (TUT.stk > 6 && TUT.stk < 40) ax = !ax; else if (TUT.stk >= 40) TUT.stk = 0;
+    return ax ? { x: sg * (dx > 0 ? 1 : -1), y: 0 } : { x: 0, y: sg * (dy > 0 ? 1 : -1) };
+  }
   function tutEv(ev, v) { for (var i = 0; i < TUT.fn.length; i++) { try { TUT.fn[i](ev, v); } catch (e) {} } }
   window.BD2T = {
     on: function (f) { TUT.fn.push(f); }, say: function (t) { TUT.text = t || ""; }, point: function (b) { TUT.pt = b || ""; }, clear: function () { TUT.text = ""; TUT.pt = ""; },
-    reset: function () { TUT.n = 0; TUT.text = ""; TUT.pt = ""; }, count: function () { return TUT.n; }
+    reset: function () { TUT.n = 0; TUT.text = ""; TUT.pt = ""; TUT.auto = false; }, count: function () { return TUT.n; },
+    auto: function (on) { TUT.auto = !!on; if (on) { keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = ""; } }   // 12-28 自動で動かす
   };
   var TUT_EL = { atk: "atk", sk: "nSk", it: "nIt", menu: "nMn" };
   function tutTick() {
