@@ -161,7 +161,7 @@ BD.scenes = BD.scenes || {};
           }
           else if (v === 3) {
             T.lock({});
-            if (st === "p") later(function () { if (st === "p") show("w", "swap"); }, 5000); else show("w", "swap");
+            if (st === "p") later(function () { if (st === "p") show("w", "swap:" + names[1]); }, 5000); else show("w", "swap:" + names[1]);
           } else free();
           return;
         }
@@ -188,7 +188,7 @@ BD.scenes = BD.scenes || {};
         if (st === "s2" && ev === "skill-pick") { show("s3", "lv:1"); return; }
         if ((st === "s1" || st === "s2" || st === "s3") && ev === "skill") { show("s4", "none"); later(function () { if (st === "s4") free(); }, 4000); return; }
         // 3回目
-        if (st === "o1" && ev === "skill-open") { show("o2", "order:" + names[1]); return; }
+        if (st === "o1" && ev === "skill-open") { show("o2", "order:" + names[0]); return; }
         if (st === "o2" && ev === "order-open") { st = "o3"; setTimeout(function () { if (st === "o3") show("o3", "ord:" + npanName("q")); }, 60); return; }
         if (st === "o3" && ev === "order-pick") { show("o4", "use"); return; }
         if ((st === "o2" || st === "o3" || st === "o4") && ev === "order") { free(); return; }
