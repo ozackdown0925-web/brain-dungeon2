@@ -79,6 +79,11 @@ BD.scenes = BD.scenes || {};
       });
       field.appendChild(fr);
       if (zero) teach(fr);
+      // 本体のパーティ（武器・付けた魔宝石の術）を戦闘の試作にわたす（R1-3。試作が BD2T.party を持っている版のときだけ）
+      fr.addEventListener("load", function () {
+        var T = null; try { T = fr.contentWindow.BD2T; } catch (e) { T = null; }
+        if (T && T.party && BD.Battle && BD.Battle.party) T.party(BD.Battle.party(BD.Save.get()));
+      });
       BD.waitFor(new Promise(function (ok) { fr.addEventListener("load", function () { setTimeout(ok, 300); }); }));   // 枠の試作が読めるまでロード画面
       var clk = BD.Frame.clock(fr);
       tick = function () { var c = clk(); if (c) { run.used += c.used; run.show = c.show; } };
