@@ -187,7 +187,7 @@ BD.scenes = BD.scenes || {};
   ((BD.DATA && BD.DATA.dungeons) || []).forEach(function (r) {
     var p = POS[r.id]; if (!p) return;
     DUNGEONS.push({ id: r.id, name: r.name, floors: r.floors, side: r.side, boss: r.boss, role: r.role, region: r.region.replace(/^地方\d+\s*/, ""),
-      stage: "forest", zero: !!p.zero, need: p.need || "", x: p.x, y: p.y });
+      stage: p.zero ? "mist" : "forest", zero: !!p.zero, need: p.need || "", x: p.x, y: p.y });
   });
   BD.dungeonOpen = function (d) {
     var s = BD.Save.get();
