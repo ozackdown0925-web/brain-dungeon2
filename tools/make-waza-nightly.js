@@ -15,6 +15,7 @@ function put(name, find, repl) {
 // ---- 試しのページの形 ----
 put("title", "<title>崖の部屋の試作</title>", "<title>技と術の試作（訓練場）</title>");
 put("train", "var TRAIN_START = false;", "var TRAIN_START = true;");
+out = out.replace(/<meta name="claude:search" content="[^"]*">/, '<meta name="claude:search" content="ドット絵のアクションRPGの訓練場。こわれない像を相手に、剣や杖の技と術を出して動きと見た目をたしかめる画面。毎晩1つずつ足していく新しい技と術の試し。">');
 
 // ================= 12-29 剣術3 居合斬り（シート「技」4行目。数字は Claude の案） =================
 // 相手をタップ → 刀をおさめたまま一瞬かまえる（つばが光る）→ 目にもとまらぬ速さで相手のうしろへ走りぬける
