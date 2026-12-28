@@ -31,7 +31,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   background: #3a2a1c; border: 3px solid var(--accent); color: var(--accent); touch-action: none; }
 #atk.down { background: #5a3f1e; }
 #atk.dim { opacity: 0.38 !important; }
-#tutRing { position: absolute; z-index: 9; pointer-events: none; border-radius: 50%; border: 3px solid #ffe08a; box-shadow: 0 0 12px #ffd84a; display: none; animation: tutp 1s ease-in-out infinite; }
+#tutRing { position: fixed; z-index: 11; pointer-events: none; border-radius: 50%; border: 3px solid #ffe08a; box-shadow: 0 0 12px #ffd84a; display: none; animation: tutp 1s ease-in-out infinite; }
 @keyframes tutp { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.18); opacity: 0.55; } }
 #nmsg .gf .lv { font-size: 0.8em; margin-left: 0.6em; }
 .card .nmr .st { margin-left: 4px; padding: 0 4px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
@@ -302,9 +302,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   <button id="atk">攻撃</button>
   <button id="menuBtn">☰ メニュー</button>
   <button class="nb" id="nIt"></button><button class="nb" id="nSk"></button><button class="nb" id="nMn"></button>
-  <div id="npan"></div><div id="nband"></div><div id="nmsg"></div><div id="tutRing"></div><div id="bres"><div class="box"></div></div>
+  <div id="npan"></div><div id="nband"></div><div id="nmsg"></div><div id="bres"><div class="box"></div></div>
 </div>
 
+<div id="tutRing"></div><!-- 12-28 メニューの上にも出すので #app の外 -->
 <div id="menu" hidden>
   <div id="sheet">
     <h2>設定（試作用） <button id="close">とじる</button></h2>
@@ -7459,7 +7460,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (k === "order") { for (var c = 0; c < 3; c++) if (CHARS[c].name === v) return npan.querySelector("[data-n='t:" + c + "']"); return null; }
     if (k === "lv") return atkBtn;
     if (k === "card") { for (var c2 = 0; c2 < 3; c2++) if (CHARS[c2].name === v) return document.getElementById("c" + c2); return null; }
-    if (k === "swap") return menuOpen ? document.querySelector("button[data-act='c:swap']") : document.getElementById("nMn");
+    if (k === "swap") {   // 12-28 交代：メニューボタン → 交代 → 人の名前（swap:名前。名前なしは交代できるいちばん上の人）
+      if (!menuOpen) return document.getElementById("nMn");
+      if (path[0] !== "swap") return document.querySelector("button[data-act='c:swap']");
+      for (var c3 = 0; c3 < 3; c3++) if ((v ? CHARS[c3].name === v : c3 !== ctrl && !CHARS[c3].down)) return document.querySelector("button[data-act='n:" + c3 + "']");
+      return null;
+    }
     return document.getElementById(TUT_EL[k] || pt);
   }
   // 12-28 指していないボタンは押せない（point を消すと自由）。十字キーと画面のタップも止める
@@ -7475,8 +7481,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var r = document.getElementById("tutRing"), el = tutFind(TUT.pt);
     if (!el || !el.offsetParent) { if (r.style.display !== "none") r.style.display = "none"; return; }
     var bb = el.getBoundingClientRect(); r.style.borderRadius = bb.width > bb.height * 1.3 ? "10px" : "50%";
-    var b = el.getBoundingClientRect(), ar = document.getElementById("app").getBoundingClientRect(), m = 5;
-    r.style.display = "block"; r.style.left = (b.left - ar.left - m) + "px"; r.style.top = (b.top - ar.top - m) + "px"; r.style.width = (b.width + m * 2 - 6) + "px"; r.style.height = (b.height + m * 2 - 6) + "px";
+    var b = el.getBoundingClientRect(), m = 5;
+    r.style.display = "block"; r.style.left = (b.left - m) + "px"; r.style.top = (b.top - m) + "px"; r.style.width = (b.width + m * 2 - 6) + "px"; r.style.height = (b.height + m * 2 - 6) + "px";
   }
   function tutDemo() {   // 試作のためし。文は仮
     TUT.demo = true; BD2T.reset(); var st = "";
