@@ -2688,10 +2688,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var ar = arrows[i], an = Math.atan2(ar.vy, ar.vx), len = 7 + ar.lv * 2;
       if (ar.fire) {
         var fl = Math.floor(ar.dist / 4) % 2;
-        fxc.save(); fxc.lineCap = "round"; fxc.shadowColor = "#ff8a3a"; fxc.shadowBlur = 12;
-        fxc.strokeStyle = "rgba(255,90,58,0.7)"; fxc.lineWidth = 4; fxc.beginPath(); fxc.moveTo(ar.x, ar.y); fxc.lineTo(ar.x - Math.cos(an) * (9 + fl), ar.y - Math.sin(an) * (9 + fl)); fxc.stroke();
-        fxc.fillStyle = "#ff8a3a"; fxc.beginPath(); fxc.arc(ar.x, ar.y, 3.4, 0, Math.PI * 2); fxc.fill();
-        fxc.shadowBlur = 0; fxc.fillStyle = "#ffd84a"; fxc.beginPath(); fxc.arc(ar.x, ar.y, 2.2, 0, Math.PI * 2); fxc.fill();
+        var EC = ar.el && ar.el !== "fire" && ELEM[ar.el] ? [ELEM[ar.el].d[0], ELEM[ar.el].d[1], ELEM[ar.el].c[1]] : ["#ff8a3a", "rgba(255,90,58,0.7)", "#ffd84a"];   // 12-28 術は属性の色
+        fxc.save(); fxc.lineCap = "round"; fxc.shadowColor = EC[0]; fxc.shadowBlur = 12;
+        fxc.strokeStyle = EC[1]; fxc.globalAlpha = 0.85; fxc.lineWidth = 4; fxc.beginPath(); fxc.moveTo(ar.x, ar.y); fxc.lineTo(ar.x - Math.cos(an) * (9 + fl), ar.y - Math.sin(an) * (9 + fl)); fxc.stroke(); fxc.globalAlpha = 1;
+        fxc.fillStyle = EC[0]; fxc.beginPath(); fxc.arc(ar.x, ar.y, 3.4, 0, Math.PI * 2); fxc.fill();
+        fxc.shadowBlur = 0; fxc.fillStyle = EC[2]; fxc.beginPath(); fxc.arc(ar.x, ar.y, 2.2, 0, Math.PI * 2); fxc.fill();
         fxc.fillStyle = "#fff"; fxc.beginPath(); fxc.arc(ar.x, ar.y, 1, 0, Math.PI * 2); fxc.fill(); fxc.restore();
         continue;
       }
@@ -3143,6 +3144,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       effects.push({ type: "rain", x: cx, y: cy, r: rad, t: 0, max: 0.55, lv: L });
       TARGETS.forEach(function (t) { var tc = tcenter(t), dx = tc.x - cx, dy = tc.y - cy; if (dx * dx + dy * dy <= (rad + 6) * (rad + 6)) hitTarget(t, [14, 22, 34][L], L, null, "pierce", Math.PI / 2); });
       if (lv === 3) shake = 0.15;
+    } else if (d.fx === "spell") {   // 12-28 本体から渡された術（仮）：敵1体＝飛ぶ玉、前方＝つらぬく玉。色は属性
+      var smax = 200; if (et) { var sq0 = tcenter(et), sdx = sq0.x - c.x, sdy = sq0.y - c.y; smax = Math.max(200, Math.sqrt(sdx * sdx + sdy * sdy) + 30); }
+      arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * (d.line ? 260 : 170), vy: P.ay * (d.line ? 260 : 170), dist: 0, max: d.line ? 320 : smax, dmg: Math.round([16, 26, 40][L] * d.pw), lv: L, pierce: !!d.line || lv >= 3, hit: [], fire: true, el: d.el });
     } else if (d.fx === "fire") {
       var fmax = 200; if (et) { var tq = tcenter(et), fdx = tq.x - c.x, fdy = tq.y - c.y; fmax = Math.max(200, Math.sqrt(fdx * fdx + fdy * fdy) + 30); }   // えらんだ敵が遠くても とどく
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * 170, vy: P.ay * 170, dist: 0, max: fmax, dmg: [16, 26, 40][L], lv: L, pierce: false, hit: [], fire: true });
@@ -6012,7 +6016,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   };
   var ORDER_SK = { sword: ORDER_SETS.sword.A, archer: ORDER_SETS.archer.A, mage: ORDER_SETS.mage.A };   // 古いメニュー用（今は使わない）
   ["sword", "archer", "mage"].forEach(function (r) { ORDER_SETS[r].B.push({ k: "aid", g: [10], name: "応急処置", mp: 3, max: 1 }); });   // 12-27 Lv1 の技は仲間も使える
-  function orderList(ci) { var S = ORDER_SETS[roleOf(ci)]; return S ? S[CHARS[ci].oset || "A"] : []; }
+  function orderList(ci) { if (CHARS[ci].oset === "S") return CHARS[ci].spOrd || []; var S = ORDER_SETS[roleOf(ci)]; return S ? S[CHARS[ci].oset || "A"] : []; }
   function nearestFoe(a) {
     var best = null, bd = 1e9;
     TARGETS.forEach(function (t) { if (inactive(t)) return; var c = tcenter(t), dx = c.x - a.x - 8, dy = c.y - a.y - 8, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = c; } });
@@ -6025,6 +6029,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var m = [1, 1.5, 2.2][lv - 1], L = lv - 1;
     if (sk.k === "heal") { healArea(a.healHc != null ? a.healHc : lowestHp(), lv, 0.4); return; }
     if (sk.k === "aid") { healArea(a.ci, 1, 0.15); return; }   // 12-27 応急処置
+    if (sk.k === "spellH") { healArea(a.healHc != null ? a.healHc : lowestHp(), lv, 0.35); return; }   // 12-28 回復の術
     var f = a.orderEt && !inactive(a.orderEt) ? tcenter(a.orderEt) : nearestFoe(a); a.orderEt = null;
     if (f) { var dx = f.x - a.x - 8, dy = f.y - a.y - 4, l = Math.sqrt(dx * dx + dy * dy) || 1; a.aimx = dx / l; a.aimy = dy / l; }
     var c = { x: a.x + 8, y: a.y + 4 }, ang = Math.atan2(a.aimy, a.aimx), k, cl = Math.min(2, L + 1);
@@ -6038,6 +6043,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (sk.k === "rain") { for (k = -2; k <= 2; k++) shot(k * 0.18, 240, 190 + L * 30, 12, false, false); }
     else if (sk.k === "fire") shot(0, 170, 200 + L * 30, 26, lv >= 3, true);
     else if (sk.k === "bigfire") shot(0, 150, 220 + L * 30, 45, true, true);
+    else if (sk.k === "spell") { var n0s = arrows.length; shot(0, sk.line ? 260 : 170, sk.line ? 320 : 200 + L * 30, Math.round(26 * sk.pw), !!sk.line || lv >= 3, true); if (arrows[n0s]) arrows[n0s].el = sk.el; }   // 12-28 術（仮）
   }
   // ---- 仲間の技のため：技ボタンを押しているあいだ時間が動き、仲間がためる。はなすと出る（自分の技と同じ）----
   var allyCh = null, ACYC = 0.6;
@@ -6778,6 +6784,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function nSkList() {
     var A = SKILLS[wpn + "A"] || [], B = SKILLS[wpn + "B"] || [], L = [], k, d;
     for (k = 0; k < 6; k++) { d = k < 3 ? A[k] : B[k - 3]; if (d && k >= 3 && A.indexOf(d) >= 0) d = null; L.push(d ? { d: d, set: wpn + (k < 3 ? "A" : "B"), j: k % 3 } : null); }
+    var sk2 = wpn + "S" + ctrl, S2 = SKILLS[sk2] || [], n2 = 0;   // 12-28 付けた魔宝石の術：あいている札に入れ、なければうしろの札と入れかえる
+    for (k = 0; k < S2.length; k++) if (S2[k]) n2++;
+    for (k = 0; k < S2.length; k++) {
+      if (!S2[k]) continue;
+      var e2 = L.indexOf(null);
+      if (e2 < 0) for (var q2 = 5; q2 >= 0; q2--) if (L[q2] && L[q2].set !== sk2 && L[q2].d !== AID) { e2 = q2; break; }   // 応急処置はのこす
+      if (e2 >= 0) L[e2] = { d: S2[k], set: sk2, j: k };
+    }
     return L;
   }
   function nSkState(o) {   // その技がいま使えるか
@@ -6798,6 +6812,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function nOrdList(ci) {
     var S = ORDER_SETS[roleOf(ci)], L = [], seen = {};
     if (S) ["A", "B"].forEach(function (b) { (S[b] || []).forEach(function (sk) { if (sk && !seen[sk.name]) { seen[sk.name] = 1; L.push({ sk: sk, set: b }); } }); });
+    var sp = CHARS[ci].spOrd || [];   // 12-28 術は先に入れる（6つをこえたら技をけずる）
+    if (sp.length) L = L.filter(function (o) { return !sp.some(function (q) { return q.name === o.sk.name; }); }).slice(0, Math.max(0, 6 - sp.length)).concat(sp.map(function (sk) { return { sk: sk, set: "S" }; }));
     return L.slice(0, 6);
   }
   function nOrdState(ci, o) { var C = CHARS[ci], gOk = !GAUGE || gReady(ci), mpOk = C.mp >= o.sk.mp; return { ok: gOk && mpOk && inBattle && !!nAl(ci), mpOk: mpOk, bar: !gOk ? C.ag / 100 : -1 }; }
@@ -6835,7 +6851,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var o = nSkList()[k]; if (!o) return;
     var st = nSkState(o);
     if (!st.ok) { if (!st.mpOk) pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
-    var C = CHARS[ctrl]; C.ab[wpn] = o.set.slice(-1); syncWpn();
+    var C = CHARS[ctrl]; C.ab[wpn] = o.set.slice(wpn.length); syncWpn();
     NP = null; nLastSk = o.set + o.j; nKey = ""; setArm({ i: o.j, set: curSet });
   }
   function nPickIt(idx) { var I = ITEMS[idx]; if (!I || !anyTarget(I)) return; NP = { k: "itT", i: idx, ci: nItDefault(I), pg: NP.pg }; nKey = ""; atkShown = "x"; refreshCards(); }
@@ -6864,7 +6880,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         h += "</div>";
         if (odOk(NP.ci)) h += "<button class='pl wd od' data-n='o:" + NP.ci + "'><span class='n'>OD : " + limOf(NP.ci).name + "</span></button>";   // 12-21 オーバードライブ：満タンで札の上に（12-25 頭に「OD : 」）
         var WC = CHARS[NP.ci];   // 12-25 ユーザー：今の武器の名前と持替（押した時点で持ちかえ、札がその武器の技に）
-        if (WC.wpns.length > 1) h += "<div class='wrow'><span class='wn'>" + (WITEM[WC.wpns[WC.w]] || WNAME[WC.wpns[WC.w]]) + "</span><button class='sw' data-n='w:" + NP.ci + "'>持替</button></div>";
+        if (WC.wpns.length > 1) h += "<div class='wrow'><span class='wn'>" + ((WC.wnames && WC.wnames[WC.w]) || WITEM[WC.wpns[WC.w]] || WNAME[WC.wpns[WC.w]]) + "</span><button class='sw' data-n='w:" + NP.ci + "'>持替</button></div>";
       }
     }
     if (mode === "oT") {
@@ -7136,6 +7152,37 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 本体からは枠の window.BD2T を使う：BD2T.on(function (ev, v) {...}) で出来事を受け、say(文)・point(ボタン)・clear() で教える
   // 出来事：battle-start(何回目) / battle-end(何回目) / attack(ためた段 0〜2) / skill(Lv) / item / order
   var TUT = { n: 0, text: "", pt: "", fn: [], demo: false, auto: false };
+  // 12-28 本体のパーティ（名前・Lv・HP・SP・武器・付けた魔宝石の術）を試作のキャラに入れる。術の動きは仮（属性の色の玉／回復の光）
+  var KMAP = { sword: "sword", dagger: "sword", great: "sword", spear: "sword", axe: "sword", fist: "sword", bow: "bow", staff: "staff" };
+  var ELMAP = { "火": "fire", "水": "water", "風": "wind", "地": "earth", "光": "light", "闇": "dark" };
+  function setParty(list) {
+    if (!list || !list.length) return;
+    for (var i = 0; i < 3 && i < list.length; i++) {
+      var o = list[i], C = CHARS[i]; if (!o) continue;
+      if (o.name) C.name = o.name; if (o.lv != null) C.lv = o.lv;
+      if (o.hp) { C.hpMax = o.hp[1] || C.hpMax; C.hp = Math.min(C.hpMax, o.hp[0] != null ? o.hp[0] : C.hpMax); C.down = C.hp <= 0; }
+      if (o.sp) { C.mpMax = o.sp[1] || C.mpMax; C.mp = Math.min(C.mpMax, o.sp[0] != null ? o.sp[0] : C.mpMax); }
+      if (o.weapons) {
+        var ks = [], ns = [];
+        o.weapons.forEach(function (w) { if (w && KMAP[w.kind]) { ks.push(KMAP[w.kind]); ns.push(w.name); } });
+        if (ks.length) { C.wpns = ks; C.wnames = ns; C.w = Math.min(ks.length - 1, o.hold || 0); }
+      }
+      var sp = [], so = [];
+      (o.spells || []).forEach(function (q) {
+        var el = ELMAP[q.elem] || "fire", rk = q.rank || 1, ally = /味方/.test(q.target || ""), line = /前方|直線/.test(q.target || "");
+        if (sp.length >= 3) return;
+        sp.push(ally ? { g: [25, 35, 50], name: q.name, lap: 0.8, max: 3, cd: [5, 6, 7], fx: "heal", mv: 0, mp: 6 + rk * 4, tg: "ally", el: el, spell: true }
+                     : { g: [15, 25, 35], name: q.name, lap: 0.5, max: 3, cd: [2.5, 3, 3.5], fx: "spell", mv: 0, mp: 4 + rk * 2, tg: line ? null : "enemy", el: el, line: line, pw: 1 + (rk - 1) * 0.35, spell: true });
+        so.push(ally ? { k: "spellH", g: [25, 35, 50], name: q.name, mp: 6 + rk * 4, tg: "ally" } : { k: "spell", g: [15, 25, 35], name: q.name, mp: 4 + rk * 2, tg: line ? "" : "enemy", el: el, line: line, pw: 1 + (rk - 1) * 0.35 });
+      });
+      while (sp.length < 3) sp.push(null);
+      ["sword", "bow", "staff"].forEach(function (k) { SKILLS[k + "S" + i] = sp; });
+      C.spOrd = so; if (C.oset === "S" && !so.length) C.oset = "A";
+      C.ab = {};
+      var el2 = document.getElementById("c" + i), nm = el2 && el2.querySelector(".nmr"); if (nm && nm.firstChild && nm.firstChild.nodeType === 3) nm.firstChild.nodeValue = C.name;
+    }
+    syncWpn(); nKey = ""; atkShown = "x"; refreshCards();
+  }
   function tutDir() {   // いちばん近い戦っている敵へ近づく（近くの武器＝となりまで、弓・杖＝少しはなれた所まで）。ふつうの攻撃は自分ではしない
     if (!inBattle || P.busy > 0 || P.sk || P.arm) return { x: 0, y: 0 };
     var c = pcenter(), best = null, bd = 1e9;
@@ -7153,6 +7200,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   window.BD2T = {
     on: function (f) { TUT.fn.push(f); }, say: function (t) { TUT.text = t || ""; }, point: function (b) { TUT.pt = b || ""; }, clear: function () { TUT.text = ""; TUT.pt = ""; },
     reset: function () { TUT.n = 0; TUT.text = ""; TUT.pt = ""; TUT.auto = false; }, count: function () { return TUT.n; },
+    party: function (list) { try { setParty(list); } catch (e) { if (window.console) console.log("BD2T.party", e); } },
     auto: function (on) { TUT.auto = !!on; if (on) { keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = ""; } }   // 12-28 自動で動かす
   };
   var TUT_EL = { atk: "atk", sk: "nSk", it: "nIt", menu: "nMn" };
