@@ -29,7 +29,7 @@ BD.scenes = BD.scenes || {};
     if (boss) st.camp = true;               // セーブポイントに着いた（クリアするまでここから）
     run = { d: d, orb: orb, helper: helper || "", zero: zero, free: free, boss: boss, floor: fl, start: fl, total: free ? 1e9 : (BD.State.START_MIN + ORB[orb.c].add) * 60, used: 0, stone: false, kills: 0, gold: 0, out: "" };
     s.runs++; BD.Save.write();
-    BD.music(d.stage);
+    BD.music(d.stage === "mist" ? "forest" : d.stage);
 
     wrap = BD.el("div", "dwrap");
     var bar = BD.el("div", "dbar2");
@@ -95,7 +95,7 @@ BD.scenes = BD.scenes || {};
   }
 
   // 0 白霧の森の教える戦い3回（12-27 保護者の案）。戦いは枠の試作の中なので、試作のつなぎ口 window.BD2T（PR 55）を使う。
-  // 1回目＝ため攻撃と技、2回目＝道具と仲間への指示、3回目が終わると森をぬけて霧の神殿へ。文の形は PR 55 の試作のためしの文から
+  // 1回目＝ため攻撃と技、2回目＝道具と仲間への指示。出口の部屋をぬける（mist-exit）と霧の神殿へ。文の形は PR 55 の試作のためしの文から
   var TEACH = {
     a: ["攻撃ボタンを長押しして力をため、はなすと強い攻撃が出る", "atk"],
     s: ["技ボタンで技を選び、攻撃ボタンの長押しで出す", "sk"],
@@ -118,7 +118,8 @@ BD.scenes = BD.scenes || {};
         else if (ev === "item" && st === "i") show("o");
         else if (ev === "order" && st === "o") { st = ""; T.clear(); }
         else if (ev === "battle-start" && v >= 3) { st = ""; T.clear(); }
-        else if (ev === "battle-end" && v >= 3) { st = ""; T.clear(); run.floor = run.d.floors; setTimeout(stoneOut, 1200); }   // 森をぬける
+        else if (ev === "battle-end" && v >= 3) { st = ""; T.clear(); }
+        else if (ev === "mist-exit") { st = ""; T.clear(); run.floor = run.d.floors; setTimeout(stoneOut, 1200); }   // 出口の部屋を上へぬけた（試作の 0 白霧の森、12-28）→ 霧の神殿へ
       });
     });
   }
