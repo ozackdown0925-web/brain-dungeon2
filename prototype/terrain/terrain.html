@@ -1099,7 +1099,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     fchief: { nm: "半魚人の頭領", lv: 25, hp: 600, spd: 18, reach: 34, wind: 1.6, cd: 8, dmg: 30, atk: "big", big: true, bigNm: "大波よび", call: true, body: "fish", gear: "trident", crown: true, cape: true, scale: 1.4, named: "半魚人の頭領", wk: { water: 0.5, wind: 1.5, earth: 1.5 } },
     shark:  { nm: "砂ザメ", lv: 28, hp: 900, spd: 26, reach: 40, wind: 1.6, cd: 7.5, dmg: 36, atk: "big", big: true, bigNm: "砂の渦", body: "shark", scale: 1.5, fan: { nm: "とびかかり", r: 30, w: 0.2, wind: 0.9, cd: 5, dmg: 34, dash: 72 }, sub: { r: 30, dmg: 24, wind: 0.6, cd: 2.0 }, named: "砂ザメ", wk: { blunt: 1.5, water: 0, wind: 1.5, earth: 0.5 } },
     bjelly: { nm: "夜光の大クラゲ", lv: 30, hp: 700, spd: 14, reach: 40, wind: 1.2, cd: 7, dmg: 30, atk: "big", big: true, bigNm: "電気の輪", call: true, callNm: "小さなクラゲを呼ぶ", summon: "jelly", body: "jelly", fly: true, glow: true, scale: 2, col: ["#d0f0a0", "#6aa860", "#f8fff0"], named: "夜光の大クラゲ", wk: { slash: 1.5, blunt: 0.5, water: 0, earth: 1.5 } },
-    eel:    { nm: "大ウツボ", lv: 33, hp: 1000, spd: 10, reach: 44, wind: 1.6, cd: 8, dmg: 40, atk: "big", big: true, bigNm: "渦潮", body: "eel", scale: 1.4, fan: { nm: "かみつき", r: 46, w: 0.7, wind: 0.8, cd: 3.5, dmg: 34 }, named: "大ウツボ", wk: { slash: 1.5, water: 0, wind: 1.5, earth: 0.5 } },
+    crab:   { nm: "大ヤドカリ", lv: 33, hp: 1000, spd: 10, reach: 44, wind: 1.6, cd: 8, dmg: 40, atk: "big", big: true, bigNm: "泡の渦", body: "crab", scale: 1.4, guardTimed: true, guardNm: "貝にこもる", shell: 3, fan: { nm: "はさみの二連打", r: 46, w: 0.8, wind: 0.8, cd: 3.5, dmg: 34 }, named: "大ヤドカリ", wk: { slash: 0.5, blunt: 1.5, pierce: 0.5, water: 0, wind: 1.5, earth: 0.5 } },   // 12-28 大ウツボ→大ヤドカリ（12-27 ユーザー）。打で3回たたくと貝がこわれる
     amad:   { nm: "アメデウス", lv: 38, hp: 1200, spd: 24, reach: 40, wind: 1.5, cd: 7.5, dmg: 42, atk: "big", big: true, bigNm: "大渦斬り", mirror: true, body: "hero", fan: { nm: "流れ斬り", r: 40, w: 0.5, wind: 0.6, cd: 3.5, dmg: 34 }, sub: { r: 30, dmg: 26, wind: 0.5, cd: 2.0 }, named: "アメデウス", wk: { slash: 0.5, water: 0, earth: 1.5, light: 0.5 } },
     amclone: { nm: "アメデウス", lv: 38, hp: 999, spd: 24, reach: 22, wind: 0.6, cd: 2.4, dmg: 20, atk: "hop", body: "hero", clone: true, fan: { nm: "流れ斬り", r: 40, w: 0.5, wind: 0.6, cd: 4.5, dmg: 20 }, wk: {} },
     orc:   { nm: "オークの荒くれ", lv: 10, hp: 240, spd: 16, reach: 28, wind: 1.1, cd: 5.5, dmg: 24, atk: "big", big: true, bigNm: "地ならし", sub: { r: 28, dmg: 18, wind: 0.6, cd: 2.4 }, body: "orc", named: "オークの荒くれ", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } }
@@ -1116,7 +1116,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var FSQG3 = { A: ["S3"], B: ["A3", "B3"], C: ["C3", "A3"], D: ["B3", "D3"], E: ["F3", "C3"], F: ["A3", "E3"], G: ["D3", "E3"], H: ["F3", "B3"], I: ["N3", "G3"], J: ["E3", "D3"], K: ["M3", "G3"], L: ["X3", "B3"] };
   for (fg in FGRP3) FGRP[fg] = FGRP3[fg];
   var FGRP4 = { A4: ["bslime", "bslime", "jelly"], B4: ["bdog", "bdog"], C4: ["fspr", "fspr", "fhar"], D4: ["jelly", "jelly", "jelly"], E4: ["fspr", "bdog", "bdog"], G4: ["fhar", "fhar", "fspr"],
-                N4: ["fcapt", "fspr", "fspr"], M4: ["fchief", "fspr", "fspr", "fhar"], X4: ["shark"], Y4: ["eel"], Z4: ["amad"], J4: ["bjelly"], S4: ["bslime"] };   // 12-27 地方2（試作なので 2-1 の組に 2-2・2-3 のボスもまぜて1つの階に出す）
+                N4: ["fcapt", "fspr", "fspr"], M4: ["fchief", "fspr", "fspr", "fhar"], X4: ["shark"], Y4: ["crab"], Z4: ["amad"], J4: ["bjelly"], S4: ["bslime"] };   // 12-27 地方2（試作なので 2-1 の組に 2-2・2-3 のボスもまぜて1つの階に出す）
   var FSQG4 = { A: ["S4"], B: ["A4", "B4"], C: ["C4", "A4"], D: ["B4", "D4"], E: ["Y4", "C4"], F: ["A4", "E4"], G: ["J4", "D4"], H: ["Z4", "B4"], I: ["N4", "G4"], J: ["E4", "D4"], K: ["M4", "G4"], L: ["X4", "B4"] };
   for (fg in FGRP4) FGRP[fg] = FGRP4[fg];
   var FSQG = { A: ["S"], B: ["A", "B"], C: ["C", "A"], D: ["B", "D"], E: ["F", "C"], F: ["A", "C"], G: ["D", "E"], H: ["F", "B"], I: ["N", "G"], J: ["E", "D"], K: ["G", "B"], L: ["M", "C", "F"] };
@@ -1203,7 +1203,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (K.guardTimed) {   // 盾の構え：ときどき数秒、正面をふせぐ
       if (t.guardT > 0) t.guardT -= dt0;
       t.guardCd = (t.guardCd == null ? 5 : t.guardCd) - dt0;
-      if (t.guardCd <= 0) { t.guardCd = 9; t.guardT = 3; var cc2 = tcenter(t); ekTxt(cc2.x, cc2.y - 34, "盾の構え", "#c0d8ff"); }
+      if (t.shellOff) t.guardT = 0;
+      else if (t.guardCd <= 0) { t.guardCd = 9; t.guardT = 3; var cc2 = tcenter(t); ekTxt(cc2.x, cc2.y - 34, K.guardNm || "盾の構え", "#c0d8ff"); }
     }
     if (K.fan) {   // 12-25 前の扇の技（コウモリの超音波・骸骨の大剣のなぎ払い・オークの頭の突進なぎ払い）。構えのあいだ赤い扇が見える
       t.cd3 = (t.cd3 == null ? K.fan.cd * 0.5 : t.cd3) - dt0;
@@ -1396,13 +1397,22 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       R(-10, -7, 20, 5, LINE); R(-9, -6, 18, 3, SH); R(-9, -4, 18, 1, SBL);                    // 背中
       R(-2, -13, 5, 7, LINE); R(-1, -12, 3, 6, SH); R(0, -14, 1, 2, SH2);                      // 背びれ
       R(-14, -9 + sw, 4, 5, SH2); R(8, -6, 1, 1, "#1a1420"); R(9, -5, 2, 1, "#f0f0f0");        // 尾びれ・目・きば
-    } else if (K.body === "eel") {   // 12-27 大ウツボ（主。水たまりの穴から首を出す）
-      var E1 = "#6a7a3a", E2 = "#3a4a1e", ESP = "#c8c070", ew = Math.round(Math.sin(now * 3) * 2);
-      if (!f) { px(Math.round(cx - 9 * s), Math.round(base - 3 * s), Math.round(18 * s), Math.round(5 * s), "#1a2a3a"); px(Math.round(cx - 7 * s), Math.round(base - 2 * s), Math.round(14 * s), Math.round(3 * s), "#0a1420"); }   // 穴
-      R(-3 + ew, -26, 6, 26, LINE); R(-2 + ew, -25, 4, 24, E1); R(-2 + ew, -20, 1, 1, ESP); R(1 + ew, -14, 1, 1, ESP); R(-1 + ew, -8, 1, 1, ESP);   // 首
-      R(-2 + ew, -32, 10, 7, LINE); R(-1 + ew, -31, 8, 5, E1); R(0 + ew, -29, 7, 1, E2); R(4 + ew, -27, 1, 1, "#f0f0f0"); R(6 + ew, -27, 1, 1, "#f0f0f0");   // 頭・口・歯
-      R(2 + ew, -31, 1, 1, "#ffe040");                                                          // 目
-      if (!f) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(now * 4); R(1 + ew, -24, 2, 2, "#a0ffe0"); ctx.globalAlpha = 1; }   // 飲みこんだ光る石（のどで光る）
+    } else if (K.body === "crab") {   // 12-28 大ヤドカリ（主。四角に近い貝がら＋はさみ。光る石を貝につけている）
+      var CB = "#c8603a", CB2 = "#8a3a22", CSH = "#8a8098", CSH2 = "#5a5068", CSH3 = "#b0a8c0", hide = t.guardT > 0 && !t.shellOff, pinch = Math.round(Math.sin(now * 5));
+      if (!hide) {
+        for (var lg = 0; lg < 3; lg++) { R(-8 + lg * 3, -4, 1, 4 + ((lg + step) & 1), CB2); R(2 + lg * 3, -4, 1, 4 + ((lg + 1 + step) & 1), CB2); }   // 足
+        R(-2, -12, 10, 9, LINE); R(-1, -11, 8, 7, t.shellOff ? "#e8a090" : CB); R(-1, -11, 8, 2, "#e08060");   // 体（貝がこわれると柔らかい色）
+        R(4, -16, 1, 4, CB2); R(6, -16, 1, 4, CB2); R(3, -17, 2, 2, "#1a1420"); R(6, -17, 2, 2, "#1a1420");   // 目（つきでた目）
+        R(8, -10 + pinch, 6, 5, LINE); R(9, -9 + pinch, 4, 3, CB); R(12, -11 + pinch, 2, 2, CB);   // 大きいはさみ
+        R(7, -5, 4, 3, LINE); R(8, -4, 2, 1, CB);                                                 // 小さいはさみ
+      }
+      if (!t.shellOff) {
+        var sy = hide ? -2 : 0;
+        R(-12, -22 + sy, 14, 20 - sy, LINE); R(-11, -21 + sy, 12, 18 - sy, CSH); R(-11, -21 + sy, 12, 2, CSH3); R(-11, -6, 12, 3, CSH2);   // 貝がら（四角に近い）
+        R(-8, -17 + sy, 6, 1, CSH2); R(-8, -17 + sy, 1, 6, CSH2); R(-8, -12 + sy, 4, 1, CSH2); R(-5, -15 + sy, 1, 3, CSH2);   // うずの線
+        var hb = t.shellHits || 0; if (hb > 0) { R(-3, -20 + sy, 1, 3, "#2a2030"); R(-2, -18 + sy, 1, 2, "#2a2030"); } if (hb > 1) { R(-10, -10 + sy, 3, 1, "#2a2030"); R(-8, -9 + sy, 1, 2, "#2a2030"); }   // ひび
+        if (!f) { ctx.globalAlpha = 0.55 + 0.35 * Math.sin(now * 4); R(-4, -11 + sy, 4, 4, "#60d0b0"); R(-3, -10 + sy, 2, 2, "#a0ffe0"); ctx.globalAlpha = 1; } R(-3, -10 + sy, 1, 1, "#ffffff");   // 光る石
+      }
     } else if (K.body === "hero") {   // 12-27 アメデウス（幹部。主人公と同じ体格・水の剣士）
       var HA = "#3a5aa0", HA2 = "#22386a", HR = "#a8d8f0", SK = "#e8c8a8";
       R(-6, -24, 3, 20, "#2a3a7a");                                                             // マント
@@ -1577,7 +1587,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (sneak) dmg = sneakDmg(t, dmg);
     if (t.K && !t.dummy) {   // 12-22 敵ごとの弱点（弱 1.5・耐 0.5・無 0）と、盾持ちの正面
       var mu = ekMult(t, el, kind), tc0 = tcenter(t);
-      if ((t.K.guard || (t.K.guardTimed && t.guardT > 0)) && ang != null && S0.engaged) { var fa = Math.atan2(t.ay, t.ax), fr = Math.cos(ang + Math.PI - fa); if (fr > 0.4) { mu *= 0.2; ekTxt(tc0.x, tc0.y - 18, "ガード", "#c0d8ff"); } }
+      if (t.K.shell && !t.shellOff && kind === "blunt" && S0.engaged) { t.shellHits = (t.shellHits || 0) + 1; if (t.shellHits >= t.K.shell) { t.shellOff = true; t.guardT = 0; ekTxt(tc0.x, tc0.y - 34, "貝がこわれた！", "#ffd84a"); } else ekTxt(tc0.x, tc0.y - 34, "貝にひび", "#e0e0c0"); }   // 12-28 大ヤドカリ：打で貝をこわすと構えなくなり、ダメージ1.3倍
+      if (t.shellOff) mu *= 1.3;
+      if ((t.K.guard || (t.K.guardTimed && t.guardT > 0 && !t.shellOff)) && ang != null && S0.engaged) { var fa = Math.atan2(t.ay, t.ax), fr = Math.cos(ang + Math.PI - fa); if (fr > 0.4) { mu *= 0.2; ekTxt(tc0.x, tc0.y - 18, "ガード", "#c0d8ff"); } }
       if (mu !== 1 && WKD === "num") { dmg = Math.max(mu === 0 ? 0 : 1, Math.round(dmg * mu)); wkHit = mu; }   // 12-27 ユーザー：弱点・半減・無効はダメージの数字で見せる
       else if (mu !== 1) { dmg = Math.max(mu === 0 ? 0 : 1, Math.round(dmg * mu)); if (mu > 1) ekTxt(tc0.x, tc0.y - 22, "弱点！", "#ffd84a"); else if (mu < 1 && !((t.K.guard || t.K.guardTimed) && mu <= 0.2)) ekTxt(tc0.x, tc0.y - 22, mu === 0 ? "効かない" : "いまひとつ", "#a0a0b0"); }
     }
@@ -2136,7 +2148,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (t.K && t.K.body !== "slime") {   // 12-22 敵の種類ごとの仮の絵
         var lf = t.hop > 0 ? Math.round(Math.sin((1 - t.hop / 0.22) * Math.PI) * 6) : 0;
         drawKindBody(t, x, y, f, lf);
-        var hw2 = t.big ? 22 : 14, top = y - Math.round(((t.K.body === "beast" || t.K.body === "eel" ? 34 : t.K.body === "orc" || t.K.body === "armor" || t.K.body === "hero" ? 30 : t.K.body === "shark" ? 14 : t.K.body === "moth" || t.K.body === "bat" ? 18 : 22) - 15) * (t.K.scale || 1));
+        var hw2 = t.big ? 22 : 14, top = y - Math.round(((t.K.body === "beast" ? 34 : t.K.body === "crab" ? 26 : t.K.body === "orc" || t.K.body === "armor" || t.K.body === "hero" ? 30 : t.K.body === "shark" ? 14 : t.K.body === "moth" || t.K.body === "bat" ? 18 : 22) - 15) * (t.K.scale || 1));
         if (!noBar) { px(x + 8 - hw2 / 2 - 1, top - 4, hw2 + 2, 3, "#1a1420"); px(x + 8 - hw2 / 2, top - 3, Math.round(hw2 * t.hp / t.max), 1, t.hp > t.max * 0.4 ? "#e05a4a" : "#ff9a3a"); }
         if (t.big && t.wind > 0 && !t.sub && !t.fanOn) fxRing(x + 8, y + 12, 20, 1 - t.wind / t.windMax, "#ff4a4a", "rgba(255,74,74,0.25)", false, { w: 2.4 });
         else if (t.wind > 0 && (t.K.atk !== "hop" || t.sub)) { ctx.globalAlpha = 0.8; px(x + 7, top - 9, 2, 4, "#ffd84a"); px(x + 7, top - 4, 2, 1, "#ffd84a"); ctx.globalAlpha = 1; }   // 飛び道具などの構え：頭の上に「！」
