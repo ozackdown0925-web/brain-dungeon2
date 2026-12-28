@@ -2840,7 +2840,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   SKILLS = {
     swordA: [IAI, SKILLS.sword[3], SKILLS.sword[5]], swordB: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]],   /* 毎晩の試し：A＝その夜の技・決まった技 */   /* 12-27 6つの枠がうまっているので、試作ではパリィのかわりに応急処置 */
     bowA: SKILLS.bow, bowB: [SKILLS.bow[2], AID, null],
-    staffA: [FIREJ, HEAL, FIRE], staffB: [AID, null, null]
+    staffA: [FIREJ, HEAL, null], staffB: [AID, null, null]
   };
   var WNAME = { sword: "剣", bow: "弓", staff: "杖" };
   var WITEM = { sword: "鋼の剣", bow: "狩人の弓", staff: "樫の杖" };   // 12-25 試作の仮の武器の名前（技の札の上の段）
@@ -6200,7 +6200,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var ORDER_SETS = {
     sword:  { A: [{ k: "spin", g: [15, 25, 35], name: "旋風撃", mp: 6 }, { k: "power", g: [10, 20, 30], name: "強打", mp: 4 }], B: [{ k: "spin2", g: [60, 80, 100], name: "大旋風", mp: 10, dk: "show" }] },
     archer: { A: [{ k: "tri", g: [10, 20, 30], name: "三本矢", mp: 5 }, { k: "pierce", g: [15, 25, 35], name: "貫通矢", mp: 6 }], B: [{ k: "rain", g: [60, 80, 100], name: "五本矢", mp: 9, dk: "show" }] },
-    mage:   { A: [{ k: "fire", g: [15, 25, 35], name: "火の玉", mp: 8, tg: "enemy" }, { k: "heal", g: [25, 35, 50], name: "ヒール", mp: 12, tg: "ally" }], B: [{ k: "bigfire", g: [60, 80, 100], name: "大火球", mp: 14, dk: "show" }, { k: "heal", g: [25, 35, 50], name: "ヒール", mp: 12, tg: "ally" }] }
+    mage:   { A: [{ k: "fireJ", g: [15, 25, 35], name: "ファイア", mp: 4, tg: "enemy" }, { k: "heal", g: [25, 35, 50], name: "ヒール", mp: 12, tg: "ally" }], B: [{ k: "bigfire", g: [60, 80, 100], name: "大火球", mp: 14, dk: "show" }, { k: "heal", g: [25, 35, 50], name: "ヒール", mp: 12, tg: "ally" }] }
   };
   var ORDER_SK = { sword: ORDER_SETS.sword.A, archer: ORDER_SETS.archer.A, mage: ORDER_SETS.mage.A };   // 古いメニュー用（今は使わない）
   ["sword", "archer", "mage"].forEach(function (r) { ORDER_SETS[r].B.push({ k: "aid", g: [10], name: "応急処置", mp: 3, max: 1 }); });   // 12-27 Lv1 の技は仲間も使える
@@ -6229,6 +6229,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (sk.k === "tri") { for (k = -1; k <= 1; k++) shot(k * 0.2, 240, 170 + L * 30, 10, lv >= 3, false); }
     else if (sk.k === "pierce") shot(0, 320, 400, 22, true, false);
     else if (sk.k === "rain") { for (k = -2; k <= 2; k++) shot(k * 0.18, 240, 190 + L * 30, 12, false, false); }
+    else if (sk.k === "fireJ") { var n0j = arrows.length; shot(0, 185, 220 + L * 30, 1, false, true); if (arrows[n0j]) { arrows[n0j].dmg = FIREJ_DMG[L]; arrows[n0j].el = "fire"; arrows[n0j].fj = L + 1; } }   // 12-29 ファイア（仲間に命じたとき）
     else if (sk.k === "fire") shot(0, 170, 200 + L * 30, 26, lv >= 3, true);
     else if (sk.k === "bigfire") shot(0, 150, 220 + L * 30, 45, true, true);
     else if (sk.k === "spell") { var n0s = arrows.length; shot(0, sk.line ? 260 : 170, sk.line ? 320 : 200 + L * 30, Math.round(26 * sk.pw), !!sk.line || lv >= 3, true); if (arrows[n0s]) arrows[n0s].el = sk.el; }   // 12-28 術（仮）

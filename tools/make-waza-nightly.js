@@ -29,7 +29,7 @@ put("iai-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
   "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
 put("sets", "swordA: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]], swordB: [SKILLS.sword[3], SKILLS.sword[4], AID],",
   "swordA: [IAI, SKILLS.sword[3], SKILLS.sword[5]], swordB: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]],   /* 毎晩の試し：A＝その夜の技・決まった技 */");
-put("sets-staff", "staffA: [FIRE, HEAL, null]", "staffA: [FIREJ, HEAL, FIRE]");
+put("sets-staff", "staffA: [FIRE, HEAL, null]", "staffA: [FIREJ, HEAL, null]");
 put("motion-call", "if (MOTION && startMotion(d.fx, L, ang)) return;", "if (MOTION && startMotion(d.fx, L, ang, et)) return;");
 put("motion-sig", "function startMotion(fx, L, ang) {", "function startMotion(fx, L, ang, et0) {");
 put("iai-start", "    } else if (fx === \"spin\") {\n      M = { k: \"spin\"",
@@ -110,6 +110,12 @@ put("fx-draw", "      } else if (e.type === \"parring\") {",
   "        fxRing(e.x, e.y, e.r * Math.min(1, 0.3 + p * 2), 1, p < 0.4 ? \"#ffb050\" : \"#e8501a\", null, false, { track: false, a: 1 - p, w: 2 });\n" +
   "        for (k = 0; k < 8; k++) { var fa = k * 0.785 + 0.2; fxc.save(); fxc.globalAlpha = 1 - p; fxc.fillStyle = p < 0.5 ? \"#ffd060\" : \"#e8501a\"; fxc.fillRect(Math.round(e.x + Math.cos(fa) * e.r * (0.4 + p)), Math.round(e.y + Math.sin(fa) * e.r * (0.3 + p * 0.8) - p * 6), 2, 2); fxc.restore(); }\n" +
   "      } else if (e.type === \"parring\") {");
+// 仲間（ミラ）に命じるときの一覧も、火の玉のかわりにファイア（12-29 保護者「表示名が火の玉になっている」）
+put("fireJ-order-list", 'mage:   { A: [{ k: "fire", g: [15, 25, 35], name: "火の玉", mp: 8, tg: "enemy" }',
+  'mage:   { A: [{ k: "fireJ", g: [15, 25, 35], name: "ファイア", mp: 4, tg: "enemy" }');
+put("fireJ-order-do", '    else if (sk.k === "fire") shot(0, 170, 200 + L * 30, 26, lv >= 3, true);',
+  '    else if (sk.k === "fireJ") { var n0j = arrows.length; shot(0, 185, 220 + L * 30, 1, false, true); if (arrows[n0j]) { arrows[n0j].dmg = FIREJ_DMG[L]; arrows[n0j].el = "fire"; arrows[n0j].fj = L + 1; } }   // 12-29 ファイア（仲間に命じたとき）\n' +
+  '    else if (sk.k === "fire") shot(0, 170, 200 + L * 30, 26, lv >= 3, true);');
 put("tint", "    if (d.fx === \"fire\") return [\"255,170,110\", \"150,50,20\"];", "    if (d.fx === \"fire\" || d.fx === \"fireJ\") return [\"255,170,110\", \"150,50,20\"];");
 
 fs.writeFileSync(path.join(root, "prototype/battle/waza-nightly.html"), out);
