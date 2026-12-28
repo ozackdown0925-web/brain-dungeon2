@@ -96,30 +96,47 @@ BD.scenes = BD.scenes || {};
 
   // 0 白霧の森の教える戦い3回（12-27 保護者の案）。戦いは枠の試作の中なので、試作のつなぎ口 window.BD2T（PR 55）を使う。
   // 1回目＝ため攻撃と技、2回目＝道具と仲間への指示。出口の部屋をぬける（mist-exit）と霧の神殿へ。文の形は PR 55 の試作のためしの文から
+  // 12-28 保護者「教えているあいだは右のボタンだけ押させ、ほかは押せないように」「技ゲージの説明が抜けていた」：
+  // 文を出しているあいだは、十字キー・メニュー・A/B と、いま教えていないボタンを押せなくする（枠の中に CSS を足す）。
+  // キャラを自動で動かすのは試作の側にたのんでいる（BD2T.auto があれば使う）
   var TEACH = {
-    a: ["攻撃ボタンを長押しして力をため、はなすと強い攻撃が出る", "atk"],
-    s: ["技ボタンで技を選び、攻撃ボタンの長押しで出す", "sk"],
-    i: ["道具ボタンで道具を使う", "it"],
-    o: ["技ボタンの上の名前で仲間を選び、技を指示する", "sk"]
+    a: ["攻撃ボタンを長押しして力をため、はなすと強い攻撃が出る", "atk", ["atk"]],
+    g: ["右のステータスの縦の棒が技ゲージ。たまると技が使え、技を出すとその分へる", "c0", ["atk"]],
+    s: ["技ボタンで技を選び、攻撃ボタンの長押しで出す", "sk", ["nSk", "atk", "sk0", "sk1", "sk2"]],
+    i: ["道具ボタンで道具を使う", "it", ["nIt"]],
+    o: ["技ボタンの上の名前で仲間を選び、技を指示する", "sk", ["nSk", "atk", "sk0", "sk1", "sk2", "c1", "c2"]]
   };
+  var LOCK_CSS = "body.bd2lock #dpad,body.bd2lock #menuBtn,body.bd2lock #swap,body.bd2lock #app button.bd2off,body.bd2lock .card.bd2off{pointer-events:none!important;opacity:.4}";
   function teach(fr) {
     fr.addEventListener("load", function () {
-      var T = null; try { T = fr.contentWindow.BD2T; } catch (e) { T = null; }
+      var T = null, doc = null; try { T = fr.contentWindow.BD2T; doc = fr.contentDocument; } catch (e) { T = null; }
       if (!T || !T.on) return;   // 試作がつなぎ口を持っていない版のときは、これまでどおり導きの石で神殿へ
+      var css = doc.createElement("style"); css.textContent = LOCK_CSS; doc.head.appendChild(css);
+      function lock(ok) {
+        var on = !!ok;
+        doc.body.className = doc.body.className.replace(/\s*bd2lock/g, "") + (on ? " bd2lock" : "");
+        var els = doc.querySelectorAll("#atk,.nb,.sk,.card");
+        for (var i = 0; i < els.length; i++) {
+          var off = on && ok.indexOf(els[i].id) < 0;
+          els[i].className = els[i].className.replace(/\s*bd2off/g, "") + (off ? " bd2off" : "");
+        }
+        if (T.auto) T.auto(on);
+      }
       T.reset();
       var st = "";
-      function show(k) { st = k; T.say(TEACH[k][0]); T.point(TEACH[k][1]); }
+      function show(k) { st = k; T.say(TEACH[k][0]); T.point(TEACH[k][1]); lock(TEACH[k][2]); }
+      function done() { st = ""; T.clear(); lock(null); }
       T.on(function (ev, v) {
         if (!run || !run.zero) return;
         if (ev === "battle-start" && v === 1) show("a");
-        else if (ev === "attack" && st === "a" && v >= 1) show("s");
-        else if (ev === "skill" && st === "s") { st = ""; T.clear(); }
+        else if (ev === "attack" && st === "a" && v >= 1) { show("g"); setTimeout(function () { if (st === "g") show("s"); }, 4000); }
+        else if (ev === "skill" && st === "s") done();
         else if (ev === "battle-start" && v === 2) show("i");
         else if (ev === "item" && st === "i") show("o");
-        else if (ev === "order" && st === "o") { st = ""; T.clear(); }
-        else if (ev === "battle-start" && v >= 3) { st = ""; T.clear(); }
-        else if (ev === "battle-end" && v >= 3) { st = ""; T.clear(); }
-        else if (ev === "mist-exit") { st = ""; T.clear(); run.floor = run.d.floors; setTimeout(stoneOut, 1200); }   // 出口の部屋を上へぬけた（試作の 0 白霧の森、12-28）→ 霧の神殿へ
+        else if (ev === "order" && st === "o") done();
+        else if (ev === "battle-start" && v >= 3) done();
+        else if (ev === "battle-end") done();
+        else if (ev === "mist-exit") { done(); run.floor = run.d.floors; setTimeout(stoneOut, 1200); }   // 出口の部屋を上へぬけた（試作の 0 白霧の森、12-28）→ 霧の神殿へ
       });
     });
   }
