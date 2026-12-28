@@ -1757,7 +1757,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         var da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
         if (s.arc >= 360 || da * 180 / Math.PI <= s.arc / 2 + 10) { if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, null, "slash", ang)) hit = true; }
       });
-      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 7][ATKLV] : ATKPOW < 1 ? 1 : s.stop; if (lv === 2 || ATKLV === 2) shake = 0.2; }
+      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV] /* 12-28 保護者：100% の止まりを7→4コマに（重く感じる）。ゆれは残す */ : ATKPOW < 1 ? 1 : s.stop; if (lv === 2 || ATKLV === 2) shake = 0.2; }
     } else {
       var b = BOW[lv];
       P.busy = b.busy; sfx("attack.bow");
