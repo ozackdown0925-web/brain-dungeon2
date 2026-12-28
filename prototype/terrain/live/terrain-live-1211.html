@@ -2354,7 +2354,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         }   // 12-26 戦闘が終わってもどったあと少しのあいだはエンカウントなし
         var c = tcenter(L), hit = false;
         partyList().forEach(function (m) { var mx = m.x + 8, my = m.y + 8, dx = c.x - mx, dy = c.y - my; if (!hit && seesAt(s, L, mx, my) && los(mx, my, c.x, c.y)) hit = true; });   // 仲間がテリトリーに入っても参戦してくる
-        if (hit) engage(si);
+        if (hit && !(TUT.walk && TUT.behind)) engage(si);   // 12-28 背後から近づくあいだは見つからない（ぶつかって先制）
         return;
       }
       var alive = squadAlive(s);
@@ -3573,7 +3573,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     updateItemFx();
     CHARS.forEach(function (C) { if (C.icd > 0) C.icd -= 1 / 60; });   // 道具の待ち時間（人ごと）
     if (nItCd > 0) nItCd -= 1 / 60;   // 12-21 道具ボタンの待ち
-    updateSts(1 / 60); tutTick();
+    updateSts(1 / 60);
     refreshMenuBtn();
     refreshSkillButtons();
     refreshAtkBtn();
@@ -3590,6 +3590,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (runOut && !inBattle) spd = spd * 1.5;          // 戦闘の前は走る（1.5倍）   // ためている間はゆっくり、振ったあとは少し止まる
     if (mode === "old") updateOld(d);
     else if (mode === "a") updateA(d);
+    else if (TUT.walk && !inBattle && TUT.tw) tutMove();   // 12-28 自動の歩き：さがした道をそのまま進む（ぶつかり判定のすべりを使わない）
     else updateB(d);
     spd = base;
     updateEffects();
@@ -5612,7 +5613,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var TRW = 64, TRH = 80, TRFX = 32, TRFY = 74;   // 木の絵の大きさと、幹の根もと（足もと）の位置
   function forestOn() { return roomCols === 46 && TERRAIN === "forest"; }
   function mistOut() {   // 12-28 0 白霧の森の出口：上へぬけると霧の神殿（本体ではここで神殿へ。試作は知らせて少しもどす）
-    note("森をぬけた。この先は霧の神殿", "info"); tutEv("mist-exit", TUT.n);
+    note("森をぬけた。この先は霧の神殿", "info"); TUT.walk = false; tutEv("mist-exit", TUT.n);   // 12-28 自動の歩きはここで終わり
     P.y = T * 4; roomFade = 0.5;
   }
   // 12-28 保護者「ダンジョンにこういう感じのエフェクトを」：地形ごとの空気（画面に固定の層。粒は時間だけで決まるので持ち物なし・軽い）
@@ -7109,19 +7110,20 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var nmsg = document.getElementById("nmsg"), nmKey = "";
   function nMsg() {
     var L = [], k, n;
-    if (TUT.text && !(dark && dark.show) && !nuiSel()) L.push({ c: "gf", h: TUT.text, col: "#fff", op: 1 });   // 12-27 教える文（同じガラスの枠）
+    if (TUT.text && !(dark && dark.show)) L.push({ c: "gf", h: TUT.text, col: "#fff", op: 1 });   // 12-27 教える文（同じガラスの枠）
     if (dark && dark.show) L.push({ c: "gf big", h: dark.lim ? dark.name : skTxt(dark.name, dark.lv), col: dark.lim ? "#ffe9a0" : "#fff", op: 1 });
     else if (!nuiSel()) {
       var t = namedInFight();
       if (t) L.push({ c: "gf", h: t.named + "  Lv" + t.lv + "<span class='hpb'><b style='width:" + Math.round(t.hp / t.max * 100) + "%'></b></span>", col: lvCol(t.lv), op: 1 });
       for (k = 0; k < notes.length; k++) { n = notes[k]; var K = NK[n.k]; L.push({ c: "gf" + (n.k === "big" ? " big" : ""), h: n.text + (n.sub ? "<span class='sub'>" + n.sub + "</span>" : ""), col: K.fg, op: Math.max(0, Math.min(1, n.t / 0.1, (K.life - n.t) / 0.3)) }); }
     }
-    var key = L.map(function (q) { return q.c + q.h + q.col; }).join("|");
+    var bOn = nband.className.indexOf("on") >= 0 ? nband.offsetHeight + 6 : 0;   // 12-28 札をえらぶあいだは上の帯の下に教える文
+    var key = L.map(function (q) { return q.c + q.h + q.col; }).join("|") + "@" + bOn;
     if (key !== nmKey) {
       nmKey = key;
       nmsg.innerHTML = L.map(function (q) { return "<div class='" + q.c + "' style='color:" + q.col + "'>" + q.h + "</div>"; }).join("");
       var r = cv.getBoundingClientRect(), ar = document.getElementById("app").getBoundingClientRect();
-      nmsg.style.left = Math.round(r.left - ar.left + r.width / 2) + "px"; nmsg.style.top = Math.round(r.top - ar.top + 8) + "px";
+      nmsg.style.left = Math.round(r.left - ar.left + r.width / 2) + "px"; nmsg.style.top = Math.round(r.top - ar.top + 8 + bOn) + "px";
     }
     for (k = 0; k < L.length; k++) { var ch2 = nmsg.children[k]; if (ch2) { var o2 = String(Math.round(L[k].op * 20) / 20); if (ch2.style.opacity !== o2) ch2.style.opacity = o2; } }
   }
@@ -7316,24 +7318,70 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     TARGETS.forEach(function (t) { if (inactive(t) || !SQ[t.sq].engaged || t.dummy) return; var q = tcenter(t), d = (q.x - c.x) * (q.x - c.x) + (q.y - c.y) * (q.y - c.y); if (d < bd) { bd = d; best = t; } });
     if (!best) return; best.tutAct = 8; best.markCi = ctrl; best.mark = null; best.cd = 0;
   }
+  // 12-28 自動の歩き：マスで道をさがす（木や岩をよける）。gx,gy＝P の行き先（ドット）。着いたら null
+  function tutGo(gx, gy) {
+    var gc = Math.round(gx / T), gr = Math.round(gy / T), sc = Math.round(P.x / T), sr = Math.round(P.y / T);
+    if (sc === gc && sr === gr) { var ex = gx - P.x, ey = gy - P.y; TUT.tw = [Math.round(gx), Math.round(gy)]; if (Math.abs(ex) < 2 && Math.abs(ey) < 2) { TUT.tw = null; return null; } return Math.abs(ex) >= Math.abs(ey) ? { x: ex > 0 ? 1 : -1, y: 0 } : { x: 0, y: ey > 0 ? 1 : -1 }; }
+    var key = gc + "," + gr + "," + FROOM;
+    if (!TUT.path || TUT.pk !== key || (TUT.pt2 = (TUT.pt2 || 0) + 1) > 30) {
+      TUT.pt2 = 0; TUT.pk = key; TUT.path = null;
+      var prev = {}, q = [[sc, sr]], k0 = sc + "," + sr, found = false; prev[k0] = null;
+      while (q.length && !found) {
+        var cur = q.shift(), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (var d = 0; d < 4; d++) {
+          var nc = cur[0] + D4[d][0], nr = cur[1] + D4[d][1], nk = nc + "," + nr;
+          if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS || nk in prev) continue;
+          if (solidTile(nc, nr) && !(nc === gc && nr === gr)) continue;
+          prev[nk] = cur[0] + "," + cur[1]; q.push([nc, nr]);
+          if (nc === gc && nr === gr) { found = true; break; }
+        }
+      }
+      if (found) { var L = [], kk = gc + "," + gr; while (kk && kk !== k0) { var ps = kk.split(","); L.unshift([+ps[0], +ps[1]]); kk = prev[kk]; } TUT.path = L; }
+    }
+    var P0 = TUT.path; if (!P0 || !P0.length) { TUT.tw = null; return { x: 0, y: 0 }; }
+    while (P0.length > 1 && Math.abs(P0[0][0] * T - P.x) < 6 && Math.abs(P0[0][1] * T - P.y) < 6) P0.shift();   // 近くまで来たら次のマスへ（最後のマスはぴったりまで）
+    if (P0.length === 1 && Math.abs(P0[0][0] * T - P.x) < 2 && Math.abs(P0[0][1] * T - P.y) < 2) P0.shift();
+    if (!P0.length) { TUT.tw = null; return { x: 0, y: 0 }; }
+    TUT.tw = [P0[0][0] * T, P0[0][1] * T];
+    var dx = P0[0][0] * T - P.x, dy = P0[0][1] * T - P.y, mx = dx ? { x: dx > 0 ? 1 : -1, y: 0 } : null, my = dy ? { x: 0, y: dy > 0 ? 1 : -1 } : null;
+    if (TUT.gx === Math.round(P.x) && TUT.gy === Math.round(P.y)) TUT.gs = (TUT.gs || 0) + 1; else TUT.gs = 0;   // 動けていない
+    TUT.gx = Math.round(P.x); TUT.gy = Math.round(P.y);
+    if (mx && my) { var okx = !blocked(P.x + mx.x * 2, P.y), oky = !blocked(P.x, P.y + my.y * 2), pick = Math.abs(dx) >= Math.abs(dy) ? mx : my; if (okx && !oky) pick = mx; else if (oky && !okx) pick = my; if (TUT.gs > 5) pick = pick === mx ? my : mx; return pick; }   // 動ける向きを先に。止まったらもう一方
+    if (TUT.gs > 5) { TUT.path = null; if (mx) return { x: 0, y: Math.round(P.y / T) * T > P.y ? 1 : -1 }; if (my) return { x: Math.round(P.x / T) * T > P.x ? 1 : -1, y: 0 }; }   // マスの線にそろえる
+    return mx || my || { x: 0, y: 0 };
+  }
+  function tutMove() {
+    var w = TUT.tw, sp = spd / 60, dx = w[0] - P.x, dy = w[1] - P.y, ox = P.x, oy = P.y;
+    if (dx) P.x += Math.max(-sp, Math.min(sp, dx)); else if (dy) P.y += Math.max(-sp, Math.min(sp, dy));
+    P.fx = P.x; P.fy = P.y; P.acc = 0;
+    if (dx || dy) { setFace(dx ? (dx > 0 ? 1 : -1) : 0, dx ? 0 : (dy > 0 ? 1 : -1)); walked(Math.abs(P.x - ox) + Math.abs(P.y - oy)); }
+  }
+  function tutExitDir() {   // 出口の前（FDOOR_IN）まで行ってから、出口の向きへまっすぐ。0 の森の出口の部屋は上へ（mist-exit）
+    if (!forestOn() || roomFade > 0.25) { TUT.tw = null; return { x: 0, y: 0 }; }
+    var D = fRoom().doors || {}, side = null, sides = ["t", "r", "l", "b"];
+    if (MISTF && fRoom().kind === "exit") side = "t";
+    else for (var i = 0; i < sides.length; i++) if (D[sides[i]] != null && sides[i] !== FENTER) { side = sides[i]; break; }
+    if (!side) return { x: 0, y: 0 };
+    var F = FDOOR_IN[side], V = { t: [0, -1], b: [0, 1], l: [-1, 0], r: [1, 0] }[side];
+    var dk = FROOM + side;
+    if (TUT.dk === dk) { TUT.tw = [P.x + V[0] * 8, P.y + V[1] * 8]; return { x: V[0], y: V[1] }; }   // 出口の前に着いたら、あとはまっすぐ外へ（部屋がかわるまで）
+    var g = tutGo(F[0] * T, F[1] * T);
+    if (!g) { TUT.dk = dk; TUT.tw = [P.x + V[0] * 8, P.y + V[1] * 8]; return { x: V[0], y: V[1] }; }
+    return g;
+  }
   function tutWalkDir() {   // 戦闘の外：いちばん近い、まだ戦っていない敵の組のかしらへ（behind＝かしらの背後にまわってから）
+    TUT.tw = null;
     if (inBattle || enc || trOut || P.busy > 0) return { x: 0, y: 0 };
     var c = pcenter(), best = null, bd = 1e9;
     SQ.forEach(function (sq) { if (sq.cleared || sq.engaged) return; var L = TARGETS[sq.members[0]]; if (!L || inactive(L)) return; var q = tcenter(L), d = (q.x - c.x) * (q.x - c.x) + (q.y - c.y) * (q.y - c.y); if (d < bd) { bd = d; best = L; } });
-    if (!best) return { x: 0, y: 0 };
+    if (!best) return tutExitDir();   // 12-28 敵の組がない部屋：次の部屋への出口へ
     var q = tcenter(best), gx = q.x, gy = q.y;
     if (TUT.behind) {
       var lk = best.look || 0, bx = q.x - Math.cos(lk) * 34, by = q.y - Math.sin(lk) * 34;
       var dB = Math.sqrt((bx - c.x) * (bx - c.x) + (by - c.y) * (by - c.y));
       if (dB > 10 && !TUT.inB) { gx = bx; gy = by; } else TUT.inB = true;   // まず背後の点へ、着いたらかしらへ
     }
-    var dx = gx - c.x, dy = gy - c.y;
-    if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return { x: 0, y: 0 };
-    var ax = Math.abs(dx) >= Math.abs(dy);
-    if (TUT.lx === Math.round(P.x) && TUT.ly === Math.round(P.y)) TUT.stk = (TUT.stk || 0) + 1; else TUT.stk = 0;
-    TUT.lx = Math.round(P.x); TUT.ly = Math.round(P.y);
-    if (TUT.stk > 6 && TUT.stk < 40) ax = !ax; else if (TUT.stk >= 40) TUT.stk = 0;
-    return ax ? { x: dx > 0 ? 1 : -1, y: 0 } : { x: 0, y: dy > 0 ? 1 : -1 };
+    return tutGo(gx - 8, gy - 4) || { x: 0, y: 0 };   // ぶつかる所（中心どうし）へ。木や岩はよける
   }
   // 12-28 本体のパーティ（名前・Lv・HP・SP・武器・付けた魔宝石の術）を試作のキャラに入れる。術の動きは仮（属性の色の玉／回復の光）
   var KMAP = { sword: "sword", dagger: "sword", great: "sword", spear: "sword", axe: "sword", fist: "sword", bow: "bow", staff: "staff" };
@@ -8176,6 +8224,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var stepped = false;
     var st = STEP / (inBattle || dark ? GSPD : 1);   // 12-11 ゆっくりは戦闘中だけ
     while (lag >= st) { update(); if (WIDE_T > 0) WIDE_T -= 1 / 60; if (roomFade > 0) roomFade -= 1 / 60; checkExit(); lag -= st; stepped = true; }
+    tutTick();   // 12-28 札をえらぶあいだ（時間が止まっている）も輪を札に合わせる
     if (stepped || menuOpen) draw();          // 120コマの画面でも描くのは60コマまで（iPad で軽くするため）
     requestAnimationFrame(frame);
   }
