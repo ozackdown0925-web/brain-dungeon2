@@ -103,7 +103,7 @@ BD.scenes = BD.scenes || {};
   // 12-29 保護者の直し：教えるあいだは仲間と敵が止まり（freeze）、エンカウントまでの移動も自動（walk）。押すボタンは1つずつ指す
   // （point があるあいだは指したボタンしか押せない）。教えおわったら「自由」＝止めるのをやめて自分で戦う。
   // 1回目＝すぐの攻撃 → 長押しで輪が一周してからの攻撃 → 敵の攻撃 → 道具で回復。2回目＝技ゲージ → 応急処置で技の出し方（切りかえ・指示は押せない）。
-  // 3回目＝背後から先制 → 仲間への指示 → 操作キャラの切りかえ。出口の部屋をぬける（mist-exit）と霧の神殿へ
+  // 3回目＝背後から先制 → 操作キャラの交代 → 仲間への指示（指示した技で戦闘が終わることがあるので、交代を先に）。出口の部屋をぬける（mist-exit）と霧の神殿へ
   var TXT = {
     a1: "攻撃ボタンを押すと、すぐに攻撃する",
     a2: "攻撃ボタンを長押しすると、足もとの輪がたまる。輪が一周してからはなすと、100%の威力が出る",
@@ -152,14 +152,20 @@ BD.scenes = BD.scenes || {};
         if (ev === "battle-start") {
           clearTimeout(wait); T.walk(false); T.freeze(true); if (T.auto) T.auto(true);
           if (v === 1) show("a1", "atk");
-          else if (v === 2) { show("g", "card:" + names[0]); later(function () { if (st === "g") show("s1", "sk"); }, 5000); }
+          else if (v === 2) {   // 技ゲージが満タンになるまで説明のまま（4秒は読む時間）。満タンの知らせ gauge-full か、gauge で見る（PR 75）
+            show("g", "none"); var t0 = Date.now();
+            var gw = setInterval(function () {
+              if (st !== "g") { clearInterval(gw); return; }
+              if (Date.now() - t0 > 4000 && (!T.gauge || T.gauge(0) >= 100)) { clearInterval(gw); if (hasCard("s", "応急処置")) show("s2", "skill:応急処置"); else show("s1", "sk"); }   // ステータスを押して技の札が開いていたら、そのまま選ぶ所へ
+            }, 200);
+          }
           else if (v === 3) {
             T.lock({});
-            if (st === "p") later(function () { if (st === "p") show("o1", "sk"); }, 5000); else show("o1", "sk");
+            if (st === "p") later(function () { if (st === "p") show("w", "swap"); }, 5000); else show("w", "swap");
           } else free();
           return;
         }
-        if (ev === "ambush") { show("p", "card:" + names[0]); return; }
+        if (ev === "ambush") { show("p", "none"); return; }
         if (ev === "battle-end") {
           clearTimeout(wait); st = ""; T.clear(); T.freeze(false); if (T.auto) T.auto(false);
           if (v === 1) T.walk(true); else if (v === 2) T.walk(true, { behind: true }); else { T.walk(false); T.lock({}); }
@@ -178,15 +184,15 @@ BD.scenes = BD.scenes || {};
         if (st === "i2" && ev === "item-pick") { show("i3", "use"); return; }
         if ((st === "i1" || st === "i2" || st === "i3") && ev === "item") { free(); return; }
         // 2回目
-        if (st === "s1" && ev === "skill-open") { show("s2", "skill:" + (hasCard("s", "応急処置") ? "応急処置" : npanName("s"))); return; }
+        if (st === "s1" && ev === "skill-open") { st = "s2"; setTimeout(function () { if (st === "s2") show("s2", "skill:" + (hasCard("s", "応急処置") ? "応急処置" : npanName("s"))); }, 60); return; }   // 札が出るのを待ってから指す
         if (st === "s2" && ev === "skill-pick") { show("s3", "lv:1"); return; }
-        if ((st === "s1" || st === "s2" || st === "s3") && ev === "skill") { show("s4", "card:" + names[0]); later(function () { if (st === "s4") free(); }, 4000); return; }
+        if ((st === "s1" || st === "s2" || st === "s3") && ev === "skill") { show("s4", "none"); later(function () { if (st === "s4") free(); }, 4000); return; }
         // 3回目
         if (st === "o1" && ev === "skill-open") { show("o2", "order:" + names[1]); return; }
-        if (st === "o2" && ev === "order-open") { show("o3", "ord:" + npanName("q")); return; }
+        if (st === "o2" && ev === "order-open") { st = "o3"; setTimeout(function () { if (st === "o3") show("o3", "ord:" + npanName("q")); }, 60); return; }
         if (st === "o3" && ev === "order-pick") { show("o4", "use"); return; }
-        if ((st === "o2" || st === "o3" || st === "o4") && ev === "order") { show("w", "swap"); return; }
-        if (st === "w" && ev === "swap") { free(); return; }
+        if ((st === "o2" || st === "o3" || st === "o4") && ev === "order") { free(); return; }
+        if (st === "w" && ev === "swap") { show("o1", "sk"); return; }
       });
     });
   }
