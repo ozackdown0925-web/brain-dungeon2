@@ -318,7 +318,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       <div class="grp sec"><div class="sect">地形（ここを見てください）</div></div>
       <div class="grp">
         <div class="lbl">地形の種類（左ほど新しい。12-19 整理）</div>
-        <button data-stg="forest">森（エリア1 湖畔の森・最新）</button><button data-stg="cave">洞窟（1-2）</button><button data-stg="sea">海辺</button><button data-stg="plain">平原</button><button data-stg="mount">山</button><button data-stg="snowwall">雪山・まわりが壁</button><button data-stg="snow">雪山・まわりが崖</button>
+        <button data-stg="mist">0 白霧の森（12-28 一本道）</button><button data-stg="forest">森（エリア1 湖畔の森・最新）</button><button data-stg="cave">洞窟（1-2）</button><button data-stg="sea">海辺</button><button data-stg="plain">平原</button><button data-stg="mount">山</button><button data-stg="snowwall">雪山・まわりが壁</button><button data-stg="snow">雪山・まわりが崖</button>
       </div>
       <div class="grp">
         <div class="lbl">床と崖の描き方（森以外。タイルにできる形が決まった形）</div>
@@ -1470,6 +1470,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (forestOn()) {   // 12-18 森の1階：出入り口から となりの部屋へ
       if (roomFade > 0.25 || menuOpen || dark || enc) return;
       var D = fRoom().doors;
+      if (MISTF && fRoom().kind === "exit" && P.y <= 2) { mistOut(); return; }
       if (D.t != null && P.y <= 2) goForest(D.t, "b");
       else if (D.b != null && P.y >= (ROWS - 1) * T - 18) goForest(D.b, "t");
       else if (D.l != null && P.x <= 2) goForest(D.l, "r");
@@ -1505,7 +1506,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       else if (TERRAIN === "forest") {   // 12-18 森の1階：部屋ごとの形・敵。宝箱は C、導きの石は S（どちらも通れない）
         var FR = fRoom();
         var gl = (EKSET === "2" ? FSQG4 : EKSET === "1-3" ? FSQG3 : EKSET === "1-2" ? FSQG2 : FSQG)[FR.id] || [];
-        mkSquads(FR.squads.map(function (q, qi) { return EKIND ? [q[0], q[1], 0, false, -1, FGRP[gl[qi] || (EKSET === "2" ? "A4" : EKSET === "1-3" ? "A3" : EKSET === "1-2" ? "A2" : "A")]] : [q[0], q[1], q[2], false]; }));   // 12-22 部屋の敵をグループの組に
+        mkSquads(FR.squads.map(function (q, qi) { return MISTF ? [q[0], q[1], 0, false, -1, ["slime", "slime", "slime"].slice(0, q[2])] : EKIND ? [q[0], q[1], 0, false, -1, FGRP[gl[qi] || (EKSET === "2" ? "A4" : EKSET === "1-3" ? "A3" : EKSET === "1-2" ? "A2" : "A")]] : [q[0], q[1], q[2], false]; }));   // 12-22 部屋の敵をグループの組に
         if (FR.chest) MAP[FR.chest[1]] = MAP[FR.chest[1]].substr(0, FR.chest[0]) + "C" + MAP[FR.chest[1]].substr(FR.chest[0] + 1);
         if (FR.stone) MAP[FR.stone[1]] = MAP[FR.stone[1]].substr(0, FR.stone[0]) + "S" + MAP[FR.stone[1]].substr(FR.stone[0] + 1);
         var ent = FDOOR_IN[FENTER] || FDOOR_IN.b; startC = ent[0]; startR = ent[1];
@@ -3581,7 +3582,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     "##############################################"
   ];
   var TERRAIN = "mount3", FACET = true, BORDER_OLD = false, SIDE_OLD = false, STAGE = "mount", DROP_OLD = false, SHEER = true, MTN_OLD = false;
-  try { if (/[?&]stage=forest/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; } if (/[?&]stage=cave/.test(location.search)) { STAGE = "cave"; TERRAIN = "cave"; EKSET = "1-2"; } } catch (e) {}   // 12-18 play/ のダンジョンは森の1階から
+  try { if (/[?&]stage=forest/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; } if (/[?&]stage=mist/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; MISTF = true; FROOM = 0; } if (/[?&]stage=cave/.test(location.search)) { STAGE = "cave"; TERRAIN = "cave"; EKSET = "1-2"; } } catch (e) {}   // 12-18 play/ のダンジョンは森の1階から
   function chash(c, r, k) { var h = (c * 374761393 + r * 668265263 + k * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function paintCliff() {
     var r, c, x, y, i;
@@ -5282,13 +5283,162 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     ]
   };
   // FOREST_FLOOR ここまで
+  // MIST_FLOOR ここから
+  var MIST_FLOOR = {   // 0 白霧の森（一本道の5部屋。tools/forest-floor.js で作った。手で直さない）
+    start: 0,
+    rooms: [
+      { id: "A", r: 3, c: 1, kind: "start", doors: {"t":1}, squads: [],
+        map: [
+          "#####################.,,.#####################",
+          "#####################.,,.#####################",
+          "###################...,,.#####################",
+          "########....#######...,,.#####################",
+          "####...........###...,,,.############....#####",
+          "###.............##...,,..##########.......####",
+          "###.................,,...##########.......####",
+          "##..................,,....................####",
+          "###............T....,,......................##",
+          "###................,,,....T........T........##",
+          "####..............,,........................##",
+          "##########........,,,........##.............##",
+          "###########........,,........####..........###",
+          "############.......,,..........##..........###",
+          "############.......,,.....................####",
+          "############........,,...................#####",
+          "########........T...,,,................#######",
+          "######...............,,..............#########",
+          "#####.................,,.............#########",
+          "#####.................,,.............#########",
+          "######................................########",
+          "#######...............,,.............#########",
+          "########..............,,............##########",
+          "############.###.####.,,............##########",
+          "#####################.,,.#####################"
+        ] },
+      { id: "B", r: 2, c: 1, kind: "battle", doors: {"b":0,"r":2}, squads: [[25,12,1]],
+        map: [
+          "##############################################",
+          "########..............########################",
+          "######.................#######################",
+          "######..........T..T....######################",
+          "####.......T.............#####################",
+          "####.........................#####..........##",
+          "####.........................................#",
+          "######.......................................#",
+          "######.........................,,,,,,........#",
+          "#######.................,,,,,,,,...,,,,,,....#",
+          "########....T..........,,,.............,,.....",
+          "#####.##...........,,,,,,..............,,,,,,,",
+          "####..............,,,.....................,,,,",
+          "##........T......,,,..........................",
+          "#.................,,,...........T........#####",
+          "#..................,,....................#####",
+          "#..................,,........T..........######",
+          "#....T..............,,..................######",
+          "#...................,,,,...............#######",
+          "##....................,,.............#########",
+          "##...............###.....###........##########",
+          "###..............####.,,.#####################",
+          "####..........#######.,,.#####################",
+          "#######.....#########.,,.#####################",
+          "#####################.,,.#####################"
+        ] },
+      { id: "C", r: 2, c: 2, kind: "battle", doors: {"l":1,"t":3}, squads: [[24,12,2]],
+        map: [
+          "#####################.,,.#####################",
+          "#####################.,,......##.#############",
+          "####################..,,..............########",
+          "####################..,,...............#######",
+          "#################.....,,...........T....######",
+          "####.......######.....,,....T.............####",
+          "###..................,,,..................####",
+          "#..................,,,,,..................####",
+          "#................,,,,.....................####",
+          "#........,,,,,,,,,,.........###............###",
+          ".....,,,,,,...,,,...........####...........###",
+          ",,,,,,,,,............T.......####..........###",
+          ",,,,...........................###.......#####",
+          "................................##.......#####",
+          "####.............................###....######",
+          "######...........................#############",
+          "########..........................############",
+          "########.....T..................##############",
+          "#######.........................##############",
+          "#######....................###################",
+          "########..................####################",
+          "#########...............######################",
+          "##########.............#######################",
+          "###########..........#########################",
+          "##############################################"
+        ] },
+      { id: "D", r: 1, c: 2, kind: "battle", doors: {"b":2,"t":4}, squads: [[26,12,3]],
+        map: [
+          "#####################.,,.#####################",
+          "########....##........,,........##############",
+          "#####.................,,............##########",
+          "####..................,,.............#########",
+          "###...................,,,.,,,,........########",
+          "##.....................,,,,.,,,.........######",
+          "###...............##.........,,........#######",
+          "####..............####.......,,,.....#########",
+          "#####.............####........,,....##########",
+          "#########..........#######....,,....##########",
+          "############...T.....#####....,,.....#########",
+          "############.........####.....,,......########",
+          "##########....................,,.......#######",
+          "##########.....................,,......#######",
+          "##########....................,,,......#######",
+          "##########..........T........,,........#######",
+          "###########...T.............,,........########",
+          "###########............,,,,,,,........########",
+          "###########.............,,.,,........#########",
+          "############..........,,,..........###########",
+          "#############.....................############",
+          "###############.......,,........##############",
+          "#################.....,,.......###############",
+          "##################....,,......################",
+          "#####################.,,.#####################"
+        ] },
+      { id: "E", r: 0, c: 2, kind: "exit", doors: {"b":3}, squads: [],
+        map: [
+          "#####################.,,.#####################",
+          "#####################.,,......################",
+          "####################..,,..........############",
+          "####################..,,...T.........#########",
+          "###################...,,..............########",
+          "###..........#######..,,......T.......########",
+          "##............######..,,..............########",
+          "#.............######..,,,..T..........########",
+          "#..............#####...,,.............########",
+          "#..............#####...,,................#####",
+          "#..........T....###....,,,....T...........####",
+          "#..............###......,,.................###",
+          "##............####......,,..................##",
+          "###...........###.......,,........T.........##",
+          "#####..................,,,...T..............##",
+          "#####..................,,...................##",
+          "###....................,,.................####",
+          "##.....................,,....##.........######",
+          "###........T..........,,,....###.......#######",
+          "####..................,,..####################",
+          "#####....................#####################",
+          "#####################.,,.#####################",
+          "#####################.,,.#####################",
+          "#####################.,,.#####################",
+          "#####################.,,.#####################"
+        ] }
+    ]
+  };
+  // MIST_FLOOR ここまで
+  var MISTF;   // 12-28（URL の読みこみより下にあるので、ここでは値を入れない） 0 白霧の森（一本道の5部屋・戦闘3回。設定「地形の種類」と ?stage=mist）
+  function curFloor() { return MISTF ? MIST_FLOOR : FOREST_FLOOR; }
   var WATER = null;   // 12-18 湖の水面（4コマ）
   var GRASS_THICK = 1;   // 12-18 森の草：0＝芝生のようになめらか / 1＝雑草（大きなむら＋小さなかたまり＋たての葉。既定）/ 2＝山の段の上と同じ草
   // 12-18 森の1階：いまの部屋・入ってきた側・行った部屋・開けた宝箱・導きの石
   var FROOM = 0, FENTER = "", FVISIT = {}, FCHEST = {}, FSTONE = false;
   var FDOOR_IN = { t: [22, 3], b: [22, 20], l: [3, 11], r: [41, 11] };   // 出入り口から入ったときに立つ所
-  function fRoom() { return FOREST_FLOOR.rooms[FROOM]; }
-  function fRoomAt(r, c) { for (var i = 0; i < FOREST_FLOOR.rooms.length; i++) { var R = FOREST_FLOOR.rooms[i]; if (R.r === r && R.c === c) return i; } return -1; }
+  function fRoom() { return curFloor().rooms[FROOM]; }
+  function fRoomAt(r, c) { for (var i = 0; i < curFloor().rooms.length; i++) { var R = curFloor().rooms[i]; if (R.r === r && R.c === c) return i; } return -1; }
   function goForest(n, side) {
     var fled = inBattle;
     FROOM = n; FENTER = side; roomCv = null; dark = null;
@@ -5300,6 +5450,21 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var TREES = [], treeImgs = null, FOREST_SHADE = true;
   var TRW = 64, TRH = 80, TRFX = 32, TRFY = 74;   // 木の絵の大きさと、幹の根もと（足もと）の位置
   function forestOn() { return roomCols === 46 && TERRAIN === "forest"; }
+  function mistOut() {   // 12-28 0 白霧の森の出口：上へぬけると霧の神殿（本体ではここで神殿へ。試作は知らせて少しもどす）
+    note("森をぬけた。この先は霧の神殿", "info"); tutEv("mist-exit", TUT.n);
+    P.y = T * 4; roomFade = 0.5;
+  }
+  function drawMistFog() {   // 12-28 0 白霧の森：白い霧がゆっくり流れる（画面のはしほど こい。戦闘中はうすく）
+    var tm = performance.now() / 1000, k = (inBattle ? 0.5 : 1) * (fRoom().kind === "start" ? 1.5 : 1), i, g;   // はじまりの部屋は霧がこい（霧に巻かれる）
+    for (i = 0; i < 6; i++) {
+      var wx = ((i * 173 + tm * (6 + i * 2)) % (W + 240)) - 120 - camX, wy = ((i * 97) % H) - camY + Math.sin(tm * 0.3 + i) * 12, rr = 90 + (i % 3) * 30;
+      g = ctx.createRadialGradient(wx, wy, 0, wx, wy, rr); g.addColorStop(0, "rgba(236,240,244," + (0.24 * k) + ")"); g.addColorStop(1, "rgba(236,240,244,0)");
+      ctx.fillStyle = g; ctx.fillRect(wx - rr, wy - rr, rr * 2, rr * 2);
+    }
+    g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.3, VW / 2, VH / 2, Math.max(VW, VH) * 0.7);
+    g.addColorStop(0, "rgba(236,240,244,0)"); g.addColorStop(1, "rgba(236,240,244," + Math.min(0.85, 0.55 * k) + ")");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  }
   function makeTreeImg(seed, kind) {   // kind 0＝ひらけた所の木 1＝森の中の木（少し暗い）
     var cv2 = document.createElement("canvas"); cv2.width = TRW; cv2.height = TRH;
     var g = cv2.getContext("2d"), img = g.createImageData(TRW, TRH), D = img.data;
@@ -7073,6 +7238,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     drawItemFx(); flushRings();
     drawEncounter();
     ctx.setTransform(1, 0, 0, 1, 0, 0);       // ここから下は画面に固定（スクロールしない）
+    if (MISTF && forestOn()) drawMistFog();
     drawTrans();
     if (dark && dark.show) { if (nuiOn()) nMsg(); else drawDarkName(); if (dark.t < 0.3) { ctx.globalAlpha = 0.75 * (1 - dark.t / 0.3); px(0, 0, VW, VH, "#ffffff"); ctx.globalAlpha = 1; } }
     else if (pauseGuide() && !nuiOn()) drawPauseGuide();   // 12-21 4つのボタンの形では、上の帯（ガラス）に出す
@@ -7143,14 +7309,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     return gridR0(); }
   function fGridR() {   // 12-18 森の1階：行った部屋と、そのとなり（まだ）だけ出す。3＝いま 2＝行った 4＝入口 6＝導きの石の部屋（行った） 1＝まだ
     var G = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];
-    FOREST_FLOOR.rooms.forEach(function (R, i) {
+    curFloor().rooms.forEach(function (R, i) {
       var nb = false; for (var k in R.doors) if (FVISIT[R.doors[k]]) nb = true;
       var v = i === FROOM ? 3 : FVISIT[i] ? (R.kind === "start" ? 4 : R.kind === "stone" ? 6 : 2) : nb ? 1 : 0;
       G[R.r][R.c] = v;
     });
     return G;
   }
-  function fDoors() { var L = []; FOREST_FLOOR.rooms.forEach(function (R) { if (R.doors.r != null) { var B = FOREST_FLOOR.rooms[R.doors.r]; L.push([R.r, R.c, B.r, B.c]); } if (R.doors.b != null) { var B2 = FOREST_FLOOR.rooms[R.doors.b]; L.push([R.r, R.c, B2.r, B2.c]); } }); return L; }
+  function fDoors() { var L = []; curFloor().rooms.forEach(function (R) { if (R.doors.r != null) { var B = curFloor().rooms[R.doors.r]; L.push([R.r, R.c, B.r, B.c]); } if (R.doors.b != null) { var B2 = curFloor().rooms[R.doors.b]; L.push([R.r, R.c, B2.r, B2.c]); } }); return L; }
   function gridR0() { return [[0, 1, 1, 5, 0], [1, 2, 2, 1, 0], [0, 2, ROOM === 1 ? 2 : 3, 2, 1], [0, 4, ROOM === 1 ? 3 : (SEEN.m1 ? 2 : 1), 0, 0]]; }   // 12-11 となりの部屋は入るまで「まだ」。12-10：今の部屋（山の部屋＝まん中、となりの部屋＝その下）
   function roomAt(r, c) { var R = gridR(); return (R[r] && R[r][c]) || 0; }
   function curCell() { if (forestOn()) return [fRoom().r, fRoom().c]; return ROOM === 1 ? [3, 2] : [2, 2]; }
@@ -7173,7 +7339,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       wrap.innerHTML = "<div class='nodata' style='width:" + Math.round(maxW * 0.8) + "px;height:" + Math.round(Math.min(maxH, maxW * 0.45)) + "px'>" + (v === 1 || v === 5 ? "まだ入っていない部屋" : "この部屋の形は試作にない（行った部屋なら、ここに形が出る）") + "</div>";
       return;
     }
-    if (forestOn()) { cur = cr === FROOM; M = cur ? MAP : FOREST_FLOOR.rooms[cr].map; k = "f" + cr; }
+    if (forestOn()) { cur = cr === FROOM; M = cur ? MAP : curFloor().rooms[cr].map; k = "f" + cr; }
     else if (cr === "x") { M = MAP; k = roomKey(); cur = true; }
     else { cur = cr === ROOM; M = cur ? MAP : (cr === 0 ? MOUNT : MOUNT2); k = "m" + cr; }
     var w = M[0].length, h = M.length;
@@ -7186,7 +7352,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var seen = S[r * w + c];
       ch = M[r].charAt(c);
       g.fillStyle = seen ? (COLM[ch] || "#000") : "#221d16"; g.fillRect(c * t, r * t, t, t);
-      if (seen && forestOn() && ch !== "#" && (r === 0 || c === 0 || r === h - 1 || c === w - 1) && !(FOREST_FLOOR.rooms[cr].kind === "start" && r === h - 1)) { g.fillStyle = "#5ab8ff"; g.fillRect(c * t, r * t, t, t); }   // 12-18 森：となりの部屋への道
+      if (seen && forestOn() && ch !== "#" && (r === 0 || c === 0 || r === h - 1 || c === w - 1) && !(curFloor().rooms[cr].kind === "start" && r === h - 1) && !(curFloor().rooms[cr].kind === "exit" && r === 0)) { g.fillStyle = "#5ab8ff"; g.fillRect(c * t, r * t, t, t); }   // 12-18 森：となりの部屋への道
       if (seen && forestOn() && (ch === "C" || ch === "S")) { g.fillStyle = ch === "S" ? "#e0504a" : "#e8b84a"; g.fillRect(c * t, r * t, t, t); }
       if (seen && onMount && ch === "." && ((cr === 0 && r === h - 1) || (cr === 1 && r === 0))) { g.fillStyle = "#5ab8ff"; g.fillRect(c * t, r * t, t, t); }   // となりの部屋への道
     }
@@ -7223,7 +7389,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (v === 1 || v === 5) { g.strokeStyle = "#3a4150"; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); }
       if (v === 4 || v === 5 || v === 6) { g.fillStyle = v === 4 ? "#4a90e8" : "#e0504a"; var d = Math.min(w, h) * 0.38; g.fillRect(x + w / 2 - d / 2, y + h / 2 - d / 2, d, d); }
       var fci = forestOn() ? fRoomAt(r, c) : -1;
-      if (forestOn() ? (fci >= 0 && FVISIT[fci] && FOREST_FLOOR.rooms[fci].chest && !FCHEST[fci] && v !== 0) : (v === 2 && r === 1 && c === 1)) { g.fillStyle = "#e8b84a"; g.beginPath(); g.arc(x + w * 0.75, y + h * 0.3, Math.max(2, Math.min(w, h) * 0.1), 0, 6.3); g.fill(); }   // まだ開けていない宝箱
+      if (forestOn() ? (fci >= 0 && FVISIT[fci] && curFloor().rooms[fci].chest && !FCHEST[fci] && v !== 0) : (v === 2 && r === 1 && c === 1)) { g.fillStyle = "#e8b84a"; g.beginPath(); g.arc(x + w * 0.75, y + h * 0.3, Math.max(2, Math.min(w, h) * 0.1), 0, 6.3); g.fill(); }   // まだ開けていない宝箱
       if (sel && sel[0] === r && sel[1] === c) { g.strokeStyle = "#ffffff"; g.lineWidth = 2; g.strokeRect(x - 2, y - 2, w + 4, h + 4); }   // えらんだ部屋
     }
   }
@@ -7484,7 +7650,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     bs = document.querySelectorAll("button[data-dr]");
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-dr") === "1") === DROP_OLD ? "on" : "";
     bs = document.querySelectorAll("button[data-stg]");
-    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-stg") === STAGE ? "on" : "";
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-stg") === (MISTF && STAGE === "forest" ? "mist" : STAGE) ? "on" : "";
     bs = document.querySelectorAll("button[data-pt]");
     for (i = 0; i < bs.length; i++) bs[i].className = Number(bs[i].getAttribute("data-pt")) === PTILE ? "on" : "";
     bs = document.querySelectorAll("button[data-tl]");
@@ -7601,7 +7767,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-ekind]", function () { var ekv = this.getAttribute("data-ekind"); EKIND = ekv !== "0"; EKSET = ekv === "4" ? "2" : ekv === "3" ? "1-3" : ekv === "2" ? "1-2" : "1-1"; if (STAGE === "forest") { buildRoom(46); fit(); } refreshButtons(); this.blur(); });
   bindAll("button[data-hide]", function () { HIDE_SHOW = this.getAttribute("data-hide"); refreshButtons(); this.blur(); });
   bindAll("button[data-hideb]", function () { HIDE_BATTLE = this.getAttribute("data-hideb") === "1"; refreshButtons(); this.blur(); });
-  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); TERRAIN = STAGE === "forest" ? "forest" : STAGE === "cave" ? "cave" : "mount3"; if (STAGE === "cave") { EKSET = "1-2"; } if (STAGE === "forest") { FROOM = FOREST_FLOOR.start; FENTER = ""; } roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
+  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); MISTF = STAGE === "mist"; if (MISTF) STAGE = "forest"; TERRAIN = STAGE === "forest" ? "forest" : STAGE === "cave" ? "cave" : "mount3"; if (STAGE === "cave") { EKSET = "1-2"; } if (STAGE === "forest") { FROOM = curFloor().start; FVISIT = {}; FENTER = ""; } roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-sd]", function () { SIDE_OLD = this.getAttribute("data-sd") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-bo]", function () { BORDER_OLD = this.getAttribute("data-bo") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-mtn]", function () { MTN_OLD = this.getAttribute("data-mtn") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });

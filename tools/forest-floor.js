@@ -1,5 +1,6 @@
 // 森の1つの階（部屋のつながりと部屋の形）を作る道具（2026-12-18、エリア1「湖畔の森」1階）
-// 使い方: node tools/forest-floor.js [試作のファイル]
+// 使い方: node tools/forest-floor.js [試作のファイル] [mist]
+//   mist をつけると「0 白霧の森」（12-28。一本道の5部屋・戦闘3回）を作り、MIST_FLOOR の印の間を書きかえる。
 //   決まった種（たね）から、12部屋の形を作り、試作（prototype/terrain/terrain.html）の
 //   「// FOREST_FLOOR ここから」〜「// FOREST_FLOOR ここまで」の間を書きかえる。
 //   階の形は毎回同じ（決まり D3）。種を変えたいときは ROOMS の seed を変える。
@@ -7,7 +8,8 @@
 // 木の上の1マスも通れない（試作の TREE_BLK = 2）ので、通れるかは その決まりで調べる。
 "use strict";
 var fs = require("fs"), path = require("path");
-var SRC = process.argv[2] || path.join(__dirname, "..", "prototype", "terrain", "terrain.html");
+var MIST = process.argv.indexOf("mist") >= 0, ARGS = process.argv.slice(2).filter(function (a) { return a !== "mist"; });
+var SRC = ARGS[0] || path.join(__dirname, "..", "prototype", "terrain", "terrain.html");
 var COLS = 46, ROWS = 25;
 
 // 5×4 のます目に部屋を置く。kind: start=入口 / chest=行き止まりの宝箱 / stone=導きの石 / lake=湖 / beyond=石の先 / road=ふつう
@@ -29,6 +31,18 @@ var ROOMS = [
 var EDGES = [["A", "B", 1], ["B", "C", 0], ["B", "D", 1], ["D", "E", 1], ["E", "F", 1], ["D", "G", 1], ["G", "H", 1], ["H", "I", 0], ["G", "J", 1], ["J", "K", 1], ["K", "L", 0], ["E", "J", 0]];
 
 function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// 12-27 保護者案：0 白霧の森＝1階だけ・一本道の5部屋（はじまり→戦闘1 スライム1→戦闘2 スライム2→戦闘3 スライム3→森の出口）。
+// kind: start=はじまり（下は森の外）/ battle=教える戦い（n＝スライムの数）/ exit=森の出口（上へぬけると霧の神殿）
+if (MIST) {
+  ROOMS = [
+    { id: "A", r: 3, c: 1, kind: "start", seed: 201 },
+    { id: "B", r: 2, c: 1, kind: "battle", n: 1, seed: 202 },
+    { id: "C", r: 2, c: 2, kind: "battle", n: 2, seed: 203 },
+    { id: "D", r: 1, c: 2, kind: "battle", n: 3, seed: 204 },
+    { id: "E", r: 0, c: 2, kind: "exit", seed: 205 }
+  ];
+  EDGES = [["A", "B", 1], ["B", "C", 1], ["C", "D", 1], ["D", "E", 1]];
+}
 var byId = {}; ROOMS.forEach(function (R, i) { R.i = i; R.doors = {}; R.road = {}; byId[R.id] = R; });
 EDGES.forEach(function (e) {
   var a = byId[e[0]], b = byId[e[1]];
@@ -68,6 +82,7 @@ function makeRoom(R, tryN) {
   }
   // 出入り口：外まで開ける（入口の部屋は下を森の外への道にする）
   var sides = Object.keys(R.doors); if (R.kind === "start") { sides.push("b"); R.road.b = true; }   // 入口の部屋の下は森の外への道
+  if (R.kind === "exit") { sides.push("t"); R.road.t = true; }   // 12-28 0 の森の出口：上へぬける道
   var ports = [];
   sides.forEach(function (s) {
     var d = DOOR[s];
@@ -149,7 +164,12 @@ function makeRoom(R, tryN) {
     var mid = null; cells.forEach(function (p) { if (roomy(p) && farFromPorts(p) && (!mid || Math.abs(p[0] - 23) + Math.abs(p[1] - 12) < Math.abs(mid[0] - 23) + Math.abs(mid[1] - 12))) mid = p; });
     info.stone = mid;
   }
-  var nEn = R.kind === "start" ? 1 : R.kind === "beyond" ? 3 : 2;
+  if (R.kind === "battle") {   // 12-28 0 の森：部屋のまん中に近い広い所に、スライム n 体の組を1つ
+    var bp = null; cells.forEach(function (p) { if (roomy(p) && farFromPorts(p) && (!bp || Math.abs(p[0] - 23) + Math.abs(p[1] - 12) < Math.abs(bp[0] - 23) + Math.abs(bp[1] - 12))) bp = p; });
+    if (!bp) return null;
+    info.squads.push([bp[0], bp[1], R.n]);
+  }
+  var nEn = MIST ? 0 : R.kind === "start" ? 1 : R.kind === "beyond" ? 3 : 2;
   for (var t = 0; t < 400 && info.squads.length < nEn; t++) {
     var p = cells[Math.floor(rnd() * cells.length)];
     if (!roomy(p) || !farFromPorts(p)) continue;
@@ -166,16 +186,17 @@ var out = ROOMS.map(function (R) {
   for (var n = 0; n < 200; n++) { var m = makeRoom(R, n); if (m) { m.tries = n; return m; } }
   throw new Error("部屋 " + R.id + " が作れない");
 });
-var js = "  var FOREST_FLOOR = {   // 湖畔の森 1階（tools/forest-floor.js で作った。手で直さない）\n    start: 0,\n    rooms: [\n" +
+var VNAME = MIST ? "MIST_FLOOR" : "FOREST_FLOOR";
+var js = "  var " + VNAME + " = {   // " + (MIST ? "0 白霧の森（一本道の5部屋。" : "湖畔の森 1階（") + "tools/forest-floor.js で作った。手で直さない）\n    start: 0,\n    rooms: [\n" +
   ROOMS.map(function (R, i) {
     var o = out[i];
     return "      { id: \"" + R.id + "\", r: " + R.r + ", c: " + R.c + ", kind: \"" + R.kind + "\", doors: " + JSON.stringify(R.doors) +
       ", squads: " + JSON.stringify(o.squads) + (o.chest ? ", chest: " + JSON.stringify(o.chest) : "") + (o.stone ? ", stone: " + JSON.stringify(o.stone) : "") +
       ",\n        map: [\n" + o.map.map(function (s) { return "          \"" + s + "\""; }).join(",\n") + "\n        ] }";
   }).join(",\n") + "\n    ]\n  };\n";
-var html = fs.readFileSync(SRC, "utf8"), A0 = "  // FOREST_FLOOR ここから\n", B0 = "  // FOREST_FLOOR ここまで\n";
+var html = fs.readFileSync(SRC, "utf8"), A0 = "  // " + VNAME + " ここから\n", B0 = "  // " + VNAME + " ここまで\n";
 var i0 = html.indexOf(A0), i1 = html.indexOf(B0);
-if (i0 < 0 || i1 < 0) throw new Error("試作に FOREST_FLOOR の印がない");
+if (i0 < 0 || i1 < 0) throw new Error("試作に " + VNAME + " の印がない");
 html = html.slice(0, i0 + A0.length) + js + html.slice(i1);
 fs.writeFileSync(SRC, html);
 ROOMS.forEach(function (R, i) { console.log(R.id + " (" + R.kind + ") 作りなおし " + out[i].tries + " 回、敵 " + out[i].squads.length); });
