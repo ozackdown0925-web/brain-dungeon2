@@ -934,6 +934,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
 
   function inputDir() {
+    if (TUT.walk && !inBattle) return tutWalkDir();   // 12-28 戦闘の外も自動で敵の組へ
     if (TUT.auto) return tutDir();   // 12-28 保護者：教えているあいだはキャラを自動で動かす（十字キーは見ない）
     var x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + pad.x;
     var y = (keys.d ? 1 : 0) - (keys.u ? 1 : 0) + pad.y;
@@ -1697,7 +1698,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!atkHeld) P.tapQ = false;
     if (!atkHeld && P.charge > 0 && !P.sk) {
       var hl = levelOf(P.charge);
-      if (!peaceShown) tutEv("attack", hl);   // 12-27 教える戦い
+      if (!peaceShown) tutEv("attack", hl, Math.min(100, Math.round(P.charge / HFULL * 100)));   // 12-27 教える戦い（12-28 2つ目＝足もとの輪の%）
       if (HPCT === "old" || peaceShown) release(hl);
       else { ATKPOW = HPCT === "dmg" ? HMUL[hl] : HMUL[hl] / [1, 2, 3.4][hl]; ATKLV = hl; release(HPCT === "dmg" ? 0 : hl); ATKPOW = 1; ATKLV = -1; P.hwait = HWAIT; }
       P.charge = 0; P.charging = false; P.lockFace = false;
@@ -2339,7 +2340,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           var pc1 = pcenter(), lc1 = tcenter(L), bx = pc1.x - lc1.x, by = pc1.y + 4 - lc1.y, bd = Math.sqrt(bx * bx + by * by);
           if (bd < (L.big ? 20 : 14)) {
             var da1 = Math.abs(Math.atan2(by, bx) - (L.look || 0)); if (da1 > Math.PI) da1 = Math.PI * 2 - da1;
-            var behind = da1 > FAN_HALF;
+            var behind = da1 > FAN_HALF; if (TUT.walk) behind = TUT.behind;   // 12-28 チュートリアルの自動の歩き：背後と決めたときだけ先制
             if (behind) { freeze = 4; pops.push({ x: lc1.x, y: lc1.y - 14, t: 0, val: "先制！" }); sfx2("hit.first"); }
             engage(si, behind); return;
           }
@@ -2378,7 +2379,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (enc) { enc.list = enc.list.concat(list); if (BT) BT.sq = BT.sq.concat(list); return; }   // 同時に入ったテリトリーはまとめて
     enc = { t: 0, max: BTRANS ? TR_WAIT + TR_IN + TR_IN2 : BPAUSE ? 1.0 : 0.55, list: list, tr: BTRANS, pre: !!pre };   // 12-10：戦闘開始は少し長く止まる（前は0.55秒）
     if (!BTRANS) { if (pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a"); }
-    TUT.n++; tutEv("battle-start", TUT.n);
+    TUT.n++; TUT.inB = false; if (pre) tutEv("ambush", TUT.n); tutEv("battle-start", TUT.n);
     BT = { sq: list.slice(), kill: {}, order: [], ex: 0, g: 0, all: false };   // 12-26 演出ありは白くなりきったところで出す
     if (GAUGE) CHARS.forEach(function (C) { C.ag = pre && PRE_GAUGE ? 100 : Math.min(C.ag, 50); });   // 戦闘の始めはゲージ半分から（先制攻撃なら満タン）
     P.sk = null; P.charge = 0; P.charging = false;
@@ -2541,10 +2542,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         return;
       }
       if (t.hop > 0) {
-        t.hop -= dt; emove(t, t.ax * 130 * dt, t.ay * 130 * dt);
+        t.hop -= dt; if (t.hop <= 0 && t.tutAct > 0) { t.tutAct = 0.01; if (!t.hopHit && party[0]) { t.hopHit = true; hurt(party[0], t.K ? ekD(t) : 8); } }   // 12-28 1回だけの攻撃が終わった（チュートリアルなので必ず当てる） emove(t, t.ax * 130 * dt, t.ay * 130 * dt);
         if (!t.hopHit) party.forEach(function (m) { if (!t.hopHit && Math.abs(m.x - t.x) < 12 && Math.abs(m.y - t.y) < 12) { t.hopHit = true; hurt(m, t.K ? ekD(t) : 8); if (t.K && t.K.mud) addMud(m.x + 8, m.y + 12, 14, 6); } });
         return;
       }
+      if (t.tutAct > 0) { t.tutAct -= dt; t.markCi = ctrl; if (t.tutAct <= 0) t.tutAct = 0; }
+      if (TUT.frz && !(t.tutAct > 0)) return;   // 12-28 チュートリアル：止める（ためしの1回だけ動く）
       // 聖剣風：敵はそれぞれ「受けもち」の1人をねらう（みんなが1人に集まらないように）
       var best = null, bd = 1e9, cc = tcenter(t);
       var mk = null; party.forEach(function (m) { if (m.ci === t.markCi) mk = m; });
@@ -2579,7 +2582,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (t.dx || t.dy) { t.ax = t.dx; t.ay = t.dy; if (!emove(t, t.dx * 24 * dt, t.dy * 24 * dt)) t.timer = 0; t.moving = true; }
         // 12-10 見ている向き：歩く方へ ゆっくり向く。止まっているときは ときどき見まわす
         if (t.lookTo == null) { t.look = t.lookTo = Math.random() * Math.PI * 2; }
-        if (t.dx || t.dy) t.lookTo = Math.atan2(t.dy, t.dx);
+        if (TUT.walk && TUT.behind) { /* 12-28 背後から近づくあいだは向きを変えない */ }
+        else if (t.dx || t.dy) t.lookTo = Math.atan2(t.dy, t.dx);
         else if (t.timer > 0 && Math.random() < 0.008) t.lookTo = t.look + (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 1.2);
         var dl = t.lookTo - t.look; while (dl > Math.PI) dl -= Math.PI * 2; while (dl < -Math.PI) dl += Math.PI * 2;
         t.look += Math.max(-2.5 * dt, Math.min(2.5 * dt, dl));
@@ -3103,6 +3107,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       P.sk.fireT = fireT;
       /* 12-21 長押しのときは、はなした瞬間に光る（押しているあいだは粒が集まりつづける） */ if (!P.sk.held && P.sk.t >= burstAt(fireT)) { P.sk.bu = true; var bc0 = pcenter(); castBurst(bc0.x, P.y + 6, d); }
     }
+    if (lv > before) tutEv("skill-lv", lv);   // 12-28 ためで Lv が上がった
     if (lv > before && (!P.sk.tgt || lv >= P.sk.tgt)) effects.push({ type: "flash", t: 0, max: 0.25, lv: P.sk.tgt ? P.sk.tgt - 1 : Math.min(2, lv - 1) });
     if ((!P.sk.held && lv >= (P.sk.tgt || 1)) || (autoFire && lv >= skMax())) {
       var sk0 = P.sk; P.sk0hc = sk0.hc; P.sk0et = sk0.et || null; var useDark = DARK_MODE === "each" ? true : DARK_MODE === "table" || DARK_MODE === "flash" ? (d.dk === "show" || (DARK_MODE === "flash" && CAST_STOP)) : (DARK_MODE === "all" || lv >= 3 || !!sk0.tgt);   // 12-04 表のとおり：技ごとの印（見せ場だけ暗転）   // Lv をえらんだ技は、仲間に命じた技と同じく いつも暗転   // 「大技だけ」のときは Lv3 だけ暗転
@@ -6319,6 +6324,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (a.flee && fl.d <= 0) return;
       }
       if (a.order) { if (a.cd > 0) a.cd -= dt; updateOrder(a, dt); return; }   // 命じた技があるあいだは、それを優先
+      if (TUT.frz) { a.moving = false; a.wind = 0; return; }   // 12-28 チュートリアル：仲間は止まる（指示した技だけ出す）
       var R = ROLE[roleOf(a.ci)], c = { x: a.x + 8, y: a.y + 8 }, tc0 = TAC[C.tac];
       if (a.cd > 0) a.cd -= dt;
       if (a.wind > 0) {                         // 発生リング中は止まって待つ
@@ -6531,6 +6537,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (forestOn() && (HIDE_SHOW === "line" || HIDE_SHOW === "sil") && (!HIDE_BATTLE || inBattle)) list.forEach(function (o, i) { if (!o.tree) drawHidden(o, list, i); });   // 12-18 葉のうしろのキャラ・敵はふちの線かシルエットだけ
   }
   function switchTo(k, force) {
+    if (!force && !TUT.lk.swap) return;   // 12-28 チュートリアル：切りかえを押せない
+    if (k !== ctrl && !CHARS[k].down && !(!force && (P.sk || dark || menuOpen || itemFx))) setTimeout(function () { tutEv("swap", CHARS[ctrl].name); }, 0);
     if (k === ctrl || CHARS[k].down || (!force && (P.sk || dark || menuOpen || itemFx))) return;
     for (var i = 0; i < allies.length; i++) if (allies[i].ci === k) {
       var a = allies[i], ox = P.x, oy = P.y, of = P.face;
@@ -6927,7 +6935,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var b = -1, br = 9; CHARS.forEach(function (C, k) { if (!canGive(I, C)) return; var r = C.down ? -1 : C.hp / C.hpMax; if (r < br) { br = r; b = k; } }); return b;
   }
   function nAl(ci) { var r = null; allies.forEach(function (a) { if (a.ci === ci && a.out) r = a; }); return r; }
-  function nTabOk(ci) { return ci === ctrl || (!CHARS[ci].down && !!nAl(ci) && inBattle); }
+  function nTabOk(ci) { if (ci !== ctrl && !TUT.lk.order) return false; return ci === ctrl || (!CHARS[ci].down && !!nAl(ci) && inBattle); }
   function odOk(ci) { var C = CHARS[ci]; return C.lim >= 100 && !C.down && inBattle && (ci === ctrl || !!nAl(ci)); }
   // 仲間の技（A・B をまとめて6つまで。同じ名前は1つ）
   function nOrdList(ci) {
@@ -6945,7 +6953,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var lv = o.sk.max || 3; while (lv > 1 && C.mp < lvMp(o.sk, lv)) lv--;   // MP のたりるいちばん上の Lv（えらばない形）
     var a0 = nAl(ci), tg = o.sk.tg || "";
     NP = { k: "oT", ci: ci, sk: o.sk, set: o.set, lv: lv, tg: tg, hc: tg === "ally" ? lowestHp() : null, et: tg === "enemy" ? defaultEnemy(a0 ? { x: a0.x + 8, y: a0.y + 8 } : null) : null };
-    nKey = ""; atkShown = "x"; refreshCards();
+    nKey = ""; atkShown = "x"; refreshCards(); tutEv("order-pick", o.sk.name);
   }
   function nIssue() {   // 仲間に命じる（出すボタン）
     var C = CHARS[NP.ci]; C.oset = NP.set;
@@ -6960,6 +6968,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (k === "it" && nItCd > 0) return;
     setArm(null); atkHeld = false; keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = "";
     NP = k === "it" ? { k: "it", pg: 0 } : { k: "sk", ci: ci != null && nTabOk(ci) ? ci : ctrl }; nKey = ""; atkShown = "x"; refreshCards();
+    tutEv(k === "it" ? "item-open" : "skill-open", NP.ci != null ? CHARS[NP.ci].name : "");   // 12-28 チュートリアルの誘導
   }
   function nBack() {
     if (NP && NP.k === "itT") NP = { k: "it", pg: NP.pg || 0 };
@@ -6972,10 +6981,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var o = nSkList()[k]; if (!o) return;
     var st = nSkState(o);
     if (!st.ok) { if (!st.mpOk) pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
-    var C = CHARS[ctrl]; C.ab[wpn] = o.set.slice(wpn.length); syncWpn();
+    var C = CHARS[ctrl]; C.ab[wpn] = o.set.slice(wpn.length); syncWpn(); tutEv("skill-pick", o.d.name);
     NP = null; nLastSk = o.set + o.j; nKey = ""; setArm({ i: o.j, set: curSet });
   }
-  function nPickIt(idx) { var I = ITEMS[idx]; if (!I || !anyTarget(I)) return; NP = { k: "itT", i: idx, ci: nItDefault(I), pg: NP.pg }; nKey = ""; atkShown = "x"; refreshCards(); }
+  function nPickIt(idx) { var I = ITEMS[idx]; if (!I || !anyTarget(I)) return; tutEv("item-pick", I.name); NP = { k: "itT", i: idx, ci: nItDefault(I), pg: NP.pg }; nKey = ""; atkShown = "x"; refreshCards(); }
   function nUseItem() {
     var I = ITEMS[NP.i], ci = NP.ci, C = CHARS[ci];
     if (!I || ci < 0 || !canGive(I, C) || I.n <= 0) return;
@@ -7048,7 +7057,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (a[0] === "p") { NP.pg += v; nKey = ""; }
     else if (a[0] === "a") { if (NP && NP.k === "itT" && canGive(ITEMS[NP.i], CHARS[v])) { NP.ci = v; nKey = ""; refreshCards(); } }
     else if (a[0] === "h") { if (armWait() && !CHARS[v].down) { P.arm.hc = v; nKey = ""; refreshCards(); } }
-    else if (a[0] === "t") { if (NP && NP.k === "sk" && nTabOk(v)) { NP.ci = v; nKey = ""; refreshCards(); } }
+    else if (a[0] === "t") { if (NP && NP.k === "sk" && nTabOk(v)) { NP.ci = v; nKey = ""; refreshCards(); if (v !== ctrl) tutEv("order-open", CHARS[v].name); } }
     else if (a[0] === "q") nPickOrd(v);
     else if (a[0] === "r") { if (NP && NP.k === "oT" && !CHARS[v].down) { NP.hc = v; nKey = ""; refreshCards(); } }
     else if (a[0] === "w") nSwapW(v);
@@ -7272,7 +7281,31 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-27 ユーザー案：0の森で教える戦い3回（1回目＝ため攻撃と技、2回目＝道具と仲間への指示、3回目が終わると森をぬける）
   // 本体からは枠の window.BD2T を使う：BD2T.on(function (ev, v) {...}) で出来事を受け、say(文)・point(ボタン)・clear() で教える
   // 出来事：battle-start(何回目) / battle-end(何回目) / attack(ためた段 0〜2) / skill(Lv) / item / order
-  var TUT = { n: 0, text: "", pt: "", fn: [], demo: false, auto: false };
+  var TUT = { n: 0, text: "", pt: "", fn: [], demo: false, auto: false, frz: false, walk: false, behind: false, lk: { swap: true, order: true } };
+  function tutEnemyAct() {
+    var c = pcenter(), best = null, bd = 1e9;
+    TARGETS.forEach(function (t) { if (inactive(t) || !SQ[t.sq].engaged || t.dummy) return; var q = tcenter(t), d = (q.x - c.x) * (q.x - c.x) + (q.y - c.y) * (q.y - c.y); if (d < bd) { bd = d; best = t; } });
+    if (!best) return; best.tutAct = 8; best.markCi = ctrl; best.mark = null; best.cd = 0;
+  }
+  function tutWalkDir() {   // 戦闘の外：いちばん近い、まだ戦っていない敵の組のかしらへ（behind＝かしらの背後にまわってから）
+    if (inBattle || enc || trOut || P.busy > 0) return { x: 0, y: 0 };
+    var c = pcenter(), best = null, bd = 1e9;
+    SQ.forEach(function (sq) { if (sq.cleared || sq.engaged) return; var L = TARGETS[sq.members[0]]; if (!L || inactive(L)) return; var q = tcenter(L), d = (q.x - c.x) * (q.x - c.x) + (q.y - c.y) * (q.y - c.y); if (d < bd) { bd = d; best = L; } });
+    if (!best) return { x: 0, y: 0 };
+    var q = tcenter(best), gx = q.x, gy = q.y;
+    if (TUT.behind) {
+      var lk = best.look || 0, bx = q.x - Math.cos(lk) * 34, by = q.y - Math.sin(lk) * 34;
+      var dB = Math.sqrt((bx - c.x) * (bx - c.x) + (by - c.y) * (by - c.y));
+      if (dB > 10 && !TUT.inB) { gx = bx; gy = by; } else TUT.inB = true;   // まず背後の点へ、着いたらかしらへ
+    }
+    var dx = gx - c.x, dy = gy - c.y;
+    if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return { x: 0, y: 0 };
+    var ax = Math.abs(dx) >= Math.abs(dy);
+    if (TUT.lx === Math.round(P.x) && TUT.ly === Math.round(P.y)) TUT.stk = (TUT.stk || 0) + 1; else TUT.stk = 0;
+    TUT.lx = Math.round(P.x); TUT.ly = Math.round(P.y);
+    if (TUT.stk > 6 && TUT.stk < 40) ax = !ax; else if (TUT.stk >= 40) TUT.stk = 0;
+    return ax ? { x: dx > 0 ? 1 : -1, y: 0 } : { x: 0, y: dy > 0 ? 1 : -1 };
+  }
   // 12-28 本体のパーティ（名前・Lv・HP・SP・武器・付けた魔宝石の術）を試作のキャラに入れる。術の動きは仮（属性の色の玉／回復の光）
   var KMAP = { sword: "sword", dagger: "sword", great: "sword", spear: "sword", axe: "sword", fist: "sword", bow: "bow", staff: "staff" };
   var ELMAP = { "火": "fire", "水": "water", "風": "wind", "地": "earth", "光": "light", "闇": "dark" };
@@ -7317,17 +7350,52 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (TUT.stk > 6 && TUT.stk < 40) ax = !ax; else if (TUT.stk >= 40) TUT.stk = 0;
     return ax ? { x: sg * (dx > 0 ? 1 : -1), y: 0 } : { x: 0, y: sg * (dy > 0 ? 1 : -1) };
   }
-  function tutEv(ev, v) { for (var i = 0; i < TUT.fn.length; i++) { try { TUT.fn[i](ev, v); } catch (e) {} } }
+  function tutEv(ev, v, v2) { for (var i = 0; i < TUT.fn.length; i++) { try { TUT.fn[i](ev, v, v2); } catch (e) {} } }
   window.BD2T = {
     on: function (f) { TUT.fn.push(f); }, say: function (t) { TUT.text = t || ""; }, point: function (b) { TUT.pt = b || ""; }, clear: function () { TUT.text = ""; TUT.pt = ""; },
     reset: function () { TUT.n = 0; TUT.text = ""; TUT.pt = ""; TUT.auto = false; }, count: function () { return TUT.n; },
     party: function (list) { try { setParty(list); } catch (e) { if (window.console) console.log("BD2T.party", e); } },
-    auto: function (on) { TUT.auto = !!on; if (on) { keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = ""; } }   // 12-28 自動で動かす
+    auto: function (on) { TUT.auto = !!on; if (on) { keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = ""; } },   // 12-28 自動で動かす
+    // 12-28 保護者のチュートリアルの直し（本体の担当から）
+    freeze: function (on) { TUT.frz = !!on; },   // 仲間と敵が動かない・攻撃しない（時間・ため・技ゲージは進む）
+    enemyAct: function () { tutEnemyAct(); },     // 止めたまま、敵1体が操作キャラに1回だけふつうの攻撃
+    walk: function (on, o) { TUT.walk = !!on; TUT.behind = !!(o && o.behind); if (on) { keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = ""; } },   // 戦闘の外も次の敵の組へ歩く。{behind:true}＝背後からぶつかる（先制）
+    lock: function (o) { o = o || {}; TUT.lk = { swap: o.swap !== false, order: o.order !== false }; nKey = ""; }   // false＝押せない
   };
-  var TUT_EL = { atk: "atk", sk: "nSk", it: "nIt", menu: "nMn" };
+  var TUT_EL = { atk: "atk", sk: "nSk", it: "nIt", menu: "nMn", use: "atk", back: "nSk" };
+  // 12-28 point の名前：atk・sk・it・menu・use（出す/使う）・back（もどる）・skill:技名・item:道具名・order:仲間の名前（技の札の上の名前）・
+  // ord:指示する技の名前・who:人の名前（道具・回復の相手の札）・lv:N（攻撃ボタンを長押し）・swap（メニュー→交代）・card:人の名前（下のステータス）。ボタンの id もそのまま使える
+  function tutFind(pt) {
+    if (!pt) return null;
+    var i = pt.indexOf(":"), k = i < 0 ? pt : pt.slice(0, i), v = i < 0 ? "" : pt.slice(i + 1);
+    function byN(pre, name) {   // 札（#npan の中）から名前でさがす
+      var L = npan.querySelectorAll("[data-n^='" + pre + ":']");
+      for (var j = 0; j < L.length; j++) { var n = L[j].querySelector(".n"); if ((n ? n.textContent : L[j].textContent) === name) return L[j]; }
+      return null;
+    }
+    if (k === "skill") return byN("s", v);
+    if (k === "item") return byN("i", v);
+    if (k === "ord") return byN("q", v);
+    if (k === "who") return byN("a", v) || byN("r", v) || byN("h", v);
+    if (k === "order") { for (var c = 0; c < 3; c++) if (CHARS[c].name === v) return npan.querySelector("[data-n='t:" + c + "']"); return null; }
+    if (k === "lv") return atkBtn;
+    if (k === "card") { for (var c2 = 0; c2 < 3; c2++) if (CHARS[c2].name === v) return document.getElementById("c" + c2); return null; }
+    if (k === "swap") return menuOpen ? document.querySelector("button[data-act='c:swap']") : document.getElementById("nMn");
+    return document.getElementById(TUT_EL[k] || pt);
+  }
+  // 12-28 指していないボタンは押せない（point を消すと自由）。十字キーと画面のタップも止める
+  function tutBlock(e) {
+    if (!TUT.pt) return;
+    var el = tutFind(TUT.pt), t = e.target;
+    if (el && el.contains(t)) return;
+    if (t.closest && t.closest("#bres, #menu")) return;   // 結果の枠と試作の設定はそのまま
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+  }
+  ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "click"].forEach(function (ev) { document.addEventListener(ev, tutBlock, true); });
   function tutTick() {
-    var r = document.getElementById("tutRing"), el = TUT.pt && document.getElementById(TUT_EL[TUT.pt] || TUT.pt);
-    if (!el || !el.offsetParent || NP || armWait()) { if (r.style.display !== "none") r.style.display = "none"; return; }
+    var r = document.getElementById("tutRing"), el = tutFind(TUT.pt);
+    if (!el || !el.offsetParent) { if (r.style.display !== "none") r.style.display = "none"; return; }
+    var bb = el.getBoundingClientRect(); r.style.borderRadius = bb.width > bb.height * 1.3 ? "10px" : "50%";
     var b = el.getBoundingClientRect(), ar = document.getElementById("app").getBoundingClientRect(), m = 5;
     r.style.display = "block"; r.style.left = (b.left - ar.left - m) + "px"; r.style.top = (b.top - ar.top - m) + "px"; r.style.width = (b.width + m * 2 - 6) + "px"; r.style.height = (b.height + m * 2 - 6) + "px";
   }
