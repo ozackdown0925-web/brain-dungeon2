@@ -1,0 +1,115 @@
+// 毎晩の技と術の試し（docs/skills-nightly.md）
+// main の prototype/terrain/terrain.html（崖の部屋の試作）に、まだ保護者の OK が出ていない技・術を足して
+// prototype/battle/waza-nightly.html（開いたらすぐ訓練場）を作る。
+// OK が出た物は、同じ差しこみを terrain.html と live 写しに入れる（この表の該当の行をそのまま使う）。
+// 使い方: node tools/make-waza-nightly.js
+var fs = require("fs"), path = require("path");
+var root = path.join(__dirname, "..");
+var src = fs.readFileSync(path.join(root, "prototype/terrain/terrain.html"), "utf8");
+var out = src;
+function put(name, find, repl) {
+  var n = out.split(find).length - 1;
+  if (n !== 1) throw new Error(name + ": 差しこむ所が " + n + " か所（1か所のはず）: " + find.slice(0, 60));
+  out = out.replace(find, function () { return repl; });
+}
+// ---- 試しのページの形 ----
+put("title", "<title>崖の部屋の試作</title>", "<title>技と術の試作（訓練場）</title>");
+put("train", "var TRAIN_START = false;", "var TRAIN_START = true;");
+
+// ================= 12-29 剣術3 居合斬り（シート「技」4行目。数字は Claude の案） =================
+// 相手をタップ → 刀をおさめたまま一瞬かまえる（つばが光る）→ 目にもとまらぬ速さで相手のうしろへ走りぬける
+// → 少し間をおいてから、通った線にそって白い一閃が走り、そこでダメージ（居合の「あとから斬れる」感じ）。
+// Lv3 は通りぬけた所にいたほかの敵も斬る（半分のダメージ）。
+put("iai-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
+  "  var IAI = { g: [15, 25, 35], name: \"居合斬り\", lap: 0.4, max: 3, cd: [8, 8, 8], fx: \"iai\", mv: 0, mp: 4, ps: 0.4, tg: \"enemy\" };   // 12-29 剣術3（毎晩の技）\n" +
+  "  var IAI_DMG = [24, 36, 53], IAI_REACH = [90, 110, 130];   // 倍率 1.0/1.5/2.2（連続斬りの 1.0＝24 にそろえる）・とどく長さ（ドット）\n" +
+  "  var FIREJ = { g: [15, 25, 35], name: \"ファイア\", lap: 0.5, max: 3, cd: [3, 3, 3], fx: \"fireJ\", mv: 0, mp: 4, ps: 0.3, tg: \"enemy\", el: \"fire\", spell: true };   // 12-29 火の初級の術（毎晩の術）\n" +
+  "  var FIREJ_DMG = [24, 36, 53], FIREJ_R = [10, 14, 18];   // 倍率 1.0/1.5/2.2（シート）・当たったときの火の輪の大きさ（見た目だけ。範囲は単体）\n" +
+  "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
+put("sets", "swordA: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]], swordB: [SKILLS.sword[3], SKILLS.sword[4], AID],",
+  "swordA: [IAI, SKILLS.sword[3], SKILLS.sword[5]], swordB: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]],   /* 毎晩の試し：A＝その夜の技・決まった技 */");
+put("sets-staff", "staffA: [FIRE, HEAL, null]", "staffA: [FIREJ, HEAL, FIRE]");
+put("motion-call", "if (MOTION && startMotion(d.fx, L, ang)) return;", "if (MOTION && startMotion(d.fx, L, ang, et)) return;");
+put("motion-sig", "function startMotion(fx, L, ang) {", "function startMotion(fx, L, ang, et0) {");
+put("iai-start", "    } else if (fx === \"spin\") {\n      M = { k: \"spin\"",
+  "    } else if (fx === \"iai\") {   // 12-29 居合斬り：かまえ → 走りぬけ → 間 → 一閃\n" +
+  "      var it = et0 && !inactive(et0) ? et0 : (typeof defaultEnemy === \"function\" ? defaultEnemy() : null), ireach = IAI_REACH[L], idist = ireach;\n" +
+  "      if (it) { var iq = tcenter(it), idx = iq.x - c.x, idy = iq.y - c.y, idd = Math.sqrt(idx * idx + idy * idy); if (idd > 1) { ang = Math.atan2(idy, idx); idist = Math.min(ireach, idd + 20); } }\n" +
+  "      M = { k: \"iai\", max: 9, tg: it, dist: idist, x0: c.x, y0: c.y, passed: [], moved: 0 };\n" +
+  "    } else if (fx === \"spin\") {\n      M = { k: \"spin\"");
+put("iai-update", "    } else if (M.k === \"spin\") {",
+  "    } else if (M.k === \"iai\") {\n" +
+  "      var IA = 0.16, ID = 0.1, IW = 0.22;   // かまえ・走りぬけ・一閃までの間（秒）\n" +
+  "      if (M.t < IA) { P.leanX = -Math.round(ca * 2); P.leanY = 1; if (!M.gl && M.t > 0.06) { M.gl = true; c = pcenter(); effects.push({ type: \"iaiGlint\", x: c.x + ca * 5, y: c.y + sa * 3 - 2, t: 0, max: 0.18 }); } }\n" +
+  "      else if (M.t < IA + ID + dt) {\n" +
+  "        P.leanY = 0; P.leanX = Math.round(ca * 3);\n" +
+  "        var ist = M.dist / ID * dt, isx = ca * ist, isy = sa * ist, ik, istep = Math.max(1, Math.ceil(ist));\n" +
+  "        for (ik = 0; ik < istep && M.moved < M.dist; ik++) {\n" +
+  "          var nx = P.x + isx / istep, ny = P.y + isy / istep;\n" +
+  "          if (iaiSolid(nx, ny)) { M.moved = M.dist; break; }\n" +
+  "          P.x = nx; P.y = ny; M.moved = (M.moved || 0) + ist / istep;\n" +
+  "          c = pcenter(); TARGETS.forEach(function (t, j) { if (inactive(t) || M.passed.indexOf(j) >= 0) return; var q = tcenter(t); if (Math.abs(q.x - c.x) < 14 && Math.abs(q.y - c.y) < 14) M.passed.push(j); });\n" +
+  "        }\n" +
+  "        P.fx = P.x; P.fy = P.y; ghost(0.28);\n" +
+  "      } else if (!M.end) {\n" +
+  "        M.end = M.t; P.x = Math.round(P.x); P.y = Math.round(P.y); var ib = 0; while (blocked(P.x, P.y) && ib++ < 40) { P.x -= Math.round(ca * 1.5) || 0; P.y -= Math.round(sa * 1.5) || 0; } P.fx = P.x; P.fy = P.y;\n" +
+  "        c = pcenter(); M.x1 = c.x; M.y1 = c.y; P.leanX = Math.round(ca * 2); startSwing(P, ang, 160, 0.08, 3);\n" +
+  "      } else if (!M.cut && M.t >= M.end + IW) {\n" +
+  "        M.cut = true; var ihit = 0;\n" +
+  "        effects.push({ type: \"iaiLine\", x0: M.x0, y0: M.y0, x1: M.x1, y1: M.y1, t: 0, max: 0.35 });\n" +
+  "        TARGETS.forEach(function (t, j) {\n" +
+  "          if (inactive(t)) return; var main = t === M.tg, on = M.passed.indexOf(j) >= 0;\n" +
+  "          if (!main && !(on && L === 2)) return; if (!main && !on) return;\n" +
+  "          var q = tcenter(t); effects.push({ type: \"iaiCut\", x: q.x, y: q.y, ang: ang, t: 0, max: 0.3 });\n" +
+  "          if (hitTarget(t, main ? IAI_DMG[L] : Math.round(IAI_DMG[L] / 2), L, null, \"slash\", ang)) ihit++;\n" +
+  "        });\n" +
+  "        if (ihit) { freeze = STOPS[L] + 2; shake = 0.08 + L * 0.05; }\n" +
+  "        M.max = M.t + 0.25;\n" +
+  "      } else if (M.cut) P.leanX = 0;\n" +
+  "    } else if (M.k === \"spin\") {");
+// 走りぬけは敵の体を通りぬける（壁だけ止まる）
+put("iai-solid", "  function startMotion(fx, L, ang, et0) {",
+  "  function iaiSolid(x, y) { var x0 = Math.floor((x + 2) / T), x1 = Math.floor((x + 13) / T), y0 = Math.floor((y + 4) / T), y1 = Math.floor((y + 15) / T); for (var r = y0; r <= y1; r++) for (var cc = x0; cc <= x1; cc++) if (solidTile(cc, r)) return true; return false; }\n" +
+  "  function startMotion(fx, L, ang, et0) {");
+
+// ================= 12-29 火 初級 ファイア（シート「術」2行目） =================
+// 相手をタップ → 足もとに火の色の光（術の決まり）→ ゆらめく火の玉（Lv で大きく）が尾を引いて飛ぶ → 当たると火の輪がはじける
+put("fireJ-do", "    } else if (d.fx === \"fire\") {",
+  "    } else if (d.fx === \"fireJ\") {   // 12-29 ファイア\n" +
+  "      var jmax = 220; if (et) { var jq = tcenter(et), jdx = jq.x - c.x, jdy = jq.y - c.y; jmax = Math.max(220, Math.sqrt(jdx * jdx + jdy * jdy) + 30); }\n" +
+  "      arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * 185, vy: P.ay * 185, dist: 0, max: jmax, dmg: FIREJ_DMG[L], lv: L, pierce: false, hit: [], fire: true, el: \"fire\", fj: L + 1 });\n" +
+  "    } else if (d.fx === \"fire\") {");
+put("fireJ-hit", "            effects.push({ type: \"spark\", x: a.x, y: a.y, t: 0, max: 0.15, lv: a.lv });\n            if (!a.pierce)",
+  "            effects.push({ type: \"spark\", x: a.x, y: a.y, t: 0, max: 0.15, lv: a.lv });\n            if (a.fj) effects.push({ type: \"fboom\", x: a.x, y: a.y, r: FIREJ_R[a.fj - 1], t: 0, max: 0.4 });\n            if (!a.pierce)");
+put("fireJ-draw", "      if (ar.fire) {\n",
+  "      if (ar.fj) {   // 12-29 ファイア：ドットの火の玉（外から 赤→橙→黄→白）と、うしろに3つの火の粉\n" +
+  "        var jR = [3, 4, 5][ar.fj - 1], jf = Math.floor(ar.dist / 5) % 2, jux = Math.cos(an), juy = Math.sin(an), jk;\n" +
+  "        fxc.save();\n" +
+  "        for (jk = 3; jk >= 1; jk--) { var jr = Math.max(1, jR - jk), jo = (jk + jf) % 2 ? 1 : -1; fxc.globalAlpha = 0.75 - jk * 0.18; fxc.fillStyle = jk === 3 ? \"#a8281a\" : \"#e8501a\"; fxc.fillRect(Math.round(ar.x - jux * (jR + jk * 4) + juy * jo - jr / 2), Math.round(ar.y - juy * (jR + jk * 4) - jux * jo - jr / 2), jr, jr); }\n" +
+  "        fxc.globalAlpha = 1; fxc.shadowColor = \"#ff7a2a\"; fxc.shadowBlur = 10;\n" +
+  "        fxc.fillStyle = \"#e8501a\"; fxc.fillRect(Math.round(ar.x - jR - 1), Math.round(ar.y - jR + jf), (jR + 1) * 2, jR * 2 - jf);\n" +
+  "        fxc.shadowBlur = 0; fxc.fillStyle = \"#ff9a3a\"; fxc.fillRect(Math.round(ar.x - jR), Math.round(ar.y - jR + 1), jR * 2, jR * 2 - 1);\n" +
+  "        fxc.fillStyle = \"#ffe080\"; fxc.fillRect(Math.round(ar.x - jR / 2), Math.round(ar.y - jR / 2), Math.max(2, jR), Math.max(2, jR));\n" +
+  "        fxc.fillStyle = \"#ffffff\"; fxc.fillRect(Math.round(ar.x - 1 + jux), Math.round(ar.y - 1 + juy), 2, 2);\n" +
+  "        fxc.restore(); continue;\n" +
+  "      }\n" +
+  "      if (ar.fire) {\n");
+put("fx-draw", "      } else if (e.type === \"parring\") {",
+  "      } else if (e.type === \"iaiGlint\") {   // 12-29 居合斬り：つばの光（白い十字のきらめき）\n" +
+  "        var gs = Math.round((p < 0.4 ? p / 0.4 : 1 - (p - 0.4) / 0.6) * 5); fxc.save(); fxc.fillStyle = \"#ffffff\"; fxc.globalAlpha = 1;\n" +
+  "        fxc.fillRect(Math.round(e.x) - gs, Math.round(e.y), gs * 2 + 1, 1); fxc.fillRect(Math.round(e.x), Math.round(e.y) - gs, 1, gs * 2 + 1); fxc.fillRect(Math.round(e.x) - 1, Math.round(e.y) - 1, 3, 3); fxc.restore();\n" +
+  "      } else if (e.type === \"iaiLine\") {   // 12-29 居合斬り：通った線にそって白い一閃（細く走る → 太く光る → 消える）\n" +
+  "        var lx = e.x1 - e.x0, ly = e.y1 - e.y0, ll = Math.sqrt(lx * lx + ly * ly) || 1, la = Math.atan2(ly, lx), lw = p < 0.15 ? 1 : p < 0.4 ? 3 : p < 0.7 ? 2 : 1;\n" +
+  "        fxc.save(); fxc.fillStyle = \"#ffffff\"; fxc.globalAlpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3; dotLine(e.x0, e.y0, la, 0, Math.round(ll * Math.min(1, p / 0.15)), lw, 1); fxc.restore();\n" +
+  "      } else if (e.type === \"iaiCut\") {   // 12-29 居合斬り：相手の体に斜めの切れ目\n" +
+  "        var ca2 = e.ang + 0.6, cl = Math.round(10 + p * 10); fxc.save(); fxc.fillStyle = \"#ffffff\"; fxc.globalAlpha = 1 - p;\n" +
+  "        dotLine(e.x, e.y, ca2, 0, cl, p < 0.3 ? 2 : 1, 1); dotLine(e.x, e.y, ca2 + Math.PI, 0, cl, p < 0.3 ? 2 : 1, 1); fxc.restore();\n" +
+  "      } else if (e.type === \"fboom\") {   // 12-29 ファイア：当たると火の輪がはじけ、火の粉が散る\n" +
+  "        if (p < 0.25) { fxc.save(); fxc.globalAlpha = 1 - p / 0.25; fxc.fillStyle = \"#ffe080\"; var fb = Math.round(e.r * 0.5); fxc.fillRect(Math.round(e.x) - fb, Math.round(e.y) - fb, fb * 2, fb * 2); fxc.restore(); }\n" +
+  "        fxRing(e.x, e.y, e.r * Math.min(1, 0.3 + p * 2), 1, p < 0.4 ? \"#ffb050\" : \"#e8501a\", null, false, { track: false, a: 1 - p, w: 2 });\n" +
+  "        for (k = 0; k < 8; k++) { var fa = k * 0.785 + 0.2; fxc.save(); fxc.globalAlpha = 1 - p; fxc.fillStyle = p < 0.5 ? \"#ffd060\" : \"#e8501a\"; fxc.fillRect(Math.round(e.x + Math.cos(fa) * e.r * (0.4 + p)), Math.round(e.y + Math.sin(fa) * e.r * (0.3 + p * 0.8) - p * 6), 2, 2); fxc.restore(); }\n" +
+  "      } else if (e.type === \"parring\") {");
+put("tint", "    if (d.fx === \"fire\") return [\"255,170,110\", \"150,50,20\"];", "    if (d.fx === \"fire\" || d.fx === \"fireJ\") return [\"255,170,110\", \"150,50,20\"];");
+
+fs.writeFileSync(path.join(root, "prototype/battle/waza-nightly.html"), out);
+console.log("prototype/battle/waza-nightly.html を作った（" + out.length + " 文字）");
