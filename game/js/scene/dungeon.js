@@ -99,49 +99,94 @@ BD.scenes = BD.scenes || {};
     }, 250);
   }
 
-  // 0 白霧の森の教える戦い3回（12-27 保護者の案）。戦いは枠の試作の中なので、試作のつなぎ口 window.BD2T（PR 55）を使う。
-  // 1回目＝ため攻撃と技、2回目＝道具と仲間への指示。出口の部屋をぬける（mist-exit）と霧の神殿へ。文の形は PR 55 の試作のためしの文から
-  // 12-28 保護者「教えているあいだは右のボタンだけ押させ、ほかは押せないように」「技ゲージの説明が抜けていた」：
-  // 文を出しているあいだは、十字キー・メニュー・A/B と、いま教えていないボタンを押せなくする（枠の中に CSS を足す）。
-  // キャラを自動で動かすのは試作の側にたのんでいる（BD2T.auto があれば使う）
-  var TEACH = {
-    a: ["攻撃ボタンを長押しして力をため、はなすと強い攻撃が出る", "atk", ["atk"]],
-    g: ["右のステータスの縦の棒が技ゲージ。たまると技が使え、技を出すとその分へる", "c0", ["atk"]],
-    s: ["技ボタンで技を選び、攻撃ボタンの長押しで出す", "sk", ["nSk", "atk", "sk0", "sk1", "sk2"]],
-    i: ["道具ボタンで道具を使う", "it", ["nIt"]],
-    o: ["技ボタンの上の名前で仲間を選び、技を指示する", "sk", ["nSk", "atk", "sk0", "sk1", "sk2", "c1", "c2"]]
+  // 0 白霧の森の教える戦い3回。戦いは枠の試作の中なので、試作のつなぎ口 window.BD2T を使う（PR 55・65・73）。
+  // 12-29 保護者の直し：教えるあいだは仲間と敵が止まり（freeze）、エンカウントまでの移動も自動（walk）。押すボタンは1つずつ指す
+  // （point があるあいだは指したボタンしか押せない）。教えおわったら「自由」＝止めるのをやめて自分で戦う。
+  // 1回目＝すぐの攻撃 → 長押しで輪が一周してからの攻撃 → 敵の攻撃 → 道具で回復。2回目＝技ゲージ → 応急処置で技の出し方（切りかえ・指示は押せない）。
+  // 3回目＝背後から先制 → 仲間への指示 → 操作キャラの切りかえ。出口の部屋をぬける（mist-exit）と霧の神殿へ
+  var TXT = {
+    a1: "攻撃ボタンを押すと、すぐに攻撃する",
+    a2: "攻撃ボタンを長押しすると、足もとの輪がたまる。輪が一周してからはなすと、100%の威力が出る",
+    a3: "輪が一周するまで長押ししてから、はなす",
+    e:  "敵の攻撃が来る",
+    i1: "HPがへった。道具ボタンで道具を使う",
+    i2: "回復薬を選ぶ",
+    i3: "使う",
+    f1: "あとは自由に戦う",
+    g:  "ステータスの縦の棒が技ゲージ。時間でたまり、たまると技が使える",
+    s1: "いま使える技は応急処置だけ。技ボタンを押す",
+    s2: "応急処置を選ぶ",
+    s3: "攻撃ボタンで技を出す",
+    s4: "技を出すと、その分だけ技ゲージがへる",
+    p:  "敵の背後からぶつかると先制。技ゲージが満タンで戦闘が始まる",
+    o1: "仲間にも技を指示できる。技ボタンを押す",
+    o2: "技の札の上の名前で、指示する仲間を選ぶ",
+    o3: "指示する技を選ぶ",
+    o4: "指示を出す",
+    w:  "メニューから、操作するキャラを交代できる"
   };
-  var LOCK_CSS = "body.bd2lock #dpad,body.bd2lock #menuBtn,body.bd2lock #swap,body.bd2lock #app button.bd2off,body.bd2lock .card.bd2off{pointer-events:none!important;opacity:.4}";
   function teach(fr) {
     fr.addEventListener("load", function () {
       var T = null, doc = null; try { T = fr.contentWindow.BD2T; doc = fr.contentDocument; } catch (e) { T = null; }
-      if (!T || !T.on) return;   // 試作がつなぎ口を持っていない版のときは、これまでどおり導きの石で神殿へ
-      var css = doc.createElement("style"); css.textContent = LOCK_CSS; doc.head.appendChild(css);
-      function lock(ok) {
-        var on = !!ok;
-        doc.body.className = doc.body.className.replace(/\s*bd2lock/g, "") + (on ? " bd2lock" : "");
-        var els = doc.querySelectorAll("#atk,.nb,.sk,.card");
-        for (var i = 0; i < els.length; i++) {
-          var off = on && ok.indexOf(els[i].id) < 0;
-          els[i].className = els[i].className.replace(/\s*bd2off/g, "") + (off ? " bd2off" : "");
-        }
-        if (T.auto) T.auto(on);
+      if (!T || !T.on || !T.freeze) return;   // つなぎ口のない古い版の試作のときは、教えずにそのまま進む
+      var names = [], pty = BD.Battle && BD.Battle.party ? BD.Battle.party(BD.Save.get()) : [];
+      for (var i = 0; i < 3; i++) names.push(pty[i] && pty[i].name ? pty[i].name : (["アレン", "ミラ", "ソラ"])[i]);
+      var st = "", wait = 0;
+      function later(fn, ms) { clearTimeout(wait); wait = setTimeout(fn, ms); }
+      function show(k, pt) { st = k; T.say(TXT[k]); T.point(pt || ""); }
+      function npanName(pre) {   // 技・指示の札のうち、いちばん上の名前（指したい名前の札がないとき）
+        var el = doc && doc.querySelector("#npan [data-n^='" + pre + ":'] .n"); return el ? el.textContent : "";
       }
-      T.reset();
-      var st = "";
-      function show(k) { st = k; T.say(TEACH[k][0]); T.point(TEACH[k][1]); lock(TEACH[k][2]); }
-      function done() { st = ""; T.clear(); lock(null); }
-      T.on(function (ev, v) {
+      function hasCard(pre, name) {
+        var L = doc ? doc.querySelectorAll("#npan [data-n^='" + pre + ":'] .n") : [];
+        for (var j = 0; j < L.length; j++) if (L[j].textContent === name) return true;
+        return false;
+      }
+      function free() {   // 教えおわり：止めるのをやめ、自分で戦う
+        st = "free"; T.freeze(false); if (T.auto) T.auto(false); T.point(""); T.say(TXT.f1);
+        later(function () { if (st === "free") { st = ""; T.clear(); } }, 3000);
+      }
+      T.reset(); T.lock({ swap: false, order: false }); T.walk(true);
+      T.on(function (ev, v, v2) {
         if (!run || !run.zero) return;
-        if (ev === "battle-start" && v === 1) show("a");
-        else if (ev === "attack" && st === "a" && v >= 1) { show("g"); setTimeout(function () { if (st === "g") show("s"); }, 4000); }
-        else if (ev === "skill" && st === "s") done();
-        else if (ev === "battle-start" && v === 2) show("i");
-        else if (ev === "item" && st === "i") show("o");
-        else if (ev === "order" && st === "o") done();
-        else if (ev === "battle-start" && v >= 3) done();
-        else if (ev === "battle-end") done();
-        else if (ev === "mist-exit") { done(); run.floor = run.d.floors; setTimeout(stoneOut, 1200); }   // 出口の部屋を上へぬけた（試作の 0 白霧の森、12-28）→ 霧の神殿へ
+        if (ev === "battle-start") {
+          clearTimeout(wait); T.walk(false); T.freeze(true); if (T.auto) T.auto(true);
+          if (v === 1) show("a1", "atk");
+          else if (v === 2) { show("g", "card:" + names[0]); later(function () { if (st === "g") show("s1", "sk"); }, 5000); }
+          else if (v === 3) {
+            T.lock({});
+            if (st === "p") later(function () { if (st === "p") show("o1", "sk"); }, 5000); else show("o1", "sk");
+          } else free();
+          return;
+        }
+        if (ev === "ambush") { show("p", "card:" + names[0]); return; }
+        if (ev === "battle-end") {
+          clearTimeout(wait); st = ""; T.clear(); T.freeze(false); if (T.auto) T.auto(false);
+          if (v === 1) T.walk(true); else if (v === 2) T.walk(true, { behind: true }); else { T.walk(false); T.lock({}); }
+          return;
+        }
+        if (ev === "mist-exit") { clearTimeout(wait); st = ""; T.clear(); T.walk(false); run.floor = run.d.floors; setTimeout(stoneOut, 1200); return; }
+        // 1回目
+        if (st === "a1" && ev === "attack") { show("a2", "atk"); return; }
+        if ((st === "a2" || st === "a3") && ev === "attack") {
+          if (v2 != null && v2 < 100) { show("a3", "atk"); return; }
+          show("e", ""); T.point("none"); T.enemyAct();   // 敵の攻撃のあいだは、どこも押せない（ない名前を指す）
+          later(function () { if (st === "e") show("i1", "it"); }, 3500);
+          return;
+        }
+        if (st === "i1" && ev === "item-open") { show("i2", "item:回復薬"); return; }
+        if (st === "i2" && ev === "item-pick") { show("i3", "use"); return; }
+        if ((st === "i1" || st === "i2" || st === "i3") && ev === "item") { free(); return; }
+        // 2回目
+        if (st === "s1" && ev === "skill-open") { show("s2", "skill:" + (hasCard("s", "応急処置") ? "応急処置" : npanName("s"))); return; }
+        if (st === "s2" && ev === "skill-pick") { show("s3", "lv:1"); return; }
+        if ((st === "s1" || st === "s2" || st === "s3") && ev === "skill") { show("s4", "card:" + names[0]); later(function () { if (st === "s4") free(); }, 4000); return; }
+        // 3回目
+        if (st === "o1" && ev === "skill-open") { show("o2", "order:" + names[1]); return; }
+        if (st === "o2" && ev === "order-open") { show("o3", "ord:" + npanName("q")); return; }
+        if (st === "o3" && ev === "order-pick") { show("o4", "use"); return; }
+        if ((st === "o2" || st === "o3" || st === "o4") && ev === "order") { show("w", "swap"); return; }
+        if (st === "w" && ev === "swap") { free(); return; }
       });
     });
   }
