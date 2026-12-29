@@ -83,6 +83,20 @@ BD.scenes = BD.scenes || {};
       fr.addEventListener("load", function () {
         var T = null; try { T = fr.contentWindow.BD2T; } catch (e) { T = null; }
         if (T && T.party && BD.Battle && BD.Battle.party) T.party(BD.Battle.party(BD.Save.get()));
+        // 戦闘が終わるたびに、経験値・お金・使った武器と術をためる（判定はダンジョンを出たとき。R3-1）
+        if (T && T.on && BD.Grow) T.on(function (ev, v, b) { if (ev === "battle-end" && run && b && typeof b === "object") BD.Grow.add(run, b, BD.Save.get()); });
+        // 全滅（12-29 保護者：ネームドのいる部屋に入るときに一時セーブ、全滅したら部屋に入る前からやりなおせる。前作のボス戦と同じ）。
+        // のこり時間もそのときの分にもどす（敵担当の仮の案）。ネームドの部屋に入る前の全滅は、そこまでの物を持ってダンジョンを出る
+        if (T && T.wipe && T.retry && !run.zero) {   // 0 の森（チュートリアル）は試作のまま全回復
+          T.wipe(true);
+          var keep = function (r) { if (run && r && r.named) run.named = { used: run.used }; };
+          if (T.room) keep(T.room());
+          T.on(function (ev, v, r) {
+            if (!run || run.out) return;
+            if (ev === "room") keep(v && typeof v === "object" ? v : r);
+            else if (ev === "wipe") wiped(T);
+          });
+        }
       });
       BD.waitFor(new Promise(function (ok) { fr.addEventListener("load", function () { setTimeout(ok, 300); }); }));   // 枠の試作が読めるまでロード画面
       var clk = BD.Frame.clock(fr);
@@ -99,49 +113,100 @@ BD.scenes = BD.scenes || {};
     }, 250);
   }
 
-  // 0 白霧の森の教える戦い3回（12-27 保護者の案）。戦いは枠の試作の中なので、試作のつなぎ口 window.BD2T（PR 55）を使う。
-  // 1回目＝ため攻撃と技、2回目＝道具と仲間への指示。出口の部屋をぬける（mist-exit）と霧の神殿へ。文の形は PR 55 の試作のためしの文から
-  // 12-28 保護者「教えているあいだは右のボタンだけ押させ、ほかは押せないように」「技ゲージの説明が抜けていた」：
-  // 文を出しているあいだは、十字キー・メニュー・A/B と、いま教えていないボタンを押せなくする（枠の中に CSS を足す）。
-  // キャラを自動で動かすのは試作の側にたのんでいる（BD2T.auto があれば使う）
-  var TEACH = {
-    a: ["攻撃ボタンを長押しして力をため、はなすと強い攻撃が出る", "atk", ["atk"]],
-    g: ["右のステータスの縦の棒が技ゲージ。たまると技が使え、技を出すとその分へる", "c0", ["atk"]],
-    s: ["技ボタンで技を選び、攻撃ボタンの長押しで出す", "sk", ["nSk", "atk", "sk0", "sk1", "sk2"]],
-    i: ["道具ボタンで道具を使う", "it", ["nIt"]],
-    o: ["技ボタンの上の名前で仲間を選び、技を指示する", "sk", ["nSk", "atk", "sk0", "sk1", "sk2", "c1", "c2"]]
+  // 0 白霧の森の教える戦い3回。戦いは枠の試作の中なので、試作のつなぎ口 window.BD2T を使う（PR 55・65・73）。
+  // 12-29 保護者の直し：教えるあいだは仲間と敵が止まり（freeze）、エンカウントまでの移動も自動（walk）。押すボタンは1つずつ指す
+  // （point があるあいだは指したボタンしか押せない）。教えおわったら「自由」＝止めるのをやめて自分で戦う。
+  // 1回目＝すぐの攻撃 → 長押しで輪が一周してからの攻撃 → 敵の攻撃 → 道具で回復。2回目＝技ゲージ → 応急処置で技の出し方（切りかえ・指示は押せない）。
+  // 3回目＝背後から先制 → 操作キャラの交代 → 仲間への指示（指示した技で戦闘が終わることがあるので、交代を先に）。出口の部屋をぬける（mist-exit）と霧の神殿へ
+  var TXT = {
+    a1: "攻撃ボタンを押すと、すぐに攻撃する",
+    a2: "攻撃ボタンを長押しすると、足もとの輪がたまる。輪が一周してからはなすと、100%の威力が出る",
+    a3: "輪が一周するまで長押ししてから、はなす",
+    e:  "敵の攻撃が来る",
+    i1: "HPがへった。道具ボタンで道具を使う",
+    i2: "回復薬を選ぶ",
+    i3: "使う",
+    f1: "あとは自由に戦う",
+    g:  "ステータスの縦の棒が技ゲージ。時間でたまり、たまると技が使える",
+    s1: "いま使える技は応急処置だけ。技ボタンを押す",
+    s2: "応急処置を選ぶ",
+    s3: "攻撃ボタンで技を出す",
+    s4: "技を出すと、その分だけ技ゲージがへる",
+    p:  "敵の背後からぶつかると先制。技ゲージが満タンで戦闘が始まる",
+    o1: "仲間にも技を指示できる。技ボタンを押す",
+    o2: "技の札の上の名前で、指示する仲間を選ぶ",
+    o3: "指示する技を選ぶ",
+    o4: "指示を出す",
+    w:  "メニューから、操作するキャラを交代できる"
   };
-  var LOCK_CSS = "body.bd2lock #dpad,body.bd2lock #menuBtn,body.bd2lock #swap,body.bd2lock #app button.bd2off,body.bd2lock .card.bd2off{pointer-events:none!important;opacity:.4}";
   function teach(fr) {
     fr.addEventListener("load", function () {
       var T = null, doc = null; try { T = fr.contentWindow.BD2T; doc = fr.contentDocument; } catch (e) { T = null; }
-      if (!T || !T.on) return;   // 試作がつなぎ口を持っていない版のときは、これまでどおり導きの石で神殿へ
-      var css = doc.createElement("style"); css.textContent = LOCK_CSS; doc.head.appendChild(css);
-      function lock(ok) {
-        var on = !!ok;
-        doc.body.className = doc.body.className.replace(/\s*bd2lock/g, "") + (on ? " bd2lock" : "");
-        var els = doc.querySelectorAll("#atk,.nb,.sk,.card");
-        for (var i = 0; i < els.length; i++) {
-          var off = on && ok.indexOf(els[i].id) < 0;
-          els[i].className = els[i].className.replace(/\s*bd2off/g, "") + (off ? " bd2off" : "");
-        }
-        if (T.auto) T.auto(on);
+      if (!T || !T.on || !T.freeze) return;   // つなぎ口のない古い版の試作のときは、教えずにそのまま進む
+      var names = [], pty = BD.Battle && BD.Battle.party ? BD.Battle.party(BD.Save.get()) : [];
+      for (var i = 0; i < 3; i++) names.push(pty[i] && pty[i].name ? pty[i].name : (["アレン", "ミラ", "ソラ"])[i]);
+      var st = "", wait = 0;
+      function later(fn, ms) { clearTimeout(wait); wait = setTimeout(fn, ms); }
+      function show(k, pt) { st = k; T.say(TXT[k]); T.point(pt || ""); }
+      function npanName(pre) {   // 技・指示の札のうち、いちばん上の名前（指したい名前の札がないとき）
+        var el = doc && doc.querySelector("#npan [data-n^='" + pre + ":'] .n"); return el ? el.textContent : "";
       }
-      T.reset();
-      var st = "";
-      function show(k) { st = k; T.say(TEACH[k][0]); T.point(TEACH[k][1]); lock(TEACH[k][2]); }
-      function done() { st = ""; T.clear(); lock(null); }
-      T.on(function (ev, v) {
+      function hasCard(pre, name) {
+        var L = doc ? doc.querySelectorAll("#npan [data-n^='" + pre + ":'] .n") : [];
+        for (var j = 0; j < L.length; j++) if (L[j].textContent === name) return true;
+        return false;
+      }
+      function free() {   // 教えおわり：止めるのをやめ、自分で戦う
+        st = "free"; T.freeze(false); if (T.auto) T.auto(false); T.point(""); T.say(TXT.f1);
+        later(function () { if (st === "free") { st = ""; T.clear(); } }, 3000);
+      }
+      T.reset(); T.lock({ swap: false, order: false }); T.walk(true);
+      T.on(function (ev, v, v2) {
         if (!run || !run.zero) return;
-        if (ev === "battle-start" && v === 1) show("a");
-        else if (ev === "attack" && st === "a" && v >= 1) { show("g"); setTimeout(function () { if (st === "g") show("s"); }, 4000); }
-        else if (ev === "skill" && st === "s") done();
-        else if (ev === "battle-start" && v === 2) show("i");
-        else if (ev === "item" && st === "i") show("o");
-        else if (ev === "order" && st === "o") done();
-        else if (ev === "battle-start" && v >= 3) done();
-        else if (ev === "battle-end") done();
-        else if (ev === "mist-exit") { done(); run.floor = run.d.floors; setTimeout(stoneOut, 1200); }   // 出口の部屋を上へぬけた（試作の 0 白霧の森、12-28）→ 霧の神殿へ
+        if (ev === "battle-start") {
+          clearTimeout(wait); T.walk(false); T.freeze(true); if (T.auto) T.auto(true);
+          if (v === 1) show("a1", "atk");
+          else if (v === 2) {   // 技ゲージが満タンになるまで説明のまま（4秒は読む時間）。満タンの知らせ gauge-full か、gauge で見る（PR 75）
+            show("g", "none"); var t0 = Date.now();
+            var gw = setInterval(function () {
+              if (st !== "g") { clearInterval(gw); return; }
+              if (Date.now() - t0 > 4000 && (!T.gauge || T.gauge(0) >= 100)) { clearInterval(gw); if (hasCard("s", "応急処置")) show("s2", "skill:応急処置"); else show("s1", "sk"); }   // ステータスを押して技の札が開いていたら、そのまま選ぶ所へ
+            }, 200);
+          }
+          else if (v === 3) {
+            T.lock({});
+            if (st === "p") later(function () { if (st === "p") show("w", "swap:" + names[1]); }, 5000); else show("w", "swap:" + names[1]);
+          } else free();
+          return;
+        }
+        if (ev === "ambush") { show("p", "none"); return; }
+        if (ev === "battle-end") {
+          clearTimeout(wait); st = ""; T.clear(); T.freeze(false); if (T.auto) T.auto(false);
+          if (v === 1) T.walk(true); else if (v === 2) T.walk(true, { behind: true }); else { T.walk(false); T.lock({}); }
+          return;
+        }
+        if (ev === "mist-exit") { clearTimeout(wait); st = ""; T.clear(); T.walk(false); run.floor = run.d.floors; setTimeout(stoneOut, 1200); return; }
+        // 1回目
+        if (st === "a1" && ev === "attack") { show("a2", "atk"); return; }
+        if ((st === "a2" || st === "a3") && ev === "attack") {
+          if (v2 != null && v2 < 100) { show("a3", "atk"); return; }
+          show("e", ""); T.point("none"); T.enemyAct();   // 敵の攻撃のあいだは、どこも押せない（ない名前を指す）
+          later(function () { if (st === "e") show("i1", "it"); }, 3500);
+          return;
+        }
+        if (st === "i1" && ev === "item-open") { show("i2", "item:回復薬"); return; }
+        if (st === "i2" && ev === "item-pick") { show("i3", "use"); return; }
+        if ((st === "i1" || st === "i2" || st === "i3") && ev === "item") { free(); return; }
+        // 2回目
+        if (st === "s1" && ev === "skill-open") { st = "s2"; setTimeout(function () { if (st === "s2") show("s2", "skill:" + (hasCard("s", "応急処置") ? "応急処置" : npanName("s"))); }, 60); return; }   // 札が出るのを待ってから指す
+        if (st === "s2" && ev === "skill-pick") { show("s3", "lv:1"); return; }
+        if ((st === "s1" || st === "s2" || st === "s3") && ev === "skill") { show("s4", "none"); later(function () { if (st === "s4") free(); }, 4000); return; }
+        // 3回目
+        if (st === "o1" && ev === "skill-open") { show("o2", "order:" + names[0]); return; }
+        if (st === "o2" && ev === "order-open") { st = "o3"; setTimeout(function () { if (st === "o3") show("o3", "ord:" + npanName("q")); }, 60); return; }
+        if (st === "o3" && ev === "order-pick") { show("o4", "use"); return; }
+        if ((st === "o2" || st === "o3" || st === "o4") && ev === "order") { free(); return; }
+        if (st === "w" && ev === "swap") { show("o1", "sk"); return; }
       });
     });
   }
@@ -154,7 +219,9 @@ BD.scenes = BD.scenes || {};
     var s = BD.Save.get();
     if (run.floor >= run.d.floors) {
       clearInterval(timer); timer = 0; run.out = "stone";
-      s.dungeons[run.d.id] = { floor: run.d.floors, cleared: true }; s.flags.zero = true; BD.Save.write();
+      s.dungeons[run.d.id] = { floor: run.d.floors, cleared: true }; s.flags.zero = true;
+      if (BD.Grow) BD.Grow.apply(s, run);   // 0 の森の戦いの経験値・熟練度も、森をぬけたときに入れる
+      BD.Save.write();
       run = null; BD.go("temple", "zero");
       return;
     }
@@ -162,6 +229,18 @@ BD.scenes = BD.scenes || {};
     document.getElementById("dFloor").textContent = run.floor;
     var fr = wrap.querySelector("iframe"); if (fr) fr.src = fr.src;
     BD.note(run.d.name + "　" + run.floor + "階");
+  }
+
+  function wiped(T) {
+    if (!run.named || run.free) { setTimeout(function () { end("wipe"); }, 1200); return; }
+    var ov = BD.el("div", "ov2");
+    var box = BD.el("div", "box glass", "<h2>全滅した</h2>");
+    box.appendChild(BD.btn("部屋の前からやりなおす", function () {
+      wrap.removeChild(ov);
+      if (T.retry() !== false) run.used = run.named.used; else end("wipe");
+    }, "gold"));
+    box.appendChild(BD.btn("ダンジョンを出る", function () { end("wipe"); }, "gray"));
+    ov.appendChild(box); wrap.appendChild(ov);
   }
 
   function askOut() {
@@ -182,7 +261,8 @@ BD.scenes = BD.scenes || {};
     if (run.stone && run.floor >= run.d.floors) { st.cleared = true; st.camp = false; }   // いちばん奥（ボスの階ならボスをたおした）
     reach = startFloor(run.d, st);
     s.gold += run.gold;
-    s.last = { dungeon: run.d.id, name: run.d.name, orb: run.orb ? run.orb.c : "", from: run.start, to: reach, camp: !!st.camp && !st.cleared, why: why, stone: run.stone, kills: run.kills, gold: run.gold, at: new Date().toISOString() };
+    var grow = BD.Grow ? BD.Grow.apply(s, run) : [], gr = run.grow || {};   // レベル・熟練度の判定はここで1回（時間切れ・全滅でも。12-29 保護者）
+    s.last = { grow: grow, exp: gr.ex || 0, got: gr.g || 0, dungeon: run.d.id, name: run.d.name, orb: run.orb ? run.orb.c : "", from: run.start, to: reach, camp: !!st.camp && !st.cleared, why: why, stone: run.stone, kills: run.kills, gold: run.gold, at: new Date().toISOString() };
     BD.Save.write();
     run = null;
     BD.go("result");
@@ -207,14 +287,23 @@ BD.scenes = BD.scenes || {};
     }
   };
 
+  // 結果の画面：経験値・お金と、上がったレベル・熟練度
+  function growHtml(L) {
+    if (!L.exp && !L.got && !(L.grow && L.grow.length)) return "";
+    var h = "<div class='gains'><p>経験値 " + (L.exp || 0) + "　" + (L.got || 0) + "G</p>";
+    (L.grow || []).forEach(function (g) {
+      h += "<p><b>" + g.name + "</b>" + (g.lv[1] > g.lv[0] ? "　Lv " + g.lv[0] + " → " + g.lv[1] : "") + (g.up.length ? "　" + g.up.join("　") : "") + "</p>";
+    });
+    return h + "</div>";
+  }
   BD.scenes.result = {
     enter: function () {
       var L = BD.Save.get().last, r = BD.root();
-      var why = { time: "時間になった", exit: "自分で出た", stone: "導きの石から出た" }[L.why] || "";
+      var why = { time: "時間になった", exit: "自分で出た", stone: "導きの石から出た", wipe: "全滅した" }[L.why] || "";
       if (L.stone && L.why !== "stone") why += "（導きの石にはふれた）";
-      var box = BD.el("div", "box glass",
+      var box = BD.el("div", "box glass resbox",
         "<h2>冒険の結果</h2><p class='res'>" + L.name + (ORB[L.orb] ? "（" + ORB[L.orb].name + "）" : "") + "<br>" +
-        L.from + "階から　" + why + "<br>次は " + (L.camp ? "セーブポイントから" : L.to + "階から") + "</p>");
+        L.from + "階から　" + why + "<br>次は " + (L.camp ? "セーブポイントから" : L.to + "階から") + "</p>" + growHtml(L));
       box.appendChild(BD.btn("フェルン村へ", function () { BD.go("town"); }, "gold"));
       r.appendChild(box);
     }
