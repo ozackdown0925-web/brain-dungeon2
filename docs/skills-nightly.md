@@ -17,8 +17,10 @@
 
 ## 試しのページの作り方
 - ブランチ `claude/waza-nightly` に試しの写し `prototype/battle/waza-nightly.html` を置く。毎晩、まず main をマージし、**main の `prototype/terrain/terrain.html`（＝崖の部屋の試作の live）から作りなおして**、まだ OK の出ていない技・術を足す（12-19 の古い「技の試作（剣術）」は使わない）。
+- 試しのページ: https://claude.ai/artifact/U4ckXstvc338nucBvwKrQB （slug db2801d7-76a5-406a-85b5-f928cf9d3b74）。`node tools/make-waza-nightly.js`（ブランチ claude/waza-nightly）で作り、publish_files で index.html として出しなおす。差しこみは技・術ごとに1つの `put(...)` にまとめ、OK が出たら `node tools/make-waza-nightly.js --apply prototype/terrain/terrain.html`（live 写しも同じ）で同じ差しこみを入れて PR にし、道具からその差しこみを消す。
 - 写しは `TRAIN_START = true`（開いたらすぐ訓練場）。技・術は試作の設定でえらべるようにし、その夜の物を最初にえらんだ状態にする。
 
 ## 表（状態：作った／直し中／OK／本番に入った）
 | 日 | 技 | 術 | 状態 | メモ |
 |---|---|---|---|---|
+| 12-29 | 剣術3 居合斬り（剣のAセット1つ目） | 火 初級 ファイア（杖のAセット1つ目） | OK（12-29 保護者「いいと思います」）→ 崖の部屋の試作に入れる PR | 12-29 の直し：ファイア Lv1〜3 の玉 8/12/16・火炎の玉の形・Lv3 は光の筋＋衝撃の輪＋8本の火柱。居合は Lv2＝十字・Lv3＝ばつの追いの閃き（演出だけ）、ダメージは最後の閃きのあと1回（それまで相手は止まる）。数字は Claude の案：居合 倍率1/1.5/2.2・とどく長さ90/110/130・MP4・ゲージ15/25/35・待ち8秒・Lv3は通った所の敵も半分。ファイアはゲージ15/25/35・暗転0.3 |
