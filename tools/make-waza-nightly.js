@@ -25,7 +25,7 @@ put("iai-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
   "  var IAI = { g: [15, 25, 35], name: \"居合斬り\", lap: 0.4, max: 3, cd: [8, 8, 8], fx: \"iai\", mv: 0, mp: 4, ps: 0.4, tg: \"enemy\" };   // 12-29 剣術3（毎晩の技）\n" +
   "  var IAI_DMG = [24, 36, 53], IAI_REACH = [90, 110, 130];   // 倍率 1.0/1.5/2.2（連続斬りの 1.0＝24 にそろえる）・とどく長さ（ドット）\n" +
   "  var FIREJ = { g: [15, 25, 35], name: \"ファイア\", lap: 0.5, max: 3, cd: [3, 3, 3], fx: \"fireJ\", mv: 0, mp: 4, ps: 0.3, tg: \"enemy\", el: \"fire\", spell: true };   // 12-29 火の初級の術（毎晩の術）\n" +
-  "  var FIREJ_DMG = [24, 36, 53], FIREJ_R = [18, 28, 40], FIREJ_SZ = [5, 8, 11];   // 12-29 保護者：Lv1＝前の Lv3 の大きさ、Lv2・Lv3 はもっと大きく（ほかの術も同じ考えで）   // 倍率 1.0/1.5/2.2（シート）・当たったときの火の輪の大きさ（見た目だけ。範囲は単体）\n" +
+  "  var FIREJ_DMG = [24, 36, 53], FIREJ_R = [28, 40, 54], FIREJ_SZ = [8, 12, 16];   // 12-29 保護者：Lv1＝前の Lv3 の大きさ、Lv2・Lv3 はもっと大きく（ほかの術も同じ考えで）   // 倍率 1.0/1.5/2.2（シート）・当たったときの火の輪の大きさ（見た目だけ。範囲は単体）\n" +
   "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
 put("sets", "swordA: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]], swordB: [SKILLS.sword[3], SKILLS.sword[4], AID],",
   "swordA: [IAI, SKILLS.sword[3], SKILLS.sword[5]], swordB: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]],   /* 毎晩の試し：A＝その夜の技・決まった技 */");
