@@ -56,17 +56,23 @@ put("iai-update", "    } else if (M.k === \"spin\") {",
   "        M.end = M.t; P.x = Math.round(P.x); P.y = Math.round(P.y); var ib = 0; while (blocked(P.x, P.y) && ib++ < 40) { P.x -= Math.round(ca * 1.5) || 0; P.y -= Math.round(sa * 1.5) || 0; } P.fx = P.x; P.fy = P.y;\n" +
   "        c = pcenter(); M.x1 = c.x; M.y1 = c.y; P.leanX = Math.round(ca * 2); startSwing(P, ang, 160, 0.08, 3);\n" +
   "      } else if (!M.cut && M.t >= M.end + IW) {\n" +
-  "        M.cut = true; var ihit = 0;\n" +
-  "        effects.push({ type: \"iaiLine\", x0: M.x0, y0: M.y0, x1: M.x1, y1: M.y1, t: 0, max: 0.35 });\n" +
+  "        M.cut = true; M.hits = [];\n" +
+  "        effects.push({ type: \"iaiLine\", x0: M.x0, y0: M.y0, x1: M.x1, y1: M.y1, t: 0, max: 0.3 });\n" +
+  "        var IL = L === 1 ? [ang + Math.PI / 2] : L === 2 ? [ang + Math.PI / 4, ang - Math.PI / 4] : [], idl = 0.2;   // 12-29 保護者：Lv2＝一閃のあと十字にもう1閃、Lv3＝斜めに1回ずつ（演出だけ）\n" +
   "        TARGETS.forEach(function (t, j) {\n" +
   "          if (inactive(t)) return; var main = t === M.tg, on = M.passed.indexOf(j) >= 0;\n" +
-  "          if (!main && !(on && L === 2)) return; if (!main && !on) return;\n" +
-  "          var q = tcenter(t); effects.push({ type: \"iaiCut\", x: q.x, y: q.y, ang: ang, t: 0, max: 0.3 });\n" +
-  "          if (main && L >= 1) { var IL = L === 1 ? [ang + Math.PI / 2] : [ang + Math.PI / 4, ang - Math.PI / 4]; IL.forEach(function (sa, si) { var dl = 0.14 + si * 0.12; effects.push({ type: \"iaiSl\", x: q.x, y: q.y, ang: sa, dl: dl, t: 0, max: dl + 0.26, len: 32 + L * 4 }); }); }   // 12-29 保護者：Lv2＝一閃のあと縦にもう1閃、Lv3＝一閃のあと斜めに1回ずつ（演出だけ。ダメージは1回）\n" +
-  "          if (hitTarget(t, main ? IAI_DMG[L] : Math.round(IAI_DMG[L] / 2), L, null, \"slash\", ang)) ihit++;\n" +
+  "          if (!main && !(on && L === 2)) return;\n" +
+  "          var q = tcenter(t); effects.push({ type: \"iaiCut\", x: q.x, y: q.y, ang: ang, t: 0, max: 0.24 });\n" +
+  "          if (main) IL.forEach(function (sa, si) { var dl = 0.1 + si * 0.08; idl = dl + 0.16; effects.push({ type: \"iaiSl\", x: q.x, y: q.y, ang: sa, dl: dl, t: 0, max: dl + 0.18, len: 32 + L * 4 }); });\n" +
+  "          M.hits.push({ t: t, main: main });\n" +
   "        });\n" +
-  "        if (ihit) { freeze = STOPS[L] + 2; shake = 0.08 + L * 0.05; }\n" +
-  "        M.max = M.t + 0.25;\n" +
+  "        M.hitAt = M.t + idl;   // 12-29 保護者：ダメージは斬撃が終わったときに1回。それまで相手は止まる\n" +
+  "        M.hits.forEach(function (h) { if (!h.t.dummy) { h.t.stun = Math.max(h.t.stun || 0, idl + 0.05); h.t.kbx = 0; h.t.kby = 0; h.t.wind = 0; } h.t.flash = 0.06; });\n" +
+  "      } else if (M.cut && !M.done && M.t >= M.hitAt) {\n" +
+  "        M.done = true; var ihit = 0; P.leanX = 0;\n" +
+  "        M.hits.forEach(function (h) { if (!inactive(h.t) && hitTarget(h.t, h.main ? IAI_DMG[L] : Math.round(IAI_DMG[L] / 2), L, null, \"slash\", ang)) { ihit++; var q2 = tcenter(h.t); effects.push({ type: \"spark\", x: q2.x, y: q2.y, t: 0, max: 0.15, lv: L }); } });\n" +
+  "        if (ihit) { freeze = STOPS[L] + 3; shake = 0.1 + L * 0.06; }\n" +
+  "        M.max = M.t + 0.2;\n" +
   "      } else if (M.cut) P.leanX = 0;\n" +
   "    } else if (M.k === \"spin\") {");
 // 走りぬけは敵の体を通りぬける（壁だけ止まる）
@@ -112,6 +118,20 @@ put("iai-solid", "  function startMotion(fx, L, ang, et0) {",
   "    if (p > 0.45) { var sp2 = (p - 0.45) / 0.55; fxc.globalAlpha = 0.5 * (1 - sp2); fxc.fillStyle = \"#6a5a58\"; for (k2 = 0; k2 < 5; k2++) { var sa3 = k2 * 1.26 + 0.4; dotDisk(cx + Math.cos(sa3) * r * 0.45, cy + Math.sin(sa3) * r * 0.3 - sp2 * r * 0.5, Math.max(2, Math.round(r * 0.12 * (1 + sp2))), 0); } }   // けむり\n" +
   "    fxc.restore();\n" +
   "  }\n" +
+  "  function flameNova(x, y, r, p) {   // 12-29 保護者：ファイア Lv3 の爆発をかっこよく。光の筋 → 衝撃の輪 → 8本の火柱が立ちのぼる → 火の粉が弧をえがいて飛ぶ → けむり\n" +
+  "    var cx = Math.round(x), cy = Math.round(y), k, ez = 1 - Math.pow(1 - Math.min(1, p / 0.28), 3);\n" +
+  "    fxc.save();\n" +
+  "    if (p < 0.14) { var q = p / 0.14; fxc.globalAlpha = 1 - q; fxc.fillStyle = \"#ffffff\"; dotDisk(cx, cy, Math.round(r * (0.35 + 0.4 * q)), 0); fxc.fillStyle = \"#fff6c8\"; for (k = 0; k < 8; k++) { var ra = k * 0.785 + 0.2, rl = r * (0.6 + 0.9 * q) * (k % 2 ? 0.7 : 1); for (var s = 6; s < rl; s += 1) { var w = s < rl * 0.6 ? 1 : 0; fxc.fillRect(Math.round(cx + Math.cos(ra) * s), Math.round(cy + Math.sin(ra) * s * 0.78), 1 + w, 1 + w); } } fxc.globalAlpha = 1; }   /* はじめの光と8本の光の筋 */\n" +
+  "    if (p < 0.5) { var sr = r * (0.3 + 1.2 * Math.min(1, p / 0.4)), sw = p < 0.2 ? 2 : 1, n = Math.round(sr * 3); fxc.globalAlpha = 1 - p / 0.5; for (k = 0; k < n; k++) { var sa = k / n * 6.283; if ((k + Math.floor(p * 40)) % 4 === 0) continue; fxc.fillStyle = k % 3 ? \"#ffd050\" : \"#fff6c8\"; fxc.fillRect(Math.round(cx + Math.cos(sa) * sr), Math.round(cy + Math.sin(sa) * sr * 0.78), sw, sw); } fxc.globalAlpha = 1; }   /* 衝撃の輪（いちばん速く広がる） */\n" +
+  "    fxc.restore();\n" +
+  "    if (p < 0.3) flameBurst(x, y, r * 0.75, p / 0.3 * 0.6, false);   /* まん中の火の玉 */\n" +
+  "    if (p > 0.06 && p < 0.92) { var pq = (p - 0.06) / 0.86, ph = pq < 0.25 ? pq / 0.25 : 1 - (pq - 0.25) / 0.75, rr = r * (0.45 + 0.55 * ez);\n" +
+  "      for (k = 0; k < 8; k++) { var ca = k * 0.785 + 0.39, fz = Math.max(1, Math.round(r * 0.13 * ph * (k % 2 ? 0.85 : 1))); flameBall(cx + Math.cos(ca) * rr, cy + Math.sin(ca) * rr * 0.78 - pq * 4, 0, 1, fz, k * 40); } }   /* 8本の火柱（下が丸く、炎が上へゆらめく） */\n" +
+  "    fxc.save(); var g = 140;\n" +
+  "    for (k = 0; k < 14; k++) { var ea = k * 0.449 + (k % 3) * 0.2, sp = r * (1.6 + (k % 4) * 0.35), tt = p * 0.62, ex = cx + Math.cos(ea) * sp * tt, ey = cy + Math.sin(ea) * sp * tt * 0.78 - sp * 0.9 * tt + g * tt * tt; if (p > 0.95) break; fxc.globalAlpha = 1 - p * 0.8; fxc.fillStyle = k % 2 ? \"#ffd050\" : \"#ff8a2a\"; fxc.fillRect(Math.round(ex), Math.round(ey), 2, 2); fxc.fillStyle = \"#e8501a\"; fxc.fillRect(Math.round(ex - Math.cos(ea) * 2), Math.round(ey + 2), 1, 1); }   /* 火の粉（弧をえがいて落ちる） */\n" +
+  "    if (p > 0.5) { var sp2 = (p - 0.5) / 0.5; fxc.globalAlpha = 0.45 * (1 - sp2); fxc.fillStyle = \"#5a4c4a\"; for (k = 0; k < 7; k++) { var sa3 = k * 0.9 + 0.3; dotDisk(cx + Math.cos(sa3) * r * 0.6, cy + Math.sin(sa3) * r * 0.4 - sp2 * r * 0.6, Math.max(2, Math.round(r * 0.1 * (1 + sp2))), 0); } }   /* けむり */\n" +
+  "    fxc.restore();\n" +
+  "  }\n" +
   "  function dotDisk(x, y, r, w) { x = Math.round(x); y = Math.round(y); for (var dy = -r; dy <= r; dy++) { var hw = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)) + (w && dy % 2 ? 0.5 : 0)); fxc.fillRect(x - hw, y + dy, hw * 2, 1); } }   // 12-29 ドットの丸（術の玉）\n" +
   "  function iaiSolid(x, y) { var x0 = Math.floor((x + 2) / T), x1 = Math.floor((x + 13) / T), y0 = Math.floor((y + 4) / T), y1 = Math.floor((y + 15) / T); for (var r = y0; r <= y1; r++) for (var cc = x0; cc <= x1; cc++) if (solidTile(cc, r)) return true; return false; }\n" +
   "  function startMotion(fx, L, ang, et0) {");
@@ -124,7 +144,7 @@ put("fireJ-do", "    } else if (d.fx === \"fire\") {",
   "      arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * 290, vy: P.ay * 290, dist: 0, max: jmax, dmg: FIREJ_DMG[L], lv: L, pierce: false, hit: [], fire: true, el: \"fire\", fj: L + 1 });\n" +
   "    } else if (d.fx === \"fire\") {");
 put("fireJ-hit", "            effects.push({ type: \"spark\", x: a.x, y: a.y, t: 0, max: 0.15, lv: a.lv });\n            if (!a.pierce)",
-  "            effects.push({ type: \"spark\", x: a.x, y: a.y, t: 0, max: 0.15, lv: a.lv });\n            if (a.fj) effects.push({ type: \"fboom\", x: a.x, y: a.y, r: FIREJ_R[a.fj - 1], big: a.fj === 3, t: 0, max: a.fj === 3 ? 0.32 : 0.24 });\n            if (!a.pierce)");
+  "            effects.push({ type: \"spark\", x: a.x, y: a.y, t: 0, max: 0.15, lv: a.lv });\n            if (a.fj) { effects.push({ type: \"fboom\", x: a.x, y: a.y, r: FIREJ_R[a.fj - 1], big: a.fj === 3, t: 0, max: a.fj === 3 ? 0.62 : 0.24 }); if (a.fj === 3) { shake = Math.max(shake, 0.22); freeze = Math.max(freeze, 5); } }\n            if (!a.pierce)");
 put("fireJ-draw", "      if (ar.fire) {\n",
   "      if (ar.fj) { flameBall(ar.x, ar.y, Math.cos(an), Math.sin(an), FIREJ_SZ[ar.fj - 1], ar.dist); continue; }   // 12-29 ファイア：火炎の玉\n" +
   "      if (ar.fire) {\n");
@@ -143,7 +163,7 @@ put("fx-draw", "      } else if (e.type === \"parring\") {",
   "          fxc.save(); fxc.fillStyle = \"#ffffff\"; fxc.globalAlpha = sp3 < 0.75 ? 1 : 1 - (sp3 - 0.75) / 0.25; dotLine(e.x - Math.cos(e.ang) * e.len, e.y - Math.sin(e.ang) * e.len, e.ang, 0, sl * 2, sw3, 1);\n" +
   "          if (sp3 < 0.3) { var gs3 = Math.round(3 + sp3 * 10); fxc.fillRect(Math.round(e.x) - gs3, Math.round(e.y), gs3 * 2 + 1, 1); fxc.fillRect(Math.round(e.x), Math.round(e.y) - gs3, 1, gs3 * 2 + 1); } fxc.restore(); }\n" +
   "      } else if (e.type === \"fboom\") {   // 12-29 ファイア：当たると炎がはじける（火炎の玉と同じ描き方の炎の輪＋はじめの光＋火の粉＋けむり）\n" +
-  "        flameBurst(e.x, e.y, e.r, p, e.big);\n" +
+  "        if (e.big) flameNova(e.x, e.y, e.r, p); else flameBurst(e.x, e.y, e.r, p, false);\n" +
   "      } else if (e.type === \"parring\") {");
 // 仲間に命じる一覧は、12-29 から操作したときと同じ一覧（PR 77 の統一）なので、ここで足す必要はない
 put("tint", "    if (d.fx === \"fire\") return [\"255,170,110\", \"150,50,20\"];", "    if (d.fx === \"fire\" || d.fx === \"fireJ\") return [\"255,170,110\", \"150,50,20\"];");
