@@ -31,7 +31,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   background: #3a2a1c; border: 3px solid var(--accent); color: var(--accent); touch-action: none; }
 #atk.down { background: #5a3f1e; }
 #atk.dim { opacity: 0.38 !important; }
-#tutRing { position: absolute; z-index: 9; pointer-events: none; border-radius: 50%; border: 3px solid #ffe08a; box-shadow: 0 0 12px #ffd84a; display: none; animation: tutp 1s ease-in-out infinite; }
+#tutRing { position: fixed; z-index: 11; pointer-events: none; border-radius: 50%; border: 3px solid #ffe08a; box-shadow: 0 0 12px #ffd84a; display: none; animation: tutp 1s ease-in-out infinite; }
 @keyframes tutp { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.18); opacity: 0.55; } }
 #nmsg .gf .lv { font-size: 0.8em; margin-left: 0.6em; }
 .card .nmr .st { margin-left: 4px; padding: 0 4px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
@@ -302,9 +302,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   <button id="atk">攻撃</button>
   <button id="menuBtn">☰ メニュー</button>
   <button class="nb" id="nIt"></button><button class="nb" id="nSk"></button><button class="nb" id="nMn"></button>
-  <div id="npan"></div><div id="nband"></div><div id="nmsg"></div><div id="tutRing"></div><div id="bres"><div class="box"></div></div>
+  <div id="npan"></div><div id="nband"></div><div id="nmsg"></div><div id="bres"><div class="box"></div></div>
 </div>
 
+<div id="tutRing"></div><!-- 12-28 メニューの上にも出すので #app の外 -->
 <div id="menu" hidden>
   <div id="sheet">
     <h2>設定（試作用） <button id="close">とじる</button></h2>
@@ -1578,6 +1579,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     placeAllies();
     inBattle = false; retractT = 0; enc = null; banner = null;
     if (TRAIN) setupTrain();
+    if (cols === 46 && !TRAIN) tutRoom();
+  }
+  // 12-29 部屋に入った（本体へ）。ネームドのいる部屋は、入ったときの3人の状態をとっておく（全滅したら BD2T.retry() でここから）
+  function tutRoom() {
+    var id = TERRAIN === "forest" ? fRoom().id : 0, nm = TARGETS.some(function (t) { return !!t.named; });
+    if (nm) TUT.snap = { room: FROOM, enter: FENTER, ctrl: ctrl, ch: CHARS.map(function (C) { return { hp: C.hp, mp: C.mp, down: C.down, ag: C.ag, poison: C.poison, sts: JSON.stringify(C.sts || {}), w: C.w }; }) };
+    setTimeout(function () { tutEv("room", { id: id, named: nm }); }, 0);
   }
   // 12-19 訓練場：まわりが壁だけの広い部屋に、像を3体。像は動かず・攻撃せず・こわれない。入るとすぐ戦闘の形（ゲージが 100 までたまる）
   function setupTrain() {
@@ -1705,6 +1713,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!atkHeld) P.tapQ = false;
     if (!atkHeld && P.charge > 0 && !P.sk) {
       var hl = levelOf(P.charge);
+      if (!peaceShown) btUse(ctrl);
       if (!peaceShown) tutEv("attack", hl, Math.min(100, Math.round(P.charge / HFULL * 100)));   // 12-27 教える戦い（12-28 2つ目＝足もとの輪の%）
       if (HPCT === "old" || peaceShown) release(hl);
       else { ATKPOW = HPCT === "dmg" ? HMUL[hl] : HMUL[hl] / [1, 2, 3.4][hl]; ATKLV = hl; release(HPCT === "dmg" ? 0 : hl); ATKPOW = 1; ATKLV = -1; P.hwait = HWAIT; }
@@ -2295,6 +2304,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     P.sk = null; P.charge = 0; P.charging = false; P.dash = null; P.mot = null; P.lift = 0;
     for (var k = 0; k < 3; k++) if (!CHARS[k].down) { switchTo(k, true); return; }
     // 全員たおれた（試作なので全回復してやりなおし）
+    if (TUT.wipe) { TUT.wiped = true; tutEv("wipe", TUT.n); return; }   // 12-29 本体が決める（retry か、ダンジョンを出る）
     CHARS.forEach(function (c2) { c2.down = false; c2.hp = c2.hpMax; c2.mp = c2.mpMax; c2.poison = 0; });
     pops.push({ x: P.x + 8, y: P.y - 24, t: -0.6, val: "ぜんめつ…（試作なので全回復）", lv: 0, hurt: true });
   }
@@ -2355,7 +2365,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         }   // 12-26 戦闘が終わってもどったあと少しのあいだはエンカウントなし
         var c = tcenter(L), hit = false;
         partyList().forEach(function (m) { var mx = m.x + 8, my = m.y + 8, dx = c.x - mx, dy = c.y - my; if (!hit && seesAt(s, L, mx, my) && los(mx, my, c.x, c.y)) hit = true; });   // 仲間がテリトリーに入っても参戦してくる
-        if (hit) engage(si);
+        if (hit && !(TUT.walk && TUT.behind)) engage(si);   // 12-28 背後から近づくあいだは見つからない（ぶつかって先制）
         return;
       }
       var alive = squadAlive(s);
@@ -2369,7 +2379,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (inBattle && !any) {
       if (endWait <= 0) endWait = END_WAIT;   // 12-27 ユーザー：2秒→1秒に短く
       endWait -= dt;
-      if (endWait <= 0) { endWait = 0; if (BTRANS) trOut = { t: 0, max: TR_OUT, mid: false }; else { inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); if (BPAUSE) endPause = 0.8; tutEv("battle-end", TUT.n); } }   // 12-10：戦闘終了でも少し止まる
+      if (endWait <= 0) { endWait = 0; if (BTRANS) trOut = { t: 0, max: TR_OUT, mid: false }; else { inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); if (BPAUSE) endPause = 0.8; var bo2 = btOut(); BT = null; tutEv("battle-end", TUT.n, bo2); } }   // 12-10：戦闘終了でも少し止まる
     } else endWait = 0;
     if (retractT > 0) {
       retractT -= dt;
@@ -2389,7 +2399,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     enc = { t: 0, max: BTRANS ? TR_WAIT + TR_IN + TR_IN2 : BPAUSE ? 1.0 : 0.55, list: list, tr: BTRANS, pre: !!pre };   // 12-10：戦闘開始は少し長く止まる（前は0.55秒）
     if (!BTRANS) { if (pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a"); }
     TUT.n++; TUT.inB = false; if (pre) tutEv("ambush", TUT.n); tutEv("battle-start", TUT.n);
-    BT = { sq: list.slice(), kill: {}, order: [], ex: 0, g: 0, all: false };   // 12-26 演出ありは白くなりきったところで出す
+    BT = { sq: list.slice(), kill: {}, order: [], ex: 0, g: 0, all: false, use: [[], [], []], el: [[], [], []] };   // 12-26 演出ありは白くなりきったところで出す
     if (GAUGE) CHARS.forEach(function (C) { C.ag = pre && PRE_GAUGE ? 100 : Math.min(C.ag, 50); });   // 戦闘の始めはゲージ半分から（先制攻撃なら満タン）
     P.sk = null; P.charge = 0; P.charging = false;
   }
@@ -2863,7 +2873,15 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function gReady(ci) { return CHARS[ci].ag >= 100; }
   function supSk(d) { return !!d && (d.tg === "ally" || d.fx === "heal" || d.fx === "cure" || d.fx === "revive" || d.fx === "aid"); }
   function skReady(i) { if (!inBattle && FIELD_SUP && nuiOn()) { var d0 = SKILLS[curSet] && SKILLS[curSet][i]; return supSk(d0) && (!SKCD || cdA(ctrl + curSet)[i] <= 0); } return GAUGE ? gReady(ctrl) && (!SKCD || cdA(ctrl + curSet)[i] <= 0) : cdA(ctrl + curSet)[i] <= 0; }
-  function gUse(ci, sk, lv) { if (TRAIN && TFREE) return; var C = CHARS[ci]; C.ag = Math.max(0, C.ag - gCost(sk, lv)); C.agWas = false; }
+  // 12-29 本体（レベル・熟練度）へ：戦闘で使った武器の種類と術の属性を人ごとに（同じものは1回）
+  var ELJ = { fire: "火", water: "水", wind: "風", earth: "地", light: "光", dark: "闇" };
+  function btUse(ci, sk) {
+    if (!BT || ci < 0 || ci > 2) return;
+    if (sk && (sk.spell || sk.k === "spell" || sk.k === "spellH")) { var e = ELJ[sk.el] || sk.el; if (e && BT.el[ci].indexOf(e) < 0) BT.el[ci].push(e); return; }
+    var C = CHARS[ci], w = C.wkinds ? C.wkinds[C.w || 0] : C.wpns ? C.wpns[C.w || 0] : ""; if (w && BT.use[ci].indexOf(w) < 0) BT.use[ci].push(w);
+  }
+  function btOut() { var B = BT; if (!B) return null; var k = {}; for (var n in B.kill) k[n] = B.kill[n]; return { ex: B.ex, g: B.g, kill: k, use: B.use.map(function (a) { return a.slice(); }), el: B.el.map(function (a) { return a.slice(); }) }; }
+  function gUse(ci, sk, lv) { btUse(ci, sk); if (TRAIN && TFREE) return; var C = CHARS[ci]; C.ag = Math.max(0, C.ag - gCost(sk, lv)); C.agWas = false; }
   var agShown = ["", "", ""];
   function updateGauge(dt) {
     CHARS.forEach(function (C, k) {
@@ -2874,6 +2892,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var capG = inBattle || enc ? 100 : 50;   // 戦闘の外（はじまる前）は半分の50で止まる（12-10）
       if (C.ag > capG) C.ag = capG;
       if (!hold && C.ag < capG) C.ag = Math.min(capG, C.ag + GR * dt * (SLOW[k] > 0 ? 0.5 : 1));   // 12-26 おそくなる：技ゲージのたまり方も半分
+      var full = C.ag >= 100; if (full && !C.agFullEv && inBattle) tutEv("gauge-full", C.name); C.agFullEv = full;   // 12-28 チュートリアル：満タンになったとき
     });
     for (var i = 0; i < 3; i++) {
       var C2 = CHARS[i], key = Math.floor(C2.ag) + (C2.ag >= 100 ? "f" : "");
@@ -3647,6 +3666,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var timerLeft = 300, timerEl = document.querySelector("#timer b");
 
   function update() {
+    if (TUT.wiped) return;   // 12-29 全滅：本体の返事を待つあいだは止まる
     // 12-10：戦闘の外では攻撃ボタンだけ（先制攻撃用）。戦闘が始まると技・A/B も出る（仲間の技えらびなどで使うときは出す）
     var pc = PEACE_BTN && !inBattle && !document.documentElement.className;
     if (pc !== peaceShown) { peaceShown = pc; document.body.classList.toggle("peace", pc); }
@@ -3695,7 +3715,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     updateItemFx();
     CHARS.forEach(function (C) { if (C.icd > 0) C.icd -= 1 / 60; });   // 道具の待ち時間（人ごと）
     if (nItCd > 0) nItCd -= 1 / 60;   // 12-21 道具ボタンの待ち
-    updateSts(1 / 60); tutTick();
+    updateSts(1 / 60);
     refreshMenuBtn();
     refreshSkillButtons();
     refreshAtkBtn();
@@ -3712,6 +3732,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (runOut && !inBattle) spd = spd * 1.5;          // 戦闘の前は走る（1.5倍）   // ためている間はゆっくり、振ったあとは少し止まる
     if (mode === "old") updateOld(d);
     else if (mode === "a") updateA(d);
+    else if (TUT.walk && !inBattle && TUT.tw) tutMove();   // 12-28 自動の歩き：さがした道をそのまま進む（ぶつかり判定のすべりを使わない）
     else updateB(d);
     spd = base;
     updateEffects();
@@ -5734,7 +5755,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var TRW = 64, TRH = 80, TRFX = 32, TRFY = 74;   // 木の絵の大きさと、幹の根もと（足もと）の位置
   function forestOn() { return roomCols === 46 && TERRAIN === "forest"; }
   function mistOut() {   // 12-28 0 白霧の森の出口：上へぬけると霧の神殿（本体ではここで神殿へ。試作は知らせて少しもどす）
-    note("森をぬけた。この先は霧の神殿", "info"); tutEv("mist-exit", TUT.n);
+    note("森をぬけた。この先は霧の神殿", "info"); TUT.walk = false; tutEv("mist-exit", TUT.n);   // 12-28 自動の歩きはここで終わり
     P.y = T * 4; roomFade = 0.5;
   }
   // 12-28 保護者「ダンジョンにこういう感じのエフェクトを」：地形ごとの空気（画面に固定の層。粒は時間だけで決まるので持ち物なし・軽い）
@@ -6395,14 +6416,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1a1420"; ctx.fillText(lab, c.x + 1, a.y - (big ? 17 : 9)); ctx.fillStyle = "#a8f0b0"; ctx.fillText(lab, c.x, a.y - (big ? 18 : 10));
   }
 
-  function allySkill(a) { if (TRAIN) return; HITBY = a.ci; var n0 = arrows.length; allySkill0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
+  function allySkill(a) { if (TRAIN) return; btUse(a.ci); HITBY = a.ci; var n0 = arrows.length; allySkill0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
   function allySkill0(a) {
     var c = { x: a.x + 8, y: a.y + 4 }, r = roleOf(a.ci), ang = Math.atan2(a.aimy, a.aimx), k;
     if (r === "sword") { startSwing(a, ang, 360, 0.3, 1.6); effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 34, arc: 360, t: 0, max: 0.3, lv: 1 }); swordHit(c, ang, 34, 360, 18, 1, 4); }
     else if (r === "archer") { for (k = -1; k <= 1; k++) { var a2 = ang + k * 0.2; arrows.push({ x: c.x, y: c.y, vx: Math.cos(a2) * 240, vy: Math.sin(a2) * 240, dist: 0, max: 170, dmg: 10, lv: 1, pierce: false, hit: [] }); } }
     else arrows.push({ x: c.x, y: c.y, vx: a.aimx * 170, vy: a.aimy * 170, dist: 0, max: 200, dmg: 26, lv: 2, pierce: false, hit: [], fire: true });
   }
-  function allyAttack(a) { if (TRAIN) return; HITBY = a.ci; var n0 = arrows.length; allyAttack0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
+  function allyAttack(a) { if (TRAIN) return; btUse(a.ci); HITBY = a.ci; var n0 = arrows.length; allyAttack0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
   function allyAttack0(a) {
     var c = { x: a.x + 8, y: a.y + 4 }, r = roleOf(a.ci);
     if (r === "sword") {
@@ -7259,19 +7280,20 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var nmsg = document.getElementById("nmsg"), nmKey = "";
   function nMsg() {
     var L = [], k, n;
-    if (TUT.text && !(dark && dark.show) && !nuiSel()) L.push({ c: "gf", h: TUT.text, col: "#fff", op: 1 });   // 12-27 教える文（同じガラスの枠）
+    if (TUT.text && !(dark && dark.show)) L.push({ c: "gf", h: TUT.text, col: "#fff", op: 1 });   // 12-27 教える文（同じガラスの枠）
     if (dark && dark.show) L.push({ c: "gf big", h: dark.lim ? dark.name : skTxt(dark.name, dark.lv), col: dark.lim ? "#ffe9a0" : "#fff", op: 1 });
     else if (!nuiSel()) {
       var t = namedInFight();
       if (t) L.push({ c: "gf", h: t.named + "  Lv" + t.lv + "<span class='hpb'><b style='width:" + Math.round(t.hp / t.max * 100) + "%'></b></span>", col: lvCol(t.lv), op: 1 });
       for (k = 0; k < notes.length; k++) { n = notes[k]; var K = NK[n.k]; L.push({ c: "gf" + (n.k === "big" ? " big" : ""), h: n.text + (n.sub ? "<span class='sub'>" + n.sub + "</span>" : ""), col: K.fg, op: Math.max(0, Math.min(1, n.t / 0.1, (K.life - n.t) / 0.3)) }); }
     }
-    var key = L.map(function (q) { return q.c + q.h + q.col; }).join("|");
+    var bOn = nband.className.indexOf("on") >= 0 ? nband.offsetHeight + 6 : 0;   // 12-28 札をえらぶあいだは上の帯の下に教える文
+    var key = L.map(function (q) { return q.c + q.h + q.col; }).join("|") + "@" + bOn;
     if (key !== nmKey) {
       nmKey = key;
       nmsg.innerHTML = L.map(function (q) { return "<div class='" + q.c + "' style='color:" + q.col + "'>" + q.h + "</div>"; }).join("");
       var r = cv.getBoundingClientRect(), ar = document.getElementById("app").getBoundingClientRect();
-      nmsg.style.left = Math.round(r.left - ar.left + r.width / 2) + "px"; nmsg.style.top = Math.round(r.top - ar.top + 8) + "px";
+      nmsg.style.left = Math.round(r.left - ar.left + r.width / 2) + "px"; nmsg.style.top = Math.round(r.top - ar.top + 8 + bOn) + "px";
     }
     for (k = 0; k < L.length; k++) { var ch2 = nmsg.children[k]; if (ch2) { var o2 = String(Math.round(L[k].op * 20) / 20); if (ch2.style.opacity !== o2) ch2.style.opacity = o2; } }
   }
@@ -7466,24 +7488,70 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     TARGETS.forEach(function (t) { if (inactive(t) || !SQ[t.sq].engaged || t.dummy) return; var q = tcenter(t), d = (q.x - c.x) * (q.x - c.x) + (q.y - c.y) * (q.y - c.y); if (d < bd) { bd = d; best = t; } });
     if (!best) return; best.tutAct = 8; best.markCi = ctrl; best.mark = null; best.cd = 0;
   }
+  // 12-28 自動の歩き：マスで道をさがす（木や岩をよける）。gx,gy＝P の行き先（ドット）。着いたら null
+  function tutGo(gx, gy) {
+    var gc = Math.round(gx / T), gr = Math.round(gy / T), sc = Math.round(P.x / T), sr = Math.round(P.y / T);
+    if (sc === gc && sr === gr) { var ex = gx - P.x, ey = gy - P.y; TUT.tw = [Math.round(gx), Math.round(gy)]; if (Math.abs(ex) < 2 && Math.abs(ey) < 2) { TUT.tw = null; return null; } return Math.abs(ex) >= Math.abs(ey) ? { x: ex > 0 ? 1 : -1, y: 0 } : { x: 0, y: ey > 0 ? 1 : -1 }; }
+    var key = gc + "," + gr + "," + FROOM;
+    if (!TUT.path || TUT.pk !== key || (TUT.pt2 = (TUT.pt2 || 0) + 1) > 30) {
+      TUT.pt2 = 0; TUT.pk = key; TUT.path = null;
+      var prev = {}, q = [[sc, sr]], k0 = sc + "," + sr, found = false; prev[k0] = null;
+      while (q.length && !found) {
+        var cur = q.shift(), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (var d = 0; d < 4; d++) {
+          var nc = cur[0] + D4[d][0], nr = cur[1] + D4[d][1], nk = nc + "," + nr;
+          if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS || nk in prev) continue;
+          if (solidTile(nc, nr) && !(nc === gc && nr === gr)) continue;
+          prev[nk] = cur[0] + "," + cur[1]; q.push([nc, nr]);
+          if (nc === gc && nr === gr) { found = true; break; }
+        }
+      }
+      if (found) { var L = [], kk = gc + "," + gr; while (kk && kk !== k0) { var ps = kk.split(","); L.unshift([+ps[0], +ps[1]]); kk = prev[kk]; } TUT.path = L; }
+    }
+    var P0 = TUT.path; if (!P0 || !P0.length) { TUT.tw = null; return { x: 0, y: 0 }; }
+    while (P0.length > 1 && Math.abs(P0[0][0] * T - P.x) < 6 && Math.abs(P0[0][1] * T - P.y) < 6) P0.shift();   // 近くまで来たら次のマスへ（最後のマスはぴったりまで）
+    if (P0.length === 1 && Math.abs(P0[0][0] * T - P.x) < 2 && Math.abs(P0[0][1] * T - P.y) < 2) P0.shift();
+    if (!P0.length) { TUT.tw = null; return { x: 0, y: 0 }; }
+    TUT.tw = [P0[0][0] * T, P0[0][1] * T];
+    var dx = P0[0][0] * T - P.x, dy = P0[0][1] * T - P.y, mx = dx ? { x: dx > 0 ? 1 : -1, y: 0 } : null, my = dy ? { x: 0, y: dy > 0 ? 1 : -1 } : null;
+    if (TUT.gx === Math.round(P.x) && TUT.gy === Math.round(P.y)) TUT.gs = (TUT.gs || 0) + 1; else TUT.gs = 0;   // 動けていない
+    TUT.gx = Math.round(P.x); TUT.gy = Math.round(P.y);
+    if (mx && my) { var okx = !blocked(P.x + mx.x * 2, P.y), oky = !blocked(P.x, P.y + my.y * 2), pick = Math.abs(dx) >= Math.abs(dy) ? mx : my; if (okx && !oky) pick = mx; else if (oky && !okx) pick = my; if (TUT.gs > 5) pick = pick === mx ? my : mx; return pick; }   // 動ける向きを先に。止まったらもう一方
+    if (TUT.gs > 5) { TUT.path = null; if (mx) return { x: 0, y: Math.round(P.y / T) * T > P.y ? 1 : -1 }; if (my) return { x: Math.round(P.x / T) * T > P.x ? 1 : -1, y: 0 }; }   // マスの線にそろえる
+    return mx || my || { x: 0, y: 0 };
+  }
+  function tutMove() {
+    var w = TUT.tw, sp = spd / 60, dx = w[0] - P.x, dy = w[1] - P.y, ox = P.x, oy = P.y;
+    if (dx) P.x += Math.max(-sp, Math.min(sp, dx)); else if (dy) P.y += Math.max(-sp, Math.min(sp, dy));
+    P.fx = P.x; P.fy = P.y; P.acc = 0;
+    if (dx || dy) { setFace(dx ? (dx > 0 ? 1 : -1) : 0, dx ? 0 : (dy > 0 ? 1 : -1)); walked(Math.abs(P.x - ox) + Math.abs(P.y - oy)); }
+  }
+  function tutExitDir() {   // 出口の前（FDOOR_IN）まで行ってから、出口の向きへまっすぐ。0 の森の出口の部屋は上へ（mist-exit）
+    if (!forestOn() || roomFade > 0.25) { TUT.tw = null; return { x: 0, y: 0 }; }
+    var D = fRoom().doors || {}, side = null, sides = ["t", "r", "l", "b"];
+    if (MISTF && fRoom().kind === "exit") side = "t";
+    else for (var i = 0; i < sides.length; i++) if (D[sides[i]] != null && sides[i] !== FENTER) { side = sides[i]; break; }
+    if (!side) return { x: 0, y: 0 };
+    var F = FDOOR_IN[side], V = { t: [0, -1], b: [0, 1], l: [-1, 0], r: [1, 0] }[side];
+    var dk = FROOM + side;
+    if (TUT.dk === dk) { TUT.tw = [P.x + V[0] * 8, P.y + V[1] * 8]; return { x: V[0], y: V[1] }; }   // 出口の前に着いたら、あとはまっすぐ外へ（部屋がかわるまで）
+    var g = tutGo(F[0] * T, F[1] * T);
+    if (!g) { TUT.dk = dk; TUT.tw = [P.x + V[0] * 8, P.y + V[1] * 8]; return { x: V[0], y: V[1] }; }
+    return g;
+  }
   function tutWalkDir() {   // 戦闘の外：いちばん近い、まだ戦っていない敵の組のかしらへ（behind＝かしらの背後にまわってから）
+    TUT.tw = null;
     if (inBattle || enc || trOut || P.busy > 0) return { x: 0, y: 0 };
     var c = pcenter(), best = null, bd = 1e9;
     SQ.forEach(function (sq) { if (sq.cleared || sq.engaged) return; var L = TARGETS[sq.members[0]]; if (!L || inactive(L)) return; var q = tcenter(L), d = (q.x - c.x) * (q.x - c.x) + (q.y - c.y) * (q.y - c.y); if (d < bd) { bd = d; best = L; } });
-    if (!best) return { x: 0, y: 0 };
+    if (!best) return tutExitDir();   // 12-28 敵の組がない部屋：次の部屋への出口へ
     var q = tcenter(best), gx = q.x, gy = q.y;
     if (TUT.behind) {
       var lk = best.look || 0, bx = q.x - Math.cos(lk) * 34, by = q.y - Math.sin(lk) * 34;
       var dB = Math.sqrt((bx - c.x) * (bx - c.x) + (by - c.y) * (by - c.y));
       if (dB > 10 && !TUT.inB) { gx = bx; gy = by; } else TUT.inB = true;   // まず背後の点へ、着いたらかしらへ
     }
-    var dx = gx - c.x, dy = gy - c.y;
-    if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return { x: 0, y: 0 };
-    var ax = Math.abs(dx) >= Math.abs(dy);
-    if (TUT.lx === Math.round(P.x) && TUT.ly === Math.round(P.y)) TUT.stk = (TUT.stk || 0) + 1; else TUT.stk = 0;
-    TUT.lx = Math.round(P.x); TUT.ly = Math.round(P.y);
-    if (TUT.stk > 6 && TUT.stk < 40) ax = !ax; else if (TUT.stk >= 40) TUT.stk = 0;
-    return ax ? { x: dx > 0 ? 1 : -1, y: 0 } : { x: 0, y: dy > 0 ? 1 : -1 };
+    return tutGo(gx - 8, gy - 4) || { x: 0, y: 0 };   // ぶつかる所（中心どうし）へ。木や岩はよける
   }
   // 12-28 本体のパーティ（名前・Lv・HP・SP・武器・付けた魔宝石の術）を試作のキャラに入れる。術の動きは仮（属性の色の玉／回復の光）
   var KMAP = { sword: "sword", dagger: "sword", great: "sword", spear: "sword", axe: "sword", fist: "sword", bow: "bow", staff: "staff" };
@@ -7498,7 +7566,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (o.weapons) {
         var ks = [], ns = [];
         o.weapons.forEach(function (w) { if (w && KMAP[w.kind]) { ks.push(KMAP[w.kind]); ns.push(w.name); } });
-        if (ks.length) { C.wpns = ks; C.wnames = ns; C.w = Math.min(ks.length - 1, o.hold || 0); }
+        if (ks.length) { C.wpns = ks; C.wnames = ns; C.wkinds = o.weapons.filter(function (w) { return w && KMAP[w.kind]; }).map(function (w) { return w.kind; }); C.w = Math.min(ks.length - 1, o.hold || 0); }
       }
       var sp = [], so = [];
       (o.spells || []).forEach(function (q) {
@@ -7506,7 +7574,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (sp.length >= 3) return;
         sp.push(ally ? { g: [25, 35, 50], name: q.name, lap: 0.8, max: 3, cd: [5, 6, 7], fx: "heal", mv: 0, mp: 6 + rk * 4, tg: "ally", el: el, spell: true }
                      : { g: [15, 25, 35], name: q.name, lap: 0.5, max: 3, cd: [2.5, 3, 3.5], fx: "spell", mv: 0, mp: 4 + rk * 2, tg: line ? null : "enemy", el: el, line: line, pw: 1 + (rk - 1) * 0.35, spell: true });
-        so.push(ally ? { k: "spellH", g: [25, 35, 50], name: q.name, mp: 6 + rk * 4, tg: "ally" } : { k: "spell", g: [15, 25, 35], name: q.name, mp: 4 + rk * 2, tg: line ? "" : "enemy", el: el, line: line, pw: 1 + (rk - 1) * 0.35 });
+        so.push(ally ? { k: "spellH", g: [25, 35, 50], name: q.name, mp: 6 + rk * 4, tg: "ally", el: el } : { k: "spell", g: [15, 25, 35], name: q.name, mp: 4 + rk * 2, tg: line ? "" : "enemy", el: el, line: line, pw: 1 + (rk - 1) * 0.35 });
       });
       while (sp.length < 3) sp.push(null);
       ["sword", "bow", "staff"].forEach(function (k) { SKILLS[k + "S" + i] = sp; });
@@ -7531,8 +7599,20 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function tutEv(ev, v, v2) { for (var i = 0; i < TUT.fn.length; i++) { try { TUT.fn[i](ev, v, v2); } catch (e) {} } }
   window.BD2T = {
+    room: function () { return { id: TERRAIN === "forest" ? fRoom().id : 0, named: TARGETS.some(function (t) { return !!t.named; }) }; },   // 12-29 今の部屋（最初の部屋は "room" が読みこみの前に出るので）
+    wipe: function (on) { TUT.wipe = !!on; if (!on) TUT.wiped = false; },   // 12-29 全滅したら止まって "wipe"
+    retry: function () {   // 12-29 いちばん新しいネームドの部屋に入る直前にもどす
+      var S = TUT.snap; if (!S) return false;
+      TUT.wiped = false; BT = null; trOut = null; dark = null; endWait = 0; endPause = 0; bossKO = null; freeze = 0; itemFx = null;
+      if (bresEl.className) bresEl.className = "";
+      S.ch.forEach(function (o, i) { var C = CHARS[i]; C.hp = o.hp; C.mp = o.mp; C.down = o.down; C.ag = o.ag; C.poison = o.poison; C.sts = JSON.parse(o.sts); C.w = o.w; });
+      if (S.ctrl !== ctrl) { if (CHARS[S.ctrl].down) CHARS[S.ctrl].down = false; switchTo(S.ctrl, true); }
+      if (TERRAIN === "forest") goForest(S.room, S.enter); else buildRoom(46);
+      syncWpn(); refreshCards(); return true;
+    },
     on: function (f) { TUT.fn.push(f); }, say: function (t) { TUT.text = t || ""; }, point: function (b) { TUT.pt = b || ""; }, clear: function () { TUT.text = ""; TUT.pt = ""; },
     reset: function () { TUT.n = 0; TUT.text = ""; TUT.pt = ""; TUT.auto = false; }, count: function () { return TUT.n; },
+    gauge: function (i) { var C = CHARS[i || 0]; return C ? Math.round(C.ag || 0) : 0; },   // 12-28 技ゲージの今の値（0〜100）
     party: function (list) { try { setParty(list); } catch (e) { if (window.console) console.log("BD2T.party", e); } },
     auto: function (on) { TUT.auto = !!on; if (on) { keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = ""; } },   // 12-28 自動で動かす
     // 12-28 保護者のチュートリアルの直し（本体の担当から）
@@ -7559,7 +7639,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (k === "order") { for (var c = 0; c < 3; c++) if (CHARS[c].name === v) return npan.querySelector("[data-n='t:" + c + "']"); return null; }
     if (k === "lv") return atkBtn;
     if (k === "card") { for (var c2 = 0; c2 < 3; c2++) if (CHARS[c2].name === v) return document.getElementById("c" + c2); return null; }
-    if (k === "swap") return menuOpen ? document.querySelector("button[data-act='c:swap']") : document.getElementById("nMn");
+    if (k === "swap") {   // 12-28 交代：メニューボタン → 交代 → 人の名前（swap:名前。名前なしは交代できるいちばん上の人）
+      if (!menuOpen) return document.getElementById("nMn");
+      if (path[0] !== "swap") return document.querySelector("button[data-act='c:swap']");
+      for (var c3 = 0; c3 < 3; c3++) if ((v ? CHARS[c3].name === v : c3 !== ctrl && !CHARS[c3].down)) return document.querySelector("button[data-act='n:" + c3 + "']");
+      return null;
+    }
     return document.getElementById(TUT_EL[k] || pt);
   }
   // 12-28 指していないボタンは押せない（point を消すと自由）。十字キーと画面のタップも止める
@@ -7575,8 +7660,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var r = document.getElementById("tutRing"), el = tutFind(TUT.pt);
     if (!el || !el.offsetParent) { if (r.style.display !== "none") r.style.display = "none"; return; }
     var bb = el.getBoundingClientRect(); r.style.borderRadius = bb.width > bb.height * 1.3 ? "10px" : "50%";
-    var b = el.getBoundingClientRect(), ar = document.getElementById("app").getBoundingClientRect(), m = 5;
-    r.style.display = "block"; r.style.left = (b.left - ar.left - m) + "px"; r.style.top = (b.top - ar.top - m) + "px"; r.style.width = (b.width + m * 2 - 6) + "px"; r.style.height = (b.height + m * 2 - 6) + "px";
+    var b = el.getBoundingClientRect(), m = 5;
+    r.style.display = "block"; r.style.left = (b.left - m) + "px"; r.style.top = (b.top - m) + "px"; r.style.width = (b.width + m * 2 - 6) + "px"; r.style.height = (b.height + m * 2 - 6) + "px";
   }
   function tutDemo() {   // 試作のためし。文は仮
     TUT.demo = true; BD2T.reset(); var st = "";
@@ -7787,7 +7872,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var bx = bresEl.firstChild, r = cv.getBoundingClientRect(); bx.innerHTML = h; bx.style.left = Math.round(r.left + r.width / 2) + "px"; bx.style.top = Math.round(r.top + r.height / 2) + "px";
     bresEl.className = "on"; bresEl.t0 = performance.now(); sfx2("battle.win");
   }
-  function closeResult() { if (!trOut || !trOut.wait || performance.now() - (bresEl.t0 || 0) < 400) return; bresEl.className = ""; trOut.wait = false; BT = null; sfx2("ui.next"); tutEv("battle-end", TUT.n); }   // 12-26 結果の枠をとじるタップはメッセージ送りの音
+  function closeResult() { if (!trOut || !trOut.wait || performance.now() - (bresEl.t0 || 0) < 400) return; bresEl.className = ""; trOut.wait = false; var bo = btOut(); BT = null; sfx2("ui.next"); tutEv("battle-end", TUT.n, bo); }   // 12-26 結果の枠をとじるタップはメッセージ送りの音
   bresEl.addEventListener("click", closeResult);
   bresEl.addEventListener("touchend", function (e) { e.preventDefault(); closeResult(); });
   window.addEventListener("keydown", function (e) { if (bresEl.className && (e.key === "Enter" || e.key === " " || e.key === "z" || e.key === "j")) closeResult(); });
@@ -8326,6 +8411,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var stepped = false;
     var st = STEP / (inBattle || dark ? GSPD : 1);   // 12-11 ゆっくりは戦闘中だけ
     while (lag >= st) { update(); if (WIDE_T > 0) WIDE_T -= 1 / 60; if (roomFade > 0) roomFade -= 1 / 60; checkExit(); lag -= st; stepped = true; }
+    tutTick();   // 12-28 札をえらぶあいだ（時間が止まっている）も輪を札に合わせる
     if (stepped || menuOpen) draw();          // 120コマの画面でも描くのは60コマまで（iPad で軽くするため）
     requestAnimationFrame(frame);
   }
