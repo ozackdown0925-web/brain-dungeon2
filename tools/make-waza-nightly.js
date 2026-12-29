@@ -26,16 +26,16 @@ if (!APPLY) out = out.replace(/<meta name="claude:search" content="[^"]*">/, '<m
 // 剣を持ち、HP が満タンのとき、ふつうの攻撃の斬撃が風の刃になって前へ飛ぶ（斬・風）。技では出ない。
 // 試作では設定「風神剣」で なし/Lv1/Lv2/Lv3 をえらぶ（試しのページは Lv1 から）。HP を減らすボタンで「満タンでないと出ない」をたしかめる。
 put("fz-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
-  "  var FUJIN = FUJIN0, FUJIN_MUL = [1, 1, 1], FUJIN_LEN = [80, 120, 160], FZHIT = [];   // 12-30 風神剣（パッシブ）：-1＝なし。ふつうの攻撃の何倍（12-30 保護者：ふつうの攻撃の威力そのまま）・飛ぶ長さ（ドット）\n" +
+  "  var FUJIN = FUJIN0, FUJIN_MUL = [0.5, 0.5, 0.5], FUJIN_LEN = [80, 120, 160], FZHIT = [];   // 12-30 風神剣（パッシブ）：-1＝なし。遠くへ飛んだ刃はふつうの攻撃の何倍か（近くはふつうの攻撃そのまま。12-30 保護者：遠くは威力を落とす・HP 90%以上かつ ため100%のときだけ・つらぬくのは Lv3 だけ）・飛ぶ長さ（ドット）\n" +
   "  var FWAVE = { g: [20, 30, 40], name: \"フレイムウェーブ\", lap: 0.6, max: 3, cd: [6, 6, 6], fx: \"fwave\", mv: 0, mp: 5, ps: 0.4, el: \"fire\", spell: true };   // 12-30 火の初級の術2つ目（毎晩の術）。前へまっすぐ走る炎の波・通った敵ぜんぶに当たる\n" +
   "  var FWAVE_DMG = [24, 24, 36], FWAVE_LEN = [120, 150, 150], FWAVE_HW = [10, 16, 16], FWAVE_SZ = [5, 6, 8];   // 倍率 1/1/1.5（シート）・走る長さ・はば（半分）・炎の大きさ（Lv で大きく＝12-29 の決まり）\n" +
   "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
 put("fz-lvl", "var FUJIN = FUJIN0", "var FUJIN = " + (APPLY ? "-1" : "0"));
 put("fz-shoot", "      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV]",
-  "      if (FUJIN >= 0 && !melee0 && CHARS[ctrl] && CHARS[ctrl].hp >= CHARS[ctrl].hpMax) { var fzd = Math.max(1, Math.round(s.dmg * ATKPOW * FUJIN_MUL[FUJIN])); arrows.push({ x: c.x + P.ax * 10, y: c.y + P.ay * 10, vx: P.ax * 230, vy: P.ay * 230, dist: 0, max: FUJIN_LEN[FUJIN], dmg: fzd, lv: lv, pierce: true, hit: FZHIT.slice(), el: \"wind\", kind: \"slash\", fz: FUJIN + 1 }); } FZHIT = [];   // 12-30 風神剣：HP 満タンなら風の刃が飛ぶ（つらぬく）。近くで斬った敵には当てない＝近くも遠くも1回だけ\n" +
+  "      if (!melee0 && fzReady(lv)) { var fzd = Math.max(1, Math.round(s.dmg * ATKPOW * FUJIN_MUL[FUJIN])); arrows.push({ x: c.x + P.ax * 10, y: c.y + P.ay * 10, vx: P.ax * 230, vy: P.ay * 230, dist: 0, max: FUJIN_LEN[FUJIN], dmg: fzd, lv: lv, pierce: FUJIN === 2, hit: FZHIT.slice(), el: \"wind\", kind: \"slash\", fz: FUJIN + 1 }); } FZHIT = [];   // 12-30 風神剣：HP 満タンなら風の刃が飛ぶ（つらぬく）。近くで斬った敵には当てない＝近くも遠くも1回だけ\n" +
   "      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV]");
 put("fz-melee", "if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, null, \"slash\", ang)) hit = true;",
-  "var fzOn = FUJIN >= 0 && !melee0 && CHARS[ctrl] && CHARS[ctrl].hp >= CHARS[ctrl].hpMax; if (fzOn) FZHIT.push(TARGETS.indexOf(t)); if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, fzOn ? \"wind\" : null, \"slash\", ang)) hit = true;   /* 12-30 風神剣：近くの斬撃も 斬＋風 */");
+  "var fzOn = !melee0 && fzReady(lv); if (fzOn) FZHIT.push(TARGETS.indexOf(t)); if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, fzOn ? \"wind\" : null, \"slash\", ang)) hit = true;   /* 12-30 風神剣：近くの斬撃も 斬＋風 */");
 put("fz-kind", "a.fire || a.el ? \"magic\" : \"pierce\"", "a.kind || (a.fire || a.el ? \"magic\" : \"pierce\")");
 put("fw-hitbox", "          if (Math.abs(a.x - tc.x) <= 7 && Math.abs(a.y - tc.y) <= 10) {",
   "          if (a.hw ? fwHit(a, tc) : Math.abs(a.x - tc.x) <= 7 && Math.abs(a.y - tc.y) <= 10) {");
@@ -49,6 +49,7 @@ put("fw-do", "    } else if (d.fx === \"fire\") {",
   "      shake = Math.max(shake, 0.06 + L * 0.04);\n" +
   "    } else if (d.fx === \"fire\") {");
 put("fz-fns", "  function dotDisk(x, y, r, w)",
+  "  function fzReady(lv) { var C = CHARS[ctrl]; return FUJIN >= 0 && !!C && C.hp >= C.hpMax * 0.9 && (ATKLV === 2 || (ATKLV < 0 && lv === 2)); }   // 12-30 風神剣が出る条件：HP 90%以上・ため100%\n" +
   "  function fwHit(a, tc) { var l = Math.sqrt(a.vx * a.vx + a.vy * a.vy) || 1, ux = a.vx / l, uy = a.vy / l, dx = tc.x - a.x, dy = tc.y - a.y, al = dx * ux + dy * uy, pr = -dx * uy + dy * ux; return al <= 8 && al >= -14 && Math.abs(pr) <= a.hw + 6; }   // 12-30 炎の波の当たり（前のふち〜少しうしろ・はばの中）\n" +
   "  function windBlade(x, y, an, lv, p) {   // 12-30 風神剣の刃：進む向きにふくらんだ三日月（白・うす緑・緑の3段）＋うしろに風の筋\n" +
   "    var R = 10 + lv * 4, th = lv + 1, cx = Math.round(x), cy = Math.round(y), k, w, al = p > 0.75 ? 1 - (p - 0.75) / 0.25 : 1, COL = [\"#3fa86a\", \"#9be8b0\", \"#ffffff\"];\n" +
@@ -69,7 +70,7 @@ put("fz-fns", "  function dotDisk(x, y, r, w)",
 put("fw-sets", "staffA: [FIREJ, HEAL, null]", "staffA: [FWAVE, FIREJ, HEAL]");
 put("fw-tint", "    if (d.fx === \"fire\" || d.fx === \"fireJ\") return", "    if (d.fx === \"fire\" || d.fx === \"fireJ\" || d.fx === \"fwave\") return");
 put("fz-ui", "        <br><button data-lvt=\"1\">",
-  "        <br>風神剣（剣術4・パッシブ。HP 満タンのとき、ふつうの攻撃で風の刃が飛ぶ）：<button data-fzj=\"-1\">なし</button><button data-fzj=\"0\">Lv1</button><button data-fzj=\"1\">Lv2</button><button data-fzj=\"2\">Lv3</button> <button data-fzhp=\"1\">操作キャラの HP を半分に</button>\n" +
+  "        <br>風神剣（剣術4・パッシブ。HP 90%以上でため100%の攻撃のとき、風の刃が飛ぶ）：<button data-fzj=\"-1\">なし</button><button data-fzj=\"0\">Lv1</button><button data-fzj=\"1\">Lv2</button><button data-fzj=\"2\">Lv3</button> <button data-fzhp=\"1\">操作キャラの HP を半分に</button>\n" +
   "        <br><button data-lvt=\"1\">");
 put("fz-bind", "  function bindAll(sel, fn) {",
   "  function fzMark() { var bs = document.querySelectorAll(\"button[data-fzj]\"); for (var i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute(\"data-fzj\") === FUJIN ? \"on\" : \"\"; }\n" +
