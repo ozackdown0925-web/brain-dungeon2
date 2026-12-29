@@ -73,7 +73,7 @@ put("iai-solid", "  function startMotion(fx, L, ang, et0) {",
   "  // 12-29 保護者「単純な丸ではなく火炎の玉っぽく」：前は丸い頭、うしろへ炎の舌がゆらめいてのびる。まん中ほど白く、外ほど赤（色のさかいはトーン）\n" +
   "  var FLC = [\"#a8281a\", \"#e8501a\", \"#ff8a2a\", \"#ffd050\", \"#fff6c8\"];\n" +
   "  function flameBall(x, y, ux, uy, R, seed) {\n" +
-  "    var tq = Math.floor(performance.now() / 66), L = R * 2.6, ext = Math.ceil(L + R + 2), cx = Math.round(x), cy = Math.round(y), dx, dy;\n" +
+  "    var tq = Math.floor(performance.now() / 45), L = R * 2.6, ext = Math.ceil(L + R + 2), cx = Math.round(x), cy = Math.round(y), dx, dy;\n" +
   "    fxc.save(); fxc.shadowColor = \"#ff7a2a\"; fxc.shadowBlur = R + 4; fxc.fillStyle = \"rgba(255,120,40,0.35)\"; dotDisk(x, y, R + 2, 0); fxc.restore(); fxc.save();\n" +
   "    for (dy = -ext; dy <= ext; dy++) for (dx = -ext; dx <= ext; dx++) {\n" +
   "      var a = dx * ux + dy * uy, b = -dx * uy + dy * ux, lim, h;\n" +
@@ -93,12 +93,13 @@ put("iai-solid", "  function startMotion(fx, L, ang, et0) {",
   "    fxc.restore();\n" +
   "  }\n" +
   "  function flameBurst(x, y, r, p, big) {   // big＝Lv3（炎の輪が広がる）。Lv1・2 はその場でぱっと燃える炎の玉だけ\n" +
-  "    var tq = Math.floor(performance.now() / 66), q2 = Math.min(1, p / 0.3), ez = 1 - (1 - q2) * (1 - q2) * (1 - q2), rr = big ? r * (0.25 + 0.75 * ez) : r * (0.3 + 0.2 * ez), th = r * (0.42 - 0.22 * p), fade = Math.pow(1 - p, 0.7), cx = Math.round(x), cy = Math.round(y), ext = Math.ceil(rr + th + 2), dx, dy;\n" +
+  "    var tq = Math.floor(performance.now() / 45), q2 = Math.min(1, p / 0.3), ez = 1 - (1 - q2) * (1 - q2) * (1 - q2), rr = big ? r * (0.25 + 0.75 * ez) : r * (0.3 + 0.2 * ez), th = r * (0.42 - 0.22 * p), fade = Math.pow(1 - p, 0.7), cx = Math.round(x), cy = Math.round(y), ext = Math.ceil(rr + th + 2), dx, dy;\n" +
   "    fxc.save();\n" +
   "    for (dy = -ext; dy <= ext; dy++) for (dx = -ext; dx <= ext; dx++) {\n" +
   "      var yy = dy / 0.78, d = Math.sqrt(dx * dx + yy * yy); if (d > rr + th + 1) continue;\n" +
   "      var an = Math.atan2(yy, dx), tg = 1 + 0.35 * Math.sin(an * 7 + tq * 1.3) + 0.2 * Math.sin(an * 13 - tq * 2.1);   // 炎の舌\n" +
   "      var h = big ? (1 - Math.abs(d - rr) / (th * (d > rr ? tg : 1))) * fade : (1.1 - d / (rr * tg)) * fade * 1.1;\n" +
+  "      if (big && p >= 0.12) { var sg = 0.5 + 0.5 * Math.cos(an * 8 + 0.4); if (sg < 0.38) continue; h *= Math.min(1, (sg - 0.38) / 0.3); }   // 12-29 保護者：つながった輪でなく、8つの炎のかたまりに切る\n" +
   "      if (big && p < 0.2) h = Math.max(h, (1.15 - d / Math.max(1, rr)) * (1 - p / 0.2) * 1.2);   // はじめの光（まん中がまっ白）\n" +
   "      h += 0.1 * Math.sin(dx * 1.7 + dy * 2.3 + tq * 3.1);\n" +
   "      if (h < 0.06) continue;\n" +
@@ -119,10 +120,10 @@ put("iai-solid", "  function startMotion(fx, L, ang, et0) {",
 put("fireJ-do", "    } else if (d.fx === \"fire\") {",
   "    } else if (d.fx === \"fireJ\") {   // 12-29 ファイア\n" +
   "      var jmax = 220; if (et) { var jq = tcenter(et), jdx = jq.x - c.x, jdy = jq.y - c.y; jmax = Math.max(220, Math.sqrt(jdx * jdx + jdy * jdy) + 30); }\n" +
-  "      arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * 185, vy: P.ay * 185, dist: 0, max: jmax, dmg: FIREJ_DMG[L], lv: L, pierce: false, hit: [], fire: true, el: \"fire\", fj: L + 1 });\n" +
+  "      arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * 290, vy: P.ay * 290, dist: 0, max: jmax, dmg: FIREJ_DMG[L], lv: L, pierce: false, hit: [], fire: true, el: \"fire\", fj: L + 1 });\n" +
   "    } else if (d.fx === \"fire\") {");
 put("fireJ-hit", "            effects.push({ type: \"spark\", x: a.x, y: a.y, t: 0, max: 0.15, lv: a.lv });\n            if (!a.pierce)",
-  "            effects.push({ type: \"spark\", x: a.x, y: a.y, t: 0, max: 0.15, lv: a.lv });\n            if (a.fj) effects.push({ type: \"fboom\", x: a.x, y: a.y, r: FIREJ_R[a.fj - 1], big: a.fj === 3, t: 0, max: a.fj === 3 ? 0.45 : 0.35 });\n            if (!a.pierce)");
+  "            effects.push({ type: \"spark\", x: a.x, y: a.y, t: 0, max: 0.15, lv: a.lv });\n            if (a.fj) effects.push({ type: \"fboom\", x: a.x, y: a.y, r: FIREJ_R[a.fj - 1], big: a.fj === 3, t: 0, max: a.fj === 3 ? 0.32 : 0.24 });\n            if (!a.pierce)");
 put("fireJ-draw", "      if (ar.fire) {\n",
   "      if (ar.fj) { flameBall(ar.x, ar.y, Math.cos(an), Math.sin(an), FIREJ_SZ[ar.fj - 1], ar.dist); continue; }   // 12-29 ファイア：火炎の玉\n" +
   "      if (ar.fire) {\n");
