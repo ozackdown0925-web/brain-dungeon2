@@ -31,7 +31,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   background: #3a2a1c; border: 3px solid var(--accent); color: var(--accent); touch-action: none; }
 #atk.down { background: #5a3f1e; }
 #atk.dim { opacity: 0.38 !important; }
-#tutRing { position: absolute; z-index: 9; pointer-events: none; border-radius: 50%; border: 3px solid #ffe08a; box-shadow: 0 0 12px #ffd84a; display: none; animation: tutp 1s ease-in-out infinite; }
+#tutRing { position: fixed; z-index: 11; pointer-events: none; border-radius: 50%; border: 3px solid #ffe08a; box-shadow: 0 0 12px #ffd84a; display: none; animation: tutp 1s ease-in-out infinite; }
 @keyframes tutp { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.18); opacity: 0.55; } }
 #nmsg .gf .lv { font-size: 0.8em; margin-left: 0.6em; }
 .card .nmr .st { margin-left: 4px; padding: 0 4px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
@@ -302,9 +302,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   <button id="atk">攻撃</button>
   <button id="menuBtn">☰ メニュー</button>
   <button class="nb" id="nIt"></button><button class="nb" id="nSk"></button><button class="nb" id="nMn"></button>
-  <div id="npan"></div><div id="nband"></div><div id="nmsg"></div><div id="tutRing"></div><div id="bres"><div class="box"></div></div>
+  <div id="npan"></div><div id="nband"></div><div id="nmsg"></div><div id="bres"><div class="box"></div></div>
 </div>
 
+<div id="tutRing"></div><!-- 12-28 メニューの上にも出すので #app の外 -->
 <div id="menu" hidden>
   <div id="sheet">
     <h2>設定（試作用） <button id="close">とじる</button></h2>
@@ -318,11 +319,17 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       <div class="grp sec"><div class="sect">地形（ここを見てください）</div></div>
       <div class="grp">
         <div class="lbl">地形の種類（左ほど新しい。12-19 整理）</div>
-        <button data-stg="mist">0 白霧の森（12-28 一本道）</button><button data-amb="1" id="ambOn" class="on">空気のエフェクト：あり</button><button data-stg="forest">森（エリア1 湖畔の森・最新）</button><button data-stg="cave">洞窟（1-2）</button><button data-stg="swamp">湖・沼（1-3 12-29）</button><button data-stg="sea">海辺</button><button data-stg="plain">平原</button><button data-stg="mount">山</button><button data-stg="snowwall">雪山・まわりが壁</button><button data-stg="snow">雪山・まわりが崖</button>
+        <button data-stg="mist">0 白霧の森（12-28 一本道）</button><button data-amb="1" id="ambOn" class="on">空気のエフェクト：あり</button><button data-stg="forest">森（エリア1 湖畔の森・最新）</button><button data-stg="cave">洞窟（1-2）</button><button data-stg="swamp">湖・沼（1-3 12-29）</button><button data-stg="seacave">海の洞窟（2-2 12-30）</button><button data-stg="sea">海辺</button><button data-stg="plain">平原</button><button data-stg="mount">山</button><button data-stg="snowwall">雪山・まわりが壁</button><button data-stg="snow">雪山・まわりが崖</button>
       </div>
       <div class="grp">
         <div class="lbl">床と崖の描き方（森以外。タイルにできる形が決まった形）</div>
         <button data-pt="1">タイル＋重ねる層（いまの形）</button><button data-pt="0">前の描き方（見比べ用）</button><button data-pt="2">タイルだけ（層なし・確認用）</button>
+      </div>
+      <div class="grp">
+        <div class="lbl">剣の絵（12-29 保護者の絵。鉄から先は銅の剣の色ちがい。剣を持つキャラ全員）</div>
+        <button data-swk="stick">木の棒</button><button data-swk="copper">銅</button><button data-swk="iron">鉄</button><button data-swk="steel">鋼</button><button data-swk="mithril">ミスリル</button><button data-swk="adaman">アダマンタイト</button><button data-swk="orich">オリハルコン</button><button data-swk="old">前の剣</button>
+        <br><button data-swline="1">縁取りあり</button><button data-swline="0">縁取りなし</button>
+        <br><button data-swhold="act">剣は攻撃・ためのときだけ</button><button data-swhold="always">戦闘中はずっと持つ（前の形）</button>
       </div>
       <div class="grp">
         <div class="lbl">森（12-22）：敵の種類（1-1 湖畔の森の敵・絵は仮）</div>
@@ -379,6 +386,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       <div class="grp">
         <div class="lbl">技の Lv（12-19 見比べ）：えらぶ＝技ボタンで時間が止まり Lv をえらぶ ／ えらばない＝技ボタンですぐ、★の数の Lv でためはじめる（仲間への命令も同じ）</div>
         <button data-lvs="pick">えらぶ（いまの形）</button><button data-lvs="auto">えらばない（★の Lv で出る）</button>
+        <br>風神剣（剣術4・パッシブ。HP 満タンのとき、ふつうの攻撃で風の刃が飛ぶ）：<button data-fzj="-1">なし</button><button data-fzj="0">Lv1</button><button data-fzj="1">Lv2</button><button data-fzj="2">Lv3</button> <button data-fzhp="1">操作キャラの HP を半分に</button>
         <br><button data-lvt="1">えらばないときのため：Lv で長くならない（1周）</button><button data-lvt="0">Lv の数だけ長い（いまと同じ長さ）</button>
       </div>
       <div class="grp">
@@ -804,6 +812,34 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     "##############################################",
     "##############################################"
   ];
+  // 12-30 海の洞窟（2-2 灯台下の洞窟）の部屋：# ぬれた岩壁（下2マスが壁の面）・w 引き潮の水たまりと海（通れない）・上が奥への出口
+  var SEACAVE = [
+    "#####################....#####################",
+    "#####################....#####################",
+    "#####################....#####################",
+    "#####################....#####################",
+    "##...............................####.......##",
+    "##...............###.............####.......##",
+    "##.....www.......###.............####.......##",
+    "##.....www.......###.............####.......##",
+    "##.....www.......###......wwwww..####...######",
+    "##........................wwwww.........######",
+    "##........................wwwww.........######",
+    "........................................######",
+    "............................................##",
+    "............................................##",
+    "##....................####..................##",
+    "##....................####..................##",
+    "##....##...wwwwwww....####.....wwwwwwwwwww..##",
+    "##....##...wwwwwww...........wwwwwwwwwwwwwww##",
+    "##....##...wwwwwww..........wwwwwwwwwwwwwwwww#",
+    "##..........................wwwwwwwwwwwwwwwww#",
+    "##..........................wwwwwwwwwwwwwwwwww",
+    "##..........................wwwwwwwwwwwwwwwwww",
+    "############################wwwwwwwwwwwwwwwwww",
+    "#############################wwwwwwwwwwwwwwww#",
+    "##############################wwwwwwwwwwwwww##"
+  ];
   // 12-29 湖・沼（1-3 沈みし砦の大沼）の部屋：# しずんだ砦の石（下2マスが壁の面）・w 深い沼の水（通れない）・m ぬかるみ（歩けるが足がおそい）
   var SWAMP = [
     "##############################################",
@@ -934,6 +970,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
 
   function inputDir() {
+    if (TUT.walk && !inBattle) return tutWalkDir();   // 12-28 戦闘の外も自動で敵の組へ
     if (TUT.auto) return tutDir();   // 12-28 保護者：教えているあいだはキャラを自動で動かす（十字キーは見ない）
     var x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + pad.x;
     var y = (keys.d ? 1 : 0) - (keys.u ? 1 : 0) + pad.y;
@@ -1530,7 +1567,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (cols === 46) {
       onMount = !(TERRAIN === "mount3" && STAGE === "snowwall") && (TERRAIN === "mount" || TERRAIN === "mount2" || TERRAIN === "mount3");
       if (!onMount) ROOM = 0;
-      MAP = TERRAIN === "cave" ? CAVE.slice() : TERRAIN === "swamp" ? SWAMP.slice() : TERRAIN === "forest" ? fRoom().map.slice() : TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : onMount ? (ROOM === 1 ? MOUNT2 : MOUNT).slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide();
+      MAP = TERRAIN === "cave" ? CAVE.slice() : TERRAIN === "swamp" ? SWAMP.slice() : TERRAIN === "seacave" ? SEACAVE.slice() : TERRAIN === "forest" ? fRoom().map.slice() : TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : onMount ? (ROOM === 1 ? MOUNT2 : MOUNT).slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide();
       if (ROOM === 1) { mkSquads([[8, 7, 1], [19, 11, 3, false], [39, 11, 1], [34, 14, 3, true], [9, 15, 1]]); startC = 34; startR = roomFrom >= 0 ? 2 : 8; }
       else if (TERRAIN === "forest") {   // 12-18 森の1階：部屋ごとの形・敵。宝箱は C、導きの石は S（どちらも通れない）
         var FR = fRoom();
@@ -1556,6 +1593,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         mkSquads([[7, 12, "A3"], [19, 7, "G3"], [31, 12, "B3"], [36, 19, "F3"], [39, 10, "N3"]].map(function (q) { return EKIND ? [q[0], q[1], 0, false, -1, FGRP[q[2]]] : [q[0], q[1], 2, false]; }));
         startC = 1; startR = 12;
       }
+      else if (TERRAIN === "seacave") {   // 12-30 海の洞窟：2-2 の敵の組（クラゲ・半魚人・大クラゲ）を置く
+        mkSquads([[13, 8, "A4"], [27, 6, "D4"], [30, 13, "C4"], [14, 20, "G4"], [38, 14, "J4"]].map(function (q) { return EKIND ? [q[0], q[1], 0, false, -1, FGRP[q[2]]] : [q[0], q[1], 2, false]; }));
+        startC = 1; startR = 12;
+      }
       else { mkSquads([[12, 16, 5, false], [26, 6, 3, true, 2], [39, 12, 2, false, 1], [8, 4, 1], [33, 20, 1]]); startC = roomFrom >= 0 ? 34 : 21; startR = roomFrom >= 0 ? 21 : 12; }
       roomFrom = -1;
       if (TERRAIN === "forest") TREES = forestTrees();   // 12-18 森の木（置き物）
@@ -1571,6 +1612,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     placeAllies();
     inBattle = false; retractT = 0; enc = null; banner = null;
     if (TRAIN) setupTrain();
+    if (cols === 46 && !TRAIN) tutRoom();
+  }
+  // 12-29 部屋に入った（本体へ）。ネームドのいる部屋は、入ったときの3人の状態をとっておく（全滅したら BD2T.retry() でここから）
+  function tutRoom() {
+    var id = TERRAIN === "forest" ? fRoom().id : 0, nm = TARGETS.some(function (t) { return !!t.named; });
+    if (nm) TUT.snap = { room: FROOM, enter: FENTER, ctrl: ctrl, ch: CHARS.map(function (C) { return { hp: C.hp, mp: C.mp, down: C.down, ag: C.ag, poison: C.poison, sts: JSON.stringify(C.sts || {}), w: C.w }; }) };
+    setTimeout(function () { tutEv("room", { id: id, named: nm }); }, 0);
   }
   // 12-19 訓練場：まわりが壁だけの広い部屋に、像を3体。像は動かず・攻撃せず・こわれない。入るとすぐ戦闘の形（ゲージが 100 までたまる）
   function setupTrain() {
@@ -1697,7 +1745,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!atkHeld) P.tapQ = false;
     if (!atkHeld && P.charge > 0 && !P.sk) {
       var hl = levelOf(P.charge);
-      if (!peaceShown) tutEv("attack", hl);   // 12-27 教える戦い
+      if (!peaceShown) btUse(ctrl);
+      if (!peaceShown) tutEv("attack", hl, Math.min(100, Math.round(P.charge / HFULL * 100)));   // 12-27 教える戦い（12-28 2つ目＝足もとの輪の%）
       if (HPCT === "old" || peaceShown) release(hl);
       else { ATKPOW = HPCT === "dmg" ? HMUL[hl] : HMUL[hl] / [1, 2, 3.4][hl]; ATKLV = hl; release(HPCT === "dmg" ? 0 : hl); ATKPOW = 1; ATKLV = -1; P.hwait = HWAIT; }
       P.charge = 0; P.charging = false; P.lockFace = false;
@@ -1783,6 +1832,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         var da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
         if (s.arc >= 360 || da * 180 / Math.PI <= s.arc / 2 + 10) { if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, null, "slash", ang)) hit = true; }
       });
+      if (FUJIN >= 0 && !melee0 && CHARS[ctrl] && CHARS[ctrl].hp >= CHARS[ctrl].hpMax) { var fzd = Math.max(1, Math.round(s.dmg * ATKPOW * FUJIN_MUL[FUJIN])); arrows.push({ x: c.x + P.ax * 10, y: c.y + P.ay * 10, vx: P.ax * 230, vy: P.ay * 230, dist: 0, max: FUJIN_LEN[FUJIN], dmg: fzd, lv: FUJIN, pierce: true, hit: [], el: "wind", kind: "slash", fz: FUJIN + 1 }); }   // 12-30 風神剣：HP 満タンなら風の刃が飛ぶ（つらぬく）
       if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV] /* 12-28 保護者：100% の止まりを7→4コマに（重く感じる）。ゆれは残す */ : ATKPOW < 1 ? 1 : s.stop; if (lv === 2 || ATKLV === 2) shake = 0.2; }
     } else {
       var b = BOW[lv];
@@ -1874,8 +1924,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         for (var j = 0; j < TARGETS.length; j++) {
           var t = TARGETS[j], tc = tcenter(t);
           if (a.hit.indexOf(j) >= 0 || inactive(t)) continue;
-          if (Math.abs(a.x - tc.x) <= 7 && Math.abs(a.y - tc.y) <= 10) {
-            a.hit.push(j); HITBY = a.by != null ? a.by : -1; LIM_NOW = !!a.lim; hitTarget(t, a.dmg, a.lv, a.el || (a.fire ? "fire" : null), a.fire || a.el ? "magic" : "pierce", Math.atan2(a.vy, a.vx)); freeze = 2 + a.lv * 2;
+          if (a.hw ? fwHit(a, tc) : Math.abs(a.x - tc.x) <= 7 && Math.abs(a.y - tc.y) <= 10) {
+            a.hit.push(j); HITBY = a.by != null ? a.by : -1; LIM_NOW = !!a.lim; hitTarget(t, a.dmg, a.lv, a.el || (a.fire ? "fire" : null), a.kind || (a.fire || a.el ? "magic" : "pierce"), Math.atan2(a.vy, a.vx)); freeze = 2 + a.lv * 2;
             HITBY = -1; LIM_NOW = false;
             effects.push({ type: "spark", x: a.x, y: a.y, t: 0, max: 0.15, lv: a.lv });
             if (a.fj) { effects.push({ type: "fboom", x: a.x, y: a.y, r: FIREJ_R[a.fj - 1], big: a.fj === 3, t: 0, max: a.fj === 3 ? 0.62 : 0.24 }); if (a.fj === 3) { shake = Math.max(shake, 0.22); freeze = Math.max(freeze, 5); } }
@@ -2287,6 +2337,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     P.sk = null; P.charge = 0; P.charging = false; P.dash = null; P.mot = null; P.lift = 0;
     for (var k = 0; k < 3; k++) if (!CHARS[k].down) { switchTo(k, true); return; }
     // 全員たおれた（試作なので全回復してやりなおし）
+    if (TUT.wipe) { TUT.wiped = true; tutEv("wipe", TUT.n); return; }   // 12-29 本体が決める（retry か、ダンジョンを出る）
     CHARS.forEach(function (c2) { c2.down = false; c2.hp = c2.hpMax; c2.mp = c2.mpMax; c2.poison = 0; });
     pops.push({ x: P.x + 8, y: P.y - 24, t: -0.6, val: "ぜんめつ…（試作なので全回復）", lv: 0, hurt: true });
   }
@@ -2340,14 +2391,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           var pc1 = pcenter(), lc1 = tcenter(L), bx = pc1.x - lc1.x, by = pc1.y + 4 - lc1.y, bd = Math.sqrt(bx * bx + by * by);
           if (bd < (L.big ? 20 : 14)) {
             var da1 = Math.abs(Math.atan2(by, bx) - (L.look || 0)); if (da1 > Math.PI) da1 = Math.PI * 2 - da1;
-            var behind = da1 > FAN_HALF;
+            var behind = da1 > FAN_HALF; if (TUT.walk) behind = TUT.behind;   // 12-28 チュートリアルの自動の歩き：背後と決めたときだけ先制
             if (behind) { freeze = 4; pops.push({ x: lc1.x, y: lc1.y - 14, t: 0, val: "先制！" }); sfx2("hit.first"); }
             engage(si, behind); return;
           }
         }   // 12-26 戦闘が終わってもどったあと少しのあいだはエンカウントなし
         var c = tcenter(L), hit = false;
         partyList().forEach(function (m) { var mx = m.x + 8, my = m.y + 8, dx = c.x - mx, dy = c.y - my; if (!hit && seesAt(s, L, mx, my) && los(mx, my, c.x, c.y)) hit = true; });   // 仲間がテリトリーに入っても参戦してくる
-        if (hit) engage(si);
+        if (hit && !(TUT.walk && TUT.behind)) engage(si);   // 12-28 背後から近づくあいだは見つからない（ぶつかって先制）
         return;
       }
       var alive = squadAlive(s);
@@ -2361,7 +2412,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (inBattle && !any) {
       if (endWait <= 0) endWait = END_WAIT;   // 12-27 ユーザー：2秒→1秒に短く
       endWait -= dt;
-      if (endWait <= 0) { endWait = 0; if (BTRANS) trOut = { t: 0, max: TR_OUT, mid: false }; else { inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); if (BPAUSE) endPause = 0.8; tutEv("battle-end", TUT.n); } }   // 12-10：戦闘終了でも少し止まる
+      if (endWait <= 0) { endWait = 0; if (BTRANS) trOut = { t: 0, max: TR_OUT, mid: false }; else { inBattle = false; retractT = 0.5; cBanner("戦闘終了", "#ffd84a"); if (BPAUSE) endPause = 0.8; var bo2 = btOut(); BT = null; tutEv("battle-end", TUT.n, bo2); } }   // 12-10：戦闘終了でも少し止まる
     } else endWait = 0;
     if (retractT > 0) {
       retractT -= dt;
@@ -2379,8 +2430,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (enc) { enc.list = enc.list.concat(list); if (BT) BT.sq = BT.sq.concat(list); return; }   // 同時に入ったテリトリーはまとめて
     enc = { t: 0, max: BTRANS ? TR_WAIT + TR_IN + TR_IN2 : BPAUSE ? 1.0 : 0.55, list: list, tr: BTRANS, pre: !!pre };   // 12-10：戦闘開始は少し長く止まる（前は0.55秒）
     if (!BTRANS) { if (pre) cBanner("先制攻撃！", "#ffd84a"); else cBanner("戦闘開始！", "#ff6a4a"); }
-    TUT.n++; tutEv("battle-start", TUT.n);
-    BT = { sq: list.slice(), kill: {}, order: [], ex: 0, g: 0, all: false };   // 12-26 演出ありは白くなりきったところで出す
+    TUT.n++; TUT.inB = false; if (pre) tutEv("ambush", TUT.n); tutEv("battle-start", TUT.n);
+    BT = { sq: list.slice(), kill: {}, order: [], ex: 0, g: 0, all: false, use: [[], [], []], el: [[], [], []] };   // 12-26 演出ありは白くなりきったところで出す
     if (GAUGE) CHARS.forEach(function (C) { C.ag = pre && PRE_GAUGE ? 100 : Math.min(C.ag, 50); });   // 戦闘の始めはゲージ半分から（先制攻撃なら満タン）
     P.sk = null; P.charge = 0; P.charging = false;
   }
@@ -2542,10 +2593,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         return;
       }
       if (t.hop > 0) {
-        t.hop -= dt; emove(t, t.ax * 130 * dt, t.ay * 130 * dt);
+        t.hop -= dt; if (t.hop <= 0 && t.tutAct > 0) { t.tutAct = 0.01; if (!t.hopHit && party[0]) { t.hopHit = true; hurt(party[0], t.K ? ekD(t) : 8); } }   // 12-28 1回だけの攻撃が終わった（チュートリアルなので必ず当てる） emove(t, t.ax * 130 * dt, t.ay * 130 * dt);
         if (!t.hopHit) party.forEach(function (m) { if (!t.hopHit && Math.abs(m.x - t.x) < 12 && Math.abs(m.y - t.y) < 12) { t.hopHit = true; hurt(m, t.K ? ekD(t) : 8); if (t.K && t.K.mud) addMud(m.x + 8, m.y + 12, 14, 6); } });
         return;
       }
+      if (t.tutAct > 0) { t.tutAct -= dt; t.markCi = ctrl; if (t.tutAct <= 0) t.tutAct = 0; }
+      if (TUT.frz && !(t.tutAct > 0)) return;   // 12-28 チュートリアル：止める（ためしの1回だけ動く）
       // 聖剣風：敵はそれぞれ「受けもち」の1人をねらう（みんなが1人に集まらないように）
       var best = null, bd = 1e9, cc = tcenter(t);
       var mk = null; party.forEach(function (m) { if (m.ci === t.markCi) mk = m; });
@@ -2580,7 +2633,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (t.dx || t.dy) { t.ax = t.dx; t.ay = t.dy; if (!emove(t, t.dx * 24 * dt, t.dy * 24 * dt)) t.timer = 0; t.moving = true; }
         // 12-10 見ている向き：歩く方へ ゆっくり向く。止まっているときは ときどき見まわす
         if (t.lookTo == null) { t.look = t.lookTo = Math.random() * Math.PI * 2; }
-        if (t.dx || t.dy) t.lookTo = Math.atan2(t.dy, t.dx);
+        if (TUT.walk && TUT.behind) { /* 12-28 背後から近づくあいだは向きを変えない */ }
+        else if (t.dx || t.dy) t.lookTo = Math.atan2(t.dy, t.dx);
         else if (t.timer > 0 && Math.random() < 0.008) t.lookTo = t.look + (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 1.2);
         var dl = t.lookTo - t.look; while (dl > Math.PI) dl -= Math.PI * 2; while (dl < -Math.PI) dl += Math.PI * 2;
         t.look += Math.max(-2.5 * dt, Math.min(2.5 * dt, dl));
@@ -2726,6 +2780,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     flushRings();
     for (i = 0; i < arrows.length; i++) {
       var ar = arrows[i], an = Math.atan2(ar.vy, ar.vx), len = 7 + ar.lv * 2;
+      if (ar.fz) { windBlade(ar.x, ar.y, an, ar.fz, ar.dist / ar.max); continue; }   // 12-30 風神剣：風の刃
+      if (ar.fw) { flameWave(ar, an); continue; }   // 12-30 フレイムウェーブ：走る炎の波
       if (ar.fj) { flameBall(ar.x, ar.y, Math.cos(an), Math.sin(an), FIREJ_SZ[ar.fj - 1], ar.dist); continue; }   // 12-29 ファイア：火炎の玉
       if (ar.fire) {
         var fl = Math.floor(ar.dist / 4) % 2;
@@ -2783,6 +2839,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var IAI_DMG = [24, 36, 53], IAI_REACH = [90, 110, 130];   // 倍率 1.0/1.5/2.2（連続斬りの 1.0＝24 にそろえる）・とどく長さ（ドット）
   var FIREJ = { g: [15, 25, 35], name: "ファイア", lap: 0.5, max: 3, cd: [3, 3, 3], fx: "fireJ", mv: 0, mp: 4, ps: 0.3, tg: "enemy", el: "fire", spell: true };   // 12-29 火の初級の術（毎晩の術）
   var FIREJ_DMG = [24, 36, 53], FIREJ_R = [28, 40, 54], FIREJ_SZ = [8, 12, 16];   // 12-29 保護者：Lv1＝前の Lv3 の大きさ、Lv2・Lv3 はもっと大きく（ほかの術も同じ考えで）   // 倍率 1.0/1.5/2.2（シート）・当たったときの火の輪の大きさ（見た目だけ。範囲は単体）
+  var FUJIN = 0, FUJIN_MUL = [0.3, 0.45, 0.6], FUJIN_LEN = [70, 90, 110];   // 12-30 風神剣（パッシブ）：-1＝なし。ふつうの攻撃の何倍・飛ぶ長さ（ドット）
+  var FWAVE = { g: [20, 30, 40], name: "フレイムウェーブ", lap: 0.6, max: 3, cd: [6, 6, 6], fx: "fwave", mv: 0, mp: 5, ps: 0.4, el: "fire", spell: true };   // 12-30 火の初級の術2つ目（毎晩の術）。前へまっすぐ走る炎の波・通った敵ぜんぶに当たる
+  var FWAVE_DMG = [24, 24, 36], FWAVE_LEN = [120, 150, 150], FWAVE_HW = [10, 16, 16], FWAVE_SZ = [5, 6, 8];   // 倍率 1/1/1.5（シート）・走る長さ・はば（半分）・炎の大きさ（Lv で大きく＝12-29 の決まり）
   var FIRE = { g: [15, 25, 35], name: "火の玉", lap: 0.5, max: 3, cd: [2.5, 3, 3.5], fx: "fire", mv: 0, mp: 6, tg: "enemy" };
   // 12-27 ユーザー案：種族・装備に関係なく Lv で使える技。Lv1＝応急処置（自分の HP を少し回復）。技のセット6つの1つに入れる
   var AID = { g: [10], name: "応急処置", lap: 0.4, max: 1, cd: [8], fx: "aid", mv: 0, mp: 3, tg: "self" };
@@ -2832,7 +2891,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   SKILLS = {
     swordA: [IAI, SKILLS.sword[3], SKILLS.sword[5]], swordB: [SKILLS.sword[0], SKILLS.sword[1], SKILLS.sword[2]],   /* 毎晩の試し：A＝その夜の技・決まった技 */   /* 12-27 6つの枠がうまっているので、試作ではパリィのかわりに応急処置 */
     bowA: SKILLS.bow, bowB: [SKILLS.bow[2], AID, null],
-    staffA: [FIREJ, HEAL, null], staffB: [AID, null, null]
+    staffA: [FWAVE, FIREJ, HEAL], staffB: [AID, null, null]
   };
   var WNAME = { sword: "剣", bow: "弓", staff: "杖" };
   var WITEM = { sword: "鋼の剣", bow: "狩人の弓", staff: "樫の杖" };   // 12-25 試作の仮の武器の名前（技の札の上の段）
@@ -2850,7 +2909,15 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function gReady(ci) { return CHARS[ci].ag >= 100; }
   function supSk(d) { return !!d && (d.tg === "ally" || d.fx === "heal" || d.fx === "cure" || d.fx === "revive" || d.fx === "aid"); }
   function skReady(i) { if (!inBattle && FIELD_SUP && nuiOn()) { var d0 = SKILLS[curSet] && SKILLS[curSet][i]; return supSk(d0) && (!SKCD || cdA(ctrl + curSet)[i] <= 0); } return GAUGE ? gReady(ctrl) && (!SKCD || cdA(ctrl + curSet)[i] <= 0) : cdA(ctrl + curSet)[i] <= 0; }
-  function gUse(ci, sk, lv) { if (TRAIN && TFREE) return; var C = CHARS[ci]; C.ag = Math.max(0, C.ag - gCost(sk, lv)); C.agWas = false; }
+  // 12-29 本体（レベル・熟練度）へ：戦闘で使った武器の種類と術の属性を人ごとに（同じものは1回）
+  var ELJ = { fire: "火", water: "水", wind: "風", earth: "地", light: "光", dark: "闇" };
+  function btUse(ci, sk) {
+    if (!BT || ci < 0 || ci > 2) return;
+    if (sk && (sk.spell || sk.k === "spell" || sk.k === "spellH")) { var e = ELJ[sk.el] || sk.el; if (e && BT.el[ci].indexOf(e) < 0) BT.el[ci].push(e); return; }
+    var C = CHARS[ci], w = C.wkinds ? C.wkinds[C.w || 0] : C.wpns ? C.wpns[C.w || 0] : ""; if (w && BT.use[ci].indexOf(w) < 0) BT.use[ci].push(w);
+  }
+  function btOut() { var B = BT; if (!B) return null; var k = {}; for (var n in B.kill) k[n] = B.kill[n]; return { ex: B.ex, g: B.g, kill: k, use: B.use.map(function (a) { return a.slice(); }), el: B.el.map(function (a) { return a.slice(); }) }; }
+  function gUse(ci, sk, lv) { btUse(ci, sk); if (TRAIN && TFREE) return; var C = CHARS[ci]; C.ag = Math.max(0, C.ag - gCost(sk, lv)); C.agWas = false; }
   var agShown = ["", "", ""];
   function updateGauge(dt) {
     CHARS.forEach(function (C, k) {
@@ -2861,6 +2928,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var capG = inBattle || enc ? 100 : 50;   // 戦闘の外（はじまる前）は半分の50で止まる（12-10）
       if (C.ag > capG) C.ag = capG;
       if (!hold && C.ag < capG) C.ag = Math.min(capG, C.ag + GR * dt * (SLOW[k] > 0 ? 0.5 : 1));   // 12-26 おそくなる：技ゲージのたまり方も半分
+      var full = C.ag >= 100; if (full && !C.agFullEv && inBattle) tutEv("gauge-full", C.name); C.agFullEv = full;   // 12-28 チュートリアル：満タンになったとき
     });
     for (var i = 0; i < 3; i++) {
       var C2 = CHARS[i], key = Math.floor(C2.ag) + (C2.ag >= 100 ? "f" : "");
@@ -3124,6 +3192,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       P.sk.fireT = fireT;
       /* 12-21 長押しのときは、はなした瞬間に光る（押しているあいだは粒が集まりつづける） */ if (!P.sk.held && P.sk.t >= burstAt(fireT)) { P.sk.bu = true; var bc0 = pcenter(); castBurst(bc0.x, P.y + 6, d); }
     }
+    if (lv > before) tutEv("skill-lv", lv);   // 12-28 ためで Lv が上がった
     if (lv > before && (!P.sk.tgt || lv >= P.sk.tgt)) effects.push({ type: "flash", t: 0, max: 0.25, lv: P.sk.tgt ? P.sk.tgt - 1 : Math.min(2, lv - 1) });
     if ((!P.sk.held && lv >= (P.sk.tgt || 1)) || (autoFire && lv >= skMax())) {
       var sk0 = P.sk; P.sk0hc = sk0.hc; P.sk0et = sk0.et || null; var useDark = DARK_MODE === "each" ? true : DARK_MODE === "table" || DARK_MODE === "flash" ? (d.dk === "show" || (DARK_MODE === "flash" && CAST_STOP)) : (DARK_MODE === "all" || lv >= 3 || !!sk0.tgt);   // 12-04 表のとおり：技ごとの印（見せ場だけ暗転）   // Lv をえらんだ技は、仲間に命じた技と同じく いつも暗転   // 「大技だけ」のときは Lv3 だけ暗転
@@ -3195,6 +3264,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     } else if (d.fx === "fireJ") {   // 12-29 ファイア
       var jmax = 220; if (et) { var jq = tcenter(et), jdx = jq.x - c.x, jdy = jq.y - c.y; jmax = Math.max(220, Math.sqrt(jdx * jdx + jdy * jdy) + 30); }
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * 290, vy: P.ay * 290, dist: 0, max: jmax, dmg: FIREJ_DMG[L], lv: L, pierce: false, hit: [], fire: true, el: "fire", fj: L + 1 });
+    } else if (d.fx === "fwave") {   // 12-30 フレイムウェーブ
+      arrows.push({ x: c.x + P.ax * 10, y: c.y + P.ay * 10 + 4, vx: P.ax * 170, vy: P.ay * 170, dist: 0, max: FWAVE_LEN[L], dmg: FWAVE_DMG[L], lv: L, pierce: true, hit: [], fire: true, el: "fire", fw: L + 1, hw: FWAVE_HW[L] });
+      shake = Math.max(shake, 0.06 + L * 0.04);
     } else if (d.fx === "fire") {
       var fmax = 200; if (et) { var tq = tcenter(et), fdx = tq.x - c.x, fdy = tq.y - c.y; fmax = Math.max(200, Math.sqrt(fdx * fdx + fdy * fdy) + 30); }   // えらんだ敵が遠くても とどく
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * 170, vy: P.ay * 170, dist: 0, max: fmax, dmg: [16, 26, 40][L], lv: L, pierce: false, hit: [], fire: true });
@@ -3310,6 +3382,22 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (k = 0; k < 14; k++) { var ea = k * 0.449 + (k % 3) * 0.2, sp = r * (1.6 + (k % 4) * 0.35), tt = p * 0.62, ex = cx + Math.cos(ea) * sp * tt, ey = cy + Math.sin(ea) * sp * tt * 0.78 - sp * 0.9 * tt + g * tt * tt; if (p > 0.95) break; fxc.globalAlpha = 1 - p * 0.8; fxc.fillStyle = k % 2 ? "#ffd050" : "#ff8a2a"; fxc.fillRect(Math.round(ex), Math.round(ey), 2, 2); fxc.fillStyle = "#e8501a"; fxc.fillRect(Math.round(ex - Math.cos(ea) * 2), Math.round(ey + 2), 1, 1); }   /* 火の粉（弧をえがいて落ちる） */
     if (p > 0.5) { var sp2 = (p - 0.5) / 0.5; fxc.globalAlpha = 0.45 * (1 - sp2); fxc.fillStyle = "#5a4c4a"; for (k = 0; k < 7; k++) { var sa3 = k * 0.9 + 0.3; dotDisk(cx + Math.cos(sa3) * r * 0.6, cy + Math.sin(sa3) * r * 0.4 - sp2 * r * 0.6, Math.max(2, Math.round(r * 0.1 * (1 + sp2))), 0); } }   /* けむり */
     fxc.restore();
+  }
+  function fwHit(a, tc) { var l = Math.sqrt(a.vx * a.vx + a.vy * a.vy) || 1, ux = a.vx / l, uy = a.vy / l, dx = tc.x - a.x, dy = tc.y - a.y, al = dx * ux + dy * uy, pr = -dx * uy + dy * ux; return al <= 8 && al >= -14 && Math.abs(pr) <= a.hw + 6; }   // 12-30 炎の波の当たり（前のふち〜少しうしろ・はばの中）
+  function windBlade(x, y, an, lv, p) {   // 12-30 風神剣の刃：進む向きにふくらんだ三日月（白・うす緑・緑の3段）＋うしろに風の筋
+    var R = 10 + lv * 4, th = lv + 1, cx = Math.round(x), cy = Math.round(y), k, w, al = p > 0.75 ? 1 - (p - 0.75) / 0.25 : 1, COL = ["#3fa86a", "#9be8b0", "#ffffff"];
+    fxc.save(); fxc.globalAlpha = al;
+    for (k = -14; k <= 14; k++) { var a2 = an + k / 14 * 1.1, tw = Math.max(1, Math.round(th * (1 - Math.abs(k) / 16))); for (w = 0; w < tw + 1; w++) { var rr = R - 6 - w; fxc.fillStyle = COL[w === 0 ? 2 : w === tw ? 0 : 1]; fxc.fillRect(Math.round(cx - Math.cos(an) * 6 + Math.cos(a2) * rr), Math.round(cy - Math.sin(an) * 6 + Math.sin(a2) * rr), 1, 1); } }
+    fxc.fillStyle = "#9be8b0"; for (k = 0; k < 3; k++) { var off = (k - 1) * (R * 0.5), sl = 6 + lv * 2 + (k === 1 ? 4 : 0); for (w = 0; w < sl; w += 2) fxc.fillRect(Math.round(cx - Math.cos(an) * (8 + w) - Math.sin(an) * off), Math.round(cy - Math.sin(an) * (8 + w) + Math.cos(an) * off), 1, 1); }
+    fxc.restore();
+  }
+  function flameWave(a, an) {   // 12-30 フレイムウェーブ：前のふちに炎の舌が横にならび、うしろに燃えのこりが少し続いて消えていく（火炎の玉と同じ描き方）
+    var ux = Math.cos(an), uy = Math.sin(an), nx = -uy, ny = ux, R = FWAVE_SZ[a.fw - 1], nAc = a.fw === 1 ? 3 : 5, tq = Math.floor(performance.now() / 60), i, j, p = a.dist / a.max;
+    for (j = 3; j >= 0; j--) {   // うしろ（j が大きい）から描く
+      var back = j * (R * 1.6), sz = j === 0 ? 1 : 1 - j * 0.22; if (back > a.dist) continue;
+      for (i = 0; i < nAc; i++) { var off = (nAc === 1 ? 0 : (i / (nAc - 1) - 0.5) * 2) * a.hw, fl = 0.75 + 0.25 * Math.sin(i * 2.1 + j * 1.7 + tq * 0.9), rr = Math.max(1, Math.round(R * sz * fl * (1 - Math.abs(off) / (a.hw * 2.6)) * (p > 0.8 ? 1 - (p - 0.8) / 0.2 * 0.6 : 1)));
+        flameBall(a.x - ux * back + nx * off, a.y - uy * back + ny * off, 0, 1, rr, i * 30 + j * 7); }
+    }
   }
   function dotDisk(x, y, r, w) { x = Math.round(x); y = Math.round(y); for (var dy = -r; dy <= r; dy++) { var hw = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)) + (w && dy % 2 ? 0.5 : 0)); fxc.fillRect(x - hw, y + dy, hw * 2, 1); } }   // 12-29 ドットの丸（術の玉）
   function iaiSolid(x, y) { var x0 = Math.floor((x + 2) / T), x1 = Math.floor((x + 13) / T), y0 = Math.floor((y + 4) / T), y1 = Math.floor((y + 15) / T); for (var r = y0; r <= y1; r++) for (var cc = x0; cc <= x1; cc++) if (solidTile(cc, r)) return true; return false; }
@@ -3584,7 +3672,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var BTNF = true;
   function hx3(h) { return parseInt(h.substr(1, 2), 16) + "," + parseInt(h.substr(3, 2), 16) + "," + parseInt(h.substr(5, 2), 16); }
   function skTint(d) {
-    if (d.fx === "fire" || d.fx === "fireJ") return ["255,170,110", "150,50,20"];
+    if (d.fx === "fire" || d.fx === "fireJ" || d.fx === "fwave") return ["255,170,110", "150,50,20"];
     if (d.fx === "heal") return ["150,240,180", "30,120,70"];
     var w = curSet.replace(/[AB]$/, "");
     if (w === "bow") return ["190,230,130", "70,110,30"];
@@ -3633,6 +3721,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var timerLeft = 300, timerEl = document.querySelector("#timer b");
 
   function update() {
+    if (TUT.wiped) return;   // 12-29 全滅：本体の返事を待つあいだは止まる
     // 12-10：戦闘の外では攻撃ボタンだけ（先制攻撃用）。戦闘が始まると技・A/B も出る（仲間の技えらびなどで使うときは出す）
     var pc = PEACE_BTN && !inBattle && !document.documentElement.className;
     if (pc !== peaceShown) { peaceShown = pc; document.body.classList.toggle("peace", pc); }
@@ -3681,7 +3770,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     updateItemFx();
     CHARS.forEach(function (C) { if (C.icd > 0) C.icd -= 1 / 60; });   // 道具の待ち時間（人ごと）
     if (nItCd > 0) nItCd -= 1 / 60;   // 12-21 道具ボタンの待ち
-    updateSts(1 / 60); tutTick();
+    updateSts(1 / 60);
     refreshMenuBtn();
     refreshSkillButtons();
     refreshAtkBtn();
@@ -3698,6 +3787,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (runOut && !inBattle) spd = spd * 1.5;          // 戦闘の前は走る（1.5倍）   // ためている間はゆっくり、振ったあとは少し止まる
     if (mode === "old") updateOld(d);
     else if (mode === "a") updateA(d);
+    else if (TUT.walk && !inBattle && TUT.tw) tutMove();   // 12-28 自動の歩き：さがした道をそのまま進む（ぶつかり判定のすべりを使わない）
     else updateB(d);
     spd = base;
     updateEffects();
@@ -3741,7 +3831,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     "##############################################"
   ];
   var TERRAIN = "mount3", FACET = true, BORDER_OLD = false, SIDE_OLD = false, STAGE = "mount", DROP_OLD = false, SHEER = true, MTN_OLD = false;
-  try { if (/[?&]stage=forest/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; } if (/[?&]stage=mist/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; MISTF = true; FROOM = 0; } if (/[?&]stage=cave/.test(location.search)) { STAGE = "cave"; TERRAIN = "cave"; EKSET = "1-2"; } if (/[?&]stage=swamp/.test(location.search)) { STAGE = "swamp"; TERRAIN = "swamp"; EKSET = "1-3"; } } catch (e) {}   // 12-18 play/ のダンジョンは森の1階から
+  try { if (/[?&]stage=forest/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; } if (/[?&]stage=mist/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; MISTF = true; FROOM = 0; } if (/[?&]stage=cave/.test(location.search)) { STAGE = "cave"; TERRAIN = "cave"; EKSET = "1-2"; } if (/[?&]stage=swamp/.test(location.search)) { STAGE = "swamp"; TERRAIN = "swamp"; EKSET = "1-3"; } if (/[?&]stage=seacave/.test(location.search)) { STAGE = "seacave"; TERRAIN = "seacave"; EKSET = "2"; } } catch (e) {}   // 12-18 play/ のダンジョンは森の1階から
   function chash(c, r, k) { var h = (c * 374761393 + r * 668265263 + k * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function paintCliff() {
     var r, c, x, y, i;
@@ -5001,11 +5091,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function paintCave() {
     var img = ctx.createImageData(W, H), D = img.data;
     function h3(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
-    var TOPC = ["#2e2534", "#251e2b", "#1c1622", "#141018"].map(h3), RIM = h3("#4a3e50"),
-        FACE = ["#9a8a80", "#7c6e68", "#615653", "#4a4141", "#352e31", "#221d21", "#141114"].map(h3),
-        FLO = ["#615549", "#53483f", "#453c35", "#38302b", "#2a2420", "#1d1916"].map(h3),
-        ROOT = [h3("#7a5636"), h3("#523822")], MOSS = [h3("#6ad8a8"), h3("#3a9a78"), h3("#24604c")],
-        WAT = ["#3a7080", "#2a5868", "#1f4452", "#16323e", "#0e222c"].map(h3), FOAM = h3("#8ac8cc"), PEB = h3("#857868");
+    var SEA = TERRAIN === "seacave";   // 12-30 海の洞窟：同じ描き方で、色と小物（海そう・貝・さんご）だけ変える
+    var TOPC = (SEA ? ["#1e2a34", "#18222b", "#121a22", "#0c1218"] : ["#2e2534", "#251e2b", "#1c1622", "#141018"]).map(h3), RIM = h3(SEA ? "#3a4c58" : "#4a3e50"),
+        FACE = (SEA ? ["#8aa0a8", "#6c848e", "#536a76", "#3e525e", "#2c3c48", "#1c2a34", "#111a22"] : ["#9a8a80", "#7c6e68", "#615653", "#4a4141", "#352e31", "#221d21", "#141114"]).map(h3),
+        FLO = (SEA ? ["#8a7c62", "#766a54", "#625846", "#4e4638", "#3a342a", "#28241e"] : ["#615549", "#53483f", "#453c35", "#38302b", "#2a2420", "#1d1916"]).map(h3),
+        ROOT = SEA ? [h3("#4a6a3a"), h3("#2c4a2a")] : [h3("#7a5636"), h3("#523822")], MOSS = SEA ? [h3("#e89aa4"), h3("#b8667a"), h3("#7a4058")] : [h3("#6ad8a8"), h3("#3a9a78"), h3("#24604c")],
+        WAT = (SEA ? ["#3a8a98", "#2a7080", "#1e5868", "#164452", "#0e303c"] : ["#3a7080", "#2a5868", "#1f4452", "#16323e", "#0e222c"]).map(h3), FOAM = h3(SEA ? "#d0f0ec" : "#8ac8cc"), PEB = h3(SEA ? "#c8bcaa" : "#857868");
     var BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
     function hs(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
     function vn(x, y, sc) { var X = Math.floor(x / sc), Y = Math.floor(y / sc), fx = x / sc - X, fy = y / sc - Y; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
@@ -5059,6 +5150,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (wl(c - 1, r)) sh = Math.max(sh, (5 - lx) / 5 * 1.4);
         if (wl(c - 1, r - 1) && !wl(c, r - 1)) sh = Math.max(sh, Math.min((8 - ly) / 8, (5 - lx) / 5) * 1.6);
         col = FLO[Math.min(5, tone(v, 3, x, y) + tone(Math.max(0, sh) / 3, 3, x, y))];
+        if (SEA && sh <= 0 && wv(x, y) > 0.3) col = FLO[Math.min(5, tone(v, 3, x, y) + 2)];   // 12-30 水べりのぬれた砂
         if (sh <= 0 && hs(x >> 1, y >> 1) < 0.004) col = PEB;
         var near = wl(c - 1, r) || wl(c + 1, r) || wl(c, r - 1) || wl(c, r + 1);
         if (near && sh < 0.8) { var m = vn(x, y, 9); if (m > 0.74 && BY[(y & 3) * 4 + (x & 3)] < (m - 0.74) * 40) col = MOSS[m > 0.84 ? 0 : m > 0.79 ? 1 : 2]; }   // 光るこけ
@@ -5160,7 +5252,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function paintRoom() {
     if (forestOn()) { paintForest(); return; }   // 12-18 森
-    if (roomCols === 46 && TERRAIN === "cave") { paintCave(); return; }
+    if (roomCols === 46 && (TERRAIN === "cave" || TERRAIN === "seacave")) { paintCave(); return; }
     if (roomCols === 46 && TERRAIN === "swamp") { paintSwamp(); return; }
     if (roomCols === 46 && TERRAIN === "mount3") { paintMount3(); return; }
     if (roomCols === 46 && TERRAIN === "mount2") { paintMount2(); return; }
@@ -5702,7 +5794,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var TRW = 64, TRH = 80, TRFX = 32, TRFY = 74;   // 木の絵の大きさと、幹の根もと（足もと）の位置
   function forestOn() { return roomCols === 46 && TERRAIN === "forest"; }
   function mistOut() {   // 12-28 0 白霧の森の出口：上へぬけると霧の神殿（本体ではここで神殿へ。試作は知らせて少しもどす）
-    note("森をぬけた。この先は霧の神殿", "info"); tutEv("mist-exit", TUT.n);
+    note("森をぬけた。この先は霧の神殿", "info"); TUT.walk = false; tutEv("mist-exit", TUT.n);   // 12-28 自動の歩きはここで終わり
     P.y = T * 4; roomFade = 0.5;
   }
   // 12-28 保護者「ダンジョンにこういう感じのエフェクトを」：地形ごとの空気（画面に固定の層。粒は時間だけで決まるので持ち物なし・軽い）
@@ -5737,6 +5829,22 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         y = ((ambHash(i, 8) * (VH + 20) - tm * (3 + ambHash(i, 9) * 4) - oy) % (VH + 20) + VH + 20) % (VH + 20) - 10;
         ctx.fillStyle = "rgba(220,210,180," + ((0.25 + 0.35 * (0.5 + 0.5 * Math.sin(tm * 2 + i * 1.7))) * k) + ")"; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
       }
+    } else if (TERRAIN === "seacave") {   // 12-30 海の洞窟：水面の光のゆらぎ・天井からのしずく・まわりが暗い
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      for (i = 0; i < 5; i++) {
+        x = ((ambHash(i, 30) * (VW + 160) - ox * 0.8 + Math.sin(tm * 0.4 + i) * 30) % (VW + 160) + VW + 160) % (VW + 160) - 80;
+        y = ((ambHash(i, 31) * (VH + 120) - oy * 0.8 + Math.cos(tm * 0.35 + i * 2) * 20) % (VH + 120) + VH + 120) % (VH + 120) - 60;
+        g = ctx.createRadialGradient(x, y, 0, x, y, 50); g.addColorStop(0, "rgba(120,200,210," + (0.08 * k * (0.6 + 0.4 * Math.sin(tm * 1.3 + i))) + ")"); g.addColorStop(1, "rgba(120,200,210,0)");
+        ctx.fillStyle = g; ctx.fillRect(x - 50, y - 50, 100, 100);
+      }
+      ctx.restore();
+      for (i = 0; i < 8; i++) {   // しずく：落ちて、はねる（3秒ごと）
+        var dp = (tm * 0.5 + ambHash(i, 32) * 3) % 3, dx2 = Math.round(((ambHash(i, 33) * (VW + 20) - ox) % (VW + 20) + VW + 20) % (VW + 20) - 10), dy2 = Math.round(ambHash(i, 34) * VH * 0.5);
+        if (dp < 1) { ctx.fillStyle = "rgba(200,240,250," + (0.75 * k) + ")"; ctx.fillRect(dx2, dy2 + Math.round(dp * dp * 60), 1, 3); }
+        else if (dp < 1.3) { var sp2 = Math.round((dp - 1) * 10); ctx.fillStyle = "rgba(200,240,250," + ((1.3 - dp) * 2 * k) + ")"; ctx.fillRect(dx2 - sp2, dy2 + 62, 1, 1); ctx.fillRect(dx2 + sp2, dy2 + 62, 1, 1); ctx.fillRect(dx2, dy2 + 61, 1, 1); }
+      }
+      g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.45, VW / 2, VH / 2, Math.max(VW, VH) * 0.72);
+      g.addColorStop(0, "rgba(4,10,20,0)"); g.addColorStop(1, "rgba(4,10,20," + (0.38 * k) + ")"); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
     } else if (TERRAIN === "swamp") {   // 12-29 沼：ひくい もや・ほたる・水のあわ
       for (i = 0; i < 3; i++) {   // 横に長い うすい もや（ゆっくり流れる）
         var mx2 = ((i * 211 + tm * (4 + i * 2) - ox * 0.4) % (VW + 300) + VW + 300) % (VW + 300) - 150, my2 = VH * (0.35 + i * 0.22) + Math.sin(tm * 0.25 + i) * 10;
@@ -6363,14 +6471,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1a1420"; ctx.fillText(lab, c.x + 1, a.y - (big ? 17 : 9)); ctx.fillStyle = "#a8f0b0"; ctx.fillText(lab, c.x, a.y - (big ? 18 : 10));
   }
 
-  function allySkill(a) { if (TRAIN) return; HITBY = a.ci; var n0 = arrows.length; allySkill0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
+  function allySkill(a) { if (TRAIN) return; btUse(a.ci); HITBY = a.ci; var n0 = arrows.length; allySkill0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
   function allySkill0(a) {
     var c = { x: a.x + 8, y: a.y + 4 }, r = roleOf(a.ci), ang = Math.atan2(a.aimy, a.aimx), k;
     if (r === "sword") { startSwing(a, ang, 360, 0.3, 1.6); effects.push({ type: "slash", x: c.x, y: c.y, ang: ang, r: 34, arc: 360, t: 0, max: 0.3, lv: 1 }); swordHit(c, ang, 34, 360, 18, 1, 4); }
     else if (r === "archer") { for (k = -1; k <= 1; k++) { var a2 = ang + k * 0.2; arrows.push({ x: c.x, y: c.y, vx: Math.cos(a2) * 240, vy: Math.sin(a2) * 240, dist: 0, max: 170, dmg: 10, lv: 1, pierce: false, hit: [] }); } }
     else arrows.push({ x: c.x, y: c.y, vx: a.aimx * 170, vy: a.aimy * 170, dist: 0, max: 200, dmg: 26, lv: 2, pierce: false, hit: [], fire: true });
   }
-  function allyAttack(a) { if (TRAIN) return; HITBY = a.ci; var n0 = arrows.length; allyAttack0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
+  function allyAttack(a) { if (TRAIN) return; btUse(a.ci); HITBY = a.ci; var n0 = arrows.length; allyAttack0(a); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
   function allyAttack0(a) {
     var c = { x: a.x + 8, y: a.y + 4 }, r = roleOf(a.ci);
     if (r === "sword") {
@@ -6466,6 +6574,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (a.flee && fl.d <= 0) return;
       }
       if (a.order) { if (a.cd > 0) a.cd -= dt; updateOrder(a, dt); return; }   // 命じた技があるあいだは、それを優先
+      if (TUT.frz) { a.moving = false; a.wind = 0; return; }   // 12-28 チュートリアル：仲間は止まる（指示した技だけ出す）
       var R = ROLE[roleOf(a.ci)], c = { x: a.x + 8, y: a.y + 8 }, tc0 = TAC[C.tac];
       if (a.cd > 0) a.cd -= dt;
       if (a.wind > 0) {                         // 発生リング中は止まって待つ
@@ -6524,9 +6633,21 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 武器のドット絵（11-13 お試し：保護者がドット絵アプリで描いた剣。横向き1枚＋斜め1枚を、回転・反転で8方向に。まわりに輪郭を1ドット）
   // 12-28 刃をのばして、輪郭なしの長さを横向き22ドット・斜め16×16ドットに（柄とつばはそのまま。前は横向き19・斜め11×11）
   // SWM[向き]＝[シートのx, y, 幅, 高さ, にぎる所x, y]。向き 0＝右 1＝右下 2＝下 3＝左下 4＝左 5＝左上 6＝上 7＝右上
-  var SWM = [[0, 0, 23, 7, 3, 3], [25, 0, 18, 18, 4, 3], [50, 0, 7, 23, 3, 3], [75, 0, 18, 18, 13, 3], [100, 0, 23, 7, 19, 3], [125, 0, 18, 18, 13, 14], [150, 0, 7, 23, 3, 19], [175, 0, 18, 18, 4, 14]], swImg = new Image(), swOK = false;
+  var SWOLD = [[0, 0, 23, 7, 3, 3], [25, 0, 18, 18, 4, 3], [50, 0, 7, 23, 3, 3], [75, 0, 18, 18, 13, 3], [100, 0, 23, 7, 19, 3], [125, 0, 18, 18, 13, 14], [150, 0, 7, 23, 3, 19], [175, 0, 18, 18, 4, 14]], swImg = new Image(), swOK = false;   // 12-29 前の剣（11-13 の絵）は「前の剣」で見比べ用に残す
   swImg.onload = function () { swOK = true; };
   swImg.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAAAZCAYAAAB0OmEUAAAD1UlEQVR4nO2bsU4qQRSGP258BArBhmgBL0BhYq5GSxs7TG5tiDWFVBYWBotbG2NtIp2NrRFjQsELQMENDUjBO+wtlrOssISdZXZ3WPevdHX3nJkz35kzs7PgoXy2YHldX0f5bMEK47nLbEVhR0WmtV/8icIn0+Kh0vYtr5uH9Rw7DQI3ajQZZLye+dwaU2sXLPl7Pjv7WZfy2YL1dz/zzU4ccrdNfDo/3GangS+/1hlUEr9ldvLZgnX9eO/8fnNxGVpf5bMF6+CswudLM9Z4uP1RafuW3CQXhvUcAAdnFY5PjwI5sczo+eE2YEMitvwOmE3SfJIROFTudwdRRW+v78AH80luvo/fXt/plKpc7fW4frwPBRKBAwjNhqo/0q93/SLl7sPKe7Yku4meW2POD7fplKp0+upOlLsPzGeM0WSQ2WlgDes5BxKAncbXQuCSIGmv9KvA4ae9MqhkACurVAQ+eG6NccfVa0Ytdx+4I1xIADqlKsf0dD9WSUHgAHBKALkg2a7S/R3Ymc+XpudAkMwKsMsT5e7D0v8NIncpB1BrW7EAKIO8U6ryjz+AWjJwZ94gapY+puXsrErzKnvFhswkADcXl1rjIf1wtdfT+mxVP7zg8DP2tuB759nlz5jPdjOwQ6uM7vLk/KyrPnXDNytnxpGvReYH9y5PDiR+NZoMMp8vzcBrkOf9zMrkIDYOziqRzSRxaB04YDqDeD00jHrUrou/WMfhVTYkY+menVTsw2JWlrZH4Y9K/MKcSeKeQdaFA+CX18UwGmHX5fYAubm4BOBqr+fU2QdnFS3bgUE3FtbVqoEW5XpLxc50JgGma5J+EbAX1aZtz6pIBxywBJCw5F60hwlJ1PKThU0uWZIGiS44IGJA3EoKJFEsdqNQUiDRCQfECAhsPiRJgUPkBxIT4+L2Tff6NlZAYHMhSRocolWQDOs5o+Li9imMzZ/YAYHNgySpcIi8ILnrFyPdifMr2QAZ1nOOnzp3Ro0ABDYHkqTDIXJDAii/y4lDbh91bfEbAwiYD8lPgUMkkNy2TpzTCaaWWGAfk7ptnWh9/2UUILAcEpP0E+CA2eCrtS1qbcs4SObhED91+mccILAISVwv/7x0fHr0I+CA7y93R5NBxg2JquxTxuFI4BA/da6TjA6uOwv4/Ybi+vHeWaiFcdRE1aekSdrv51Sy1zF/3Yt8v/4E1cIHUybJxAFook9Rym/77RnHPvgKTD8W078DFnY8jCyxUiVDUpbB5n77k0hA/H4MkyrVKiUKEPfiPuqj7qlSbYxM2IJMNVMaj1SpUqVK9fP0H7MButVku3n9AAAAAElFTkSuQmCC";
+  // 12-29 保護者の絵（木の棒・銅の剣。横向き＋斜め45°）。鉄〜オリハルコンは銅の剣の4色を入れかえた色ちがい（Claude）。1段に1本、8方向。設定「剣の絵」と ?sw=iron など
+  var SWMS = {stick: [[0, 0, 24, 4, 3, 2], [26, 0, 18, 18, 3, 3], [52, 0, 4, 24, 1, 3], [78, 0, 18, 18, 14, 3], [104, 0, 24, 4, 20, 2], [130, 0, 18, 18, 14, 14], [156, 0, 4, 24, 2, 20], [182, 0, 18, 18, 3, 14]], copper: [[0, 26, 25, 9, 3, 4], [26, 26, 19, 19, 3, 3], [52, 26, 9, 25, 4, 3], [78, 26, 19, 19, 15, 3], [104, 26, 25, 9, 21, 4], [130, 26, 19, 19, 15, 15], [156, 26, 9, 25, 4, 21], [182, 26, 19, 19, 3, 15]], iron: [[0, 52, 25, 9, 3, 4], [26, 52, 19, 19, 3, 3], [52, 52, 9, 25, 4, 3], [78, 52, 19, 19, 15, 3], [104, 52, 25, 9, 21, 4], [130, 52, 19, 19, 15, 15], [156, 52, 9, 25, 4, 21], [182, 52, 19, 19, 3, 15]], steel: [[0, 78, 25, 9, 3, 4], [26, 78, 19, 19, 3, 3], [52, 78, 9, 25, 4, 3], [78, 78, 19, 19, 15, 3], [104, 78, 25, 9, 21, 4], [130, 78, 19, 19, 15, 15], [156, 78, 9, 25, 4, 21], [182, 78, 19, 19, 3, 15]], mithril: [[0, 104, 25, 9, 3, 4], [26, 104, 19, 19, 3, 3], [52, 104, 9, 25, 4, 3], [78, 104, 19, 19, 15, 3], [104, 104, 25, 9, 21, 4], [130, 104, 19, 19, 15, 15], [156, 104, 9, 25, 4, 21], [182, 104, 19, 19, 3, 15]], adaman: [[0, 130, 25, 9, 3, 4], [26, 130, 19, 19, 3, 3], [52, 130, 9, 25, 4, 3], [78, 130, 19, 19, 15, 3], [104, 130, 25, 9, 21, 4], [130, 130, 19, 19, 15, 15], [156, 130, 9, 25, 4, 21], [182, 130, 19, 19, 3, 15]], orich: [[0, 156, 25, 9, 3, 4], [26, 156, 19, 19, 3, 3], [52, 156, 9, 25, 4, 3], [78, 156, 19, 19, 15, 3], [104, 156, 25, 9, 21, 4], [130, 156, 19, 19, 15, 15], [156, 156, 9, 25, 4, 21], [182, 156, 19, 19, 3, 15]]};
+  var SWNM = { stick: "木の棒", copper: "銅の剣", iron: "鉄の剣", steel: "鋼の剣", mithril: "ミスリルの剣", adaman: "アダマンタイトの剣", orich: "オリハルコンの剣", old: "鋼の剣" };
+  var swImg2 = new Image(), SWK = "steel", SWM = SWMS.steel, swCur = swImg2;
+  swImg2.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANAAAAC2CAYAAACoCQMzAAAgzklEQVR4nO1dYWhcx7X+Ng4vUFIXI7XlycZdO44SFFdWZXBUI4QCbjGu6+caVzh5OEkNz5hijJIIv6A0+ZEQ0WcUWwjzCPqhuA6NjTBuKhxhWhELI1TF1FtFdUQiO/bWSPtasq7bJISmxb7vx+6ZPXd0Vzv33pm7s6v7waK990ozZ86Zb2bOmblHCQCoq006MIBMNp3g11SPfF83oqonKPzKF9snWviR79662qQz+J9NRgTZ90s4JATV89s//AWnZgr3daOuNuk83vDv+N53vumq3xb4lS9K+0yNHcE/pyex6dBZo/aJoh8ERV1t0rnUvwv/1tiCpvbDJeW7FwB++4e/RCLc+kfXiu82Ks80OHnWP7oW+OWU0t9FZZ//+ekxfO8738Sl/l1GSWQriDxX3ruO377+O6W/uTeTTSdOzcD4EiGTTSc2HTrrXOrfJZ4vJRLJ5Nl06KzSEiFK+/B6lhqJXOT5w19waub/1JZwQHRr0aVKoqDkIURpn6VIoqDkAfIEihJLjURhyRM1lhqJwpAHKAOBgKVDokojD2GpkCgseYAyEQiofhJVKnkI1U4iHeQBykggoHpJVOnkIVQriXSRBygzgYDqI1G1kIdQbSTSSR7AAgIB1UOiaiMPoVpIpJs8gCUEAiqfRNVKHkKlk8gEeQCLCARULomqnTyESiWRKfIAlhEIqDwSLRXyECqNRCbJA1hIIKBySLTUyEOoFBKZJg9gKYEA+0m0VMlDsJ1EUZAHsJhAgJtEzf/1BE61Hy63SC789/8+Q8f/lxR5CCYPuuqAafIAlhMIKJAIsKuTZrLpRFP7YatfDIsCRCKTnTQIMtl0Yt8vYdw+1hMIsLeD2ipX1LBVD1HIdY/pCmLEqGbEBIoRIwRiAsWIEQIxgWLEiOFGXW3SMZUKKkZ4xPaJESNGjBgxwqJonJxPsbri6eXISFlXm7TmeAlH1FlAVeoyYfNSsNE+ofVQV5t0+n5W40wd+4Zz9+RDWtarVGbfz2oWlGdqPVxXm3Smjn2j7Ottr/YW04Xueu+efMiZOvaNknWRrv717g+df737w0h0Zot9OOpqk0IHKrLdy/+QP2ivWYbGmhVY9eyXns9VILO3vWZZ7suBz3Dk9dzIU1ebdA6za791FAOVCyyDifL9yiG3l3RxxEc5Qepf9eyXmDu6AsBtHEHp0XXZ3CwA4E9D38a3OsymYP7T0LfxwfvvYeSFL7Dt1fLPRCQT6UAF99IfHj7wGQ7V14oH/bOfobEGGHnhCwBAY80K8ezOqnqlwmUDNNaswPSt27nOk+9UojMZ7OSH6mtxBF/qLrYkXGSR2wvSaWm5yLAq4MafvnU7/+0+jN26g7mj94ln/bNZl74z2XRi26tJZ+SF22isWYFlc7PGSQQU+kS5IZNn+tZtbHv1KyWXcIm62qRDJOEYu3XHde02uptEXowlpXAh6mqTztzR+8SzsVt30F6zDNte/QoAvetu3nlpJi3XDATkBiJqLwBlmbh9+CBG8LID1y+HWAEwyJ2E6uN2/lbHH7XrjndY1c5qCkHJAwD35Eaer2Ds1h3XB3ArnO6RcThpyIjTt26LD7DQOJlsOrHq2S/RWLNClEc/dZPHz32ToHbx9vohNNkHWKhfVfKQHWUbe3USqo/PCn8a+nZZdBcF5NndL5ldIw9/QKM3GS8IvITgy8X+2ay4f+T1r2ohUcH3caO9ZhnGbt3RVk9QeajdfuUI04Fp9jvy+ldd9xern2aiRzY8Ku7pnInkUb8cKwSZPB+8/57vmVAEEeRpHMiNWDkHT8/0ysmz6tkvMfLCMjFS6nb0+ahb8O1uKzvtOiCTp71mWd6prwUOZH21N4heiAR8NvJTX84nek+QyJRPlJtJ/6izyJLQQR4g4n0gKpdICQCyTxR2huDlU+elmXTu6H2RjXRytI1HNHUOSipy0PcwJHxkw6NaZwu5A5vwsxarmwIqd1bVByYPsAiBTIJvnvHGEMIaiDqNTCAgmg3CUm2ycfNwMZhoT5QEMtnfynIa2yuwQLizqh4jL3wRas3Py6conHzfFGjE5g6+bKBKIg9QsFH/bFYEMeaO3icOhYa1l599F7/g8vEo8PSt2+ifzYYerK14nYEMRJ3ukQ2PhiYR4B22NQnZ8b6zqr5s4XPdyGTTiSOvf1VE8Ppns649wsMHPgtkL9PkOXzgMzGAjrzwBfpns6INOgJKVhAIyBnoWx0FR1IXibz2TkzAdNTKBhCJCLQ5GySqCCwMvesGyds/m8Xc0ftcwRRd0VhrCAQsJFFjzYpQJPLa9DUBefMRqD7yEGQS9c9mXSdY/CKKUwimtkwAywgE6CdRTB69IDvQ8ri9ZpnLJwpSpnxiQhe4z8PlpWc66rCOQECBRNT5g5IoavKYOvZiC8in4Buz/ISKKonod6Zv3XaRR+dpB69jYyTvyAtfBPbZZFhJIEAfiUxhqZEHcAcSaBkkk6gUvMLIBN329dpflOUPW4e1BALcJAo6m5iM8gAQslU7eQjUCfkpbh6dUwHNVjT4tNcsg3xiQge8om2y/GFREQYPspsu7zabOlHsV65qheobtvyEhhdhdHbuKN76rVqj8yXWUpohKgHUsclH4QddK81GVi/hYlQnipGk0sgDxASKESMUqp5ANrwuHMMbfHMzhoWwMetLjAJi+1QAYuPYjdg+MWIsYcSZScuEqHThx47l2Ney0T5+9OAZRKirTToNzRuwY88udL34nJZplspsaN7gmakzbPnF6tyxZ1fZlwle7S2mC931dr34HHbs2VWyLtLVG6cG8MapgUh0Zot9OOpqkw7pQEW2oplJ19U/gPoH16D3ldc8n6tAZu+6+gcKFymITJ0NzRvEtd86ikGUC8BE+b7lkNpLuphJva9cTpD6e195DV0vPifqKjW6fjDzEQDgjVMD+Mnj+41mJn3j1AB+9evz2LFnF4ZPny37TEQykQ5UIDKTNjRvwLYfbBEPRt4ZRf2Da7Bjzy4AQP2Da8SzRxoeUipcNkD9g2swe/VGgUgpuDqTqU6+7QdblDuqTshkkdvLdVqqnDdODSj9Ljf+7NUb4vu12Y8FkYCcfbm+M9l0Yvj0WWfHnl2of3ANPpj5yDiJgEKfKDdk8sxevYHh06X/M3yCplEZ12Y/dl3LRuck8mIsKYULQUsKenZt9mOsq38Aw6fPAtCf/Yc6K82k5cxMumPPLtFeAMoycft4Ec7LDly/HK4VQB5yJ6H6uJ1/8vh+I+cIqcOqdlZTCEoeIJ+ZdPj0WVyb/dj1AdwKp3tkHE4aMuLs1RviAyw0TiabTvS+8hrqH1wjyqOf1Z6ZlLfXD6HJPsBC/aqSh+wo29irk1B9fFaIyicqB+TZ3S+Z7wXyRk7BpSDyH/jSx+8yqJgQI++MYtsPtuSWEdDro3DfByh0GpoBovaFZHl4u1VBy6ugMhTztxY7k0bLOSKpyeWc6lJWN8KSByiRmZQ6nq7plftava+8VujU0O/o81GX+3ZR+kIyedbVP+By6v20N2hSRK5jP+Vw0v7oP7YCMEciVZ9aJ2Ty/OrX5wP183u9bvIZaSb1vrblFZVLnXv49FlwnwiAFhKRX0Wdl0YW7kSbhhxA4BHN2as3tOq1GOSZy299Mok+mPkIXS8+h95XXtNGonKRp+vF5/DBzEd4pOGhwOQBLMlMKnfssA4/zaBEIFOBisXqX6xNNm4eLgYT7ZFnABOBCl6Xqf5mRWZSGpmB3IgUdnONl09ROPm+KdCyiY+ssoEqiTxAwUYj74yKIAZtsOvYDPWz7+IXXD4eBZ69egMj74yGHqw9l3BRI28gMSLRmjvs5ppX2NYkyFgkv6kQcDkgB5q4f1z/4JrAPqxp8jQ0bxAD6I49u1wBHB3LaGveB8pk04mfPL5fXP/oP7aGnomA6CI8MnkAs8uSciCTTSd4EIY2Z0feGQ3UGeXQu26QvCPvjKLrxedcwRRdPqg1BAIWkohOQgQlkdemrwnIm49A9ZGHIJOItiSCIopTCPLWgc4AjlUEAvSTKCaPXpAdaHm8rv4Bl08UpEz5xIQucJ+Hy0vPdNRhHYGAAomo8wclUdTkqSafxwv8lP612Y8xk3rfdUJFlUT0O7NXb7jIozszqXxsjORVOZ2uCisJBOgjkSksNfIAheUbdUZ+Dagtx7zCyATd9pXJ4yV/2DqsiMIVQ55EIjoXZL1Mm2WmQGVXO3kIFI3jp7jlY2ClQLMVUDhQvK7+Ae1LOSqPk0WWPyysJhBQIBG/Vv1bkyFS2qWPcoPWFngdQCUSqehBPkhswgdaTCadtrKeQEDwBs9evWE0jL2USFMKvs70peDMpN4Xx7hoSeWnHJ0yhYG1PlCM6sVip8CjliUsYgLFiBECVU8gG14XjuENv+9FxYgYdbVJ58DBZ+PMl5Yitk8FIDaO3YjtEyPGEkacmbRMiDOTFuq0zT6h9VBXm3Q6Dhx1jp7+vTPx4V+1rFGpzI4DRxeUZzIz6dHTvy/7GturvcV0obveiQ//6hw9/fuSdZGuPv+n43z+TycSndliH4662qTQgYpsRTOTtrS3oaVpLXa3Nns+V4HM3pb2NvF9/Ey/yNTZuvuQuPZbRzFQuQBgony/csjtJV2Mn+lXLidI/btbm3FmPCXqKjW6Tl/P/T+l2cwN1NetMZqZdDZzAwNnL6Pr+Bn0Htxd9pmIZCIdqEBkJm3dfQidnU+LB319J9DStBZdx88AAFqa1opnjWtXKBUuG6ClaS0mp67zziN3JiNK7Ox8Wrmj6oQHWVzXXKelypnNqIXjufEnp64Xvo9dFEQCcvbl+s5k04neg7udruNn0NK0FtPXbxsnEVDoE+WGTJ7JqevoPbhbLTMpkYRjcuyi61o2OieRF2NJKVyIutqkc2Y8JZ5Njl1ES3sbeg/uBqA/uSJ1VppJyzUDAUDX8TOivQCUZeL28SKclx24fjn4CoAgdxKqj9u5vm6Nkcyk1GFVO6spBCUPkM9M2ntwNybHLro+gFvhdI+Mw0lDRpycui4+wELjZLLpxO7W5tyoQ+Xlf+omj5/7JkHt4u31Q2iyD7BQv6rkITvKNvbqJKI/sFlhNnOjasPN8uzul8wLkikSaPQm4wWBlxB8udjXd0LcHz/Try15I/k+HC3tbZgcu6itnqDyULv9yhGmA9PsJy9jF6ufZqL9uzaKezpnInnUL8cKQSbPwNnLvmfCRTOTTo5dJAdPa+fu7Hwau1ubhWEB/Y4+H3W5bxelLySTp6W9TXbqjWcm5Tr2Uw75RECBRKZ8IlWfWid0kKdkBfTRUiArl8KDPMyqEmr1Wz6FiulaV0heVQ6qm28HRB26DWtHHt6e+PCvWrc1KFwcVdic101tUQ1XF4MVmUl5dAgIP52TMmj0NxWoWKz+xdpk4+bhYjDRHnkGMBGo4HWZ6m9WZCalvSYgN513HT+jLTMpReHk+6ZAyya+LJENVEnkAQo26us7IYIYZ8ZThWyfIe3lZ9/FL7h8PAo8OXUdfX0nQg/WVryRmjeQGJFya+7wm2teYVuTkB1vUyHgciCTTSfGz/QLknD/uKVpbWAf1jR5WncfEgNo1/Ez2gNX1rwPlMmmE/V1hdev9+/aGHomAtQ3K8PCdNTKBuRJJK5pczZIVBFYGHrXDZK3r+8EzoynXMEUXdFYawgELCQRnYQISiKvTV8TkDcfgeojD0EmUV/fCVeU0y+iOIVgassEsIxAgH4SxeTRC7KDOFHR3ubyiYKUKZ+Y0AXu83B56ZmOOqwjEFAgEXX+oCSKmjzV5PN4gXwKvjHLT6iokkjsM05dd5FHZyjb69gYydt1/Axadx+q/sykOkhkCkuNPEBh+cZPdMgkKgWvMDJBt31l8njJH7YOK6JwxZAnkYjOTU75L2P6+m2jMxGVXe3kIVA0jp/i5tE5FdBsBRQOFNNRK52g8jhZZPnDoiIMHuQNQT7SmTxR7FeuagXpQuV0OZ2z9CKMTgdfVaYYHqAjKHRcw5alX4zC8SL5bdlKtJG1PlCM6kWcmTRGjBgAlgCBbHhdOIY3+OZmDAthY9aXGAXE9qkAxMaxG7F9YsRYwogzk5YJUenCjx3Lsa9lo31C66GuNuk83N3jdEy865z82zVtr/A+3N3jPNzdE2lm0o6Jd8u+xvZqbzFd6K735N+uOR0T75asi3T1Z+cfzp+df0SWmdQG+3DU1SaFDlRkK5qZtHF7C7Y3rMbz67Z4PleBzN7G7S0AgGkAGBgQmTqX798vrv3WUQyiXAAmyvcth9Re0sX4wIByOUHqf37dFvz82qioq9To+pu/zwEAUp98iOavP2w0M2nqkw9x6HcTaB0exPiOfWWfiUgm0oEKRGbS5fv3o/twh3jQc2QI2xtWo3V4EACwvWG1ePb9r61SKlw2wPaG1Tg3cxON21sEiagzcVIpS6+I7sMdeF6xo+oEJ4vcXiCnj3HFclKffKhUJzf+uZmb4vv0uUlBJCBnX67vTDadGN+xz8HwILY3rMZv/j5nnERAoU+UGzJ5zs3cxPiOfWqZSYkkHNPnJl3X3OiAm0RejCWlcCHqapPOz6+NimfT5ybRuL0F4zv2AdCfXJE6K82k5cxM2jo8KNoLQFkmbh8+iBG87MD1y0F1c8idhOrjdm7++sNGzhFSh1XtrKYQlDxAPjPp+I59mD436foAboXTPTIOJw0Z8dzMTfEBFhonk00nnl+3BdsbVovy6Ge1Zybl7fVDaLIPsFC/quQRS2fJxl6dhOrjs0Lqkw+rNtwsz+5+yVw0MymN3mS8ICiWmZSWiz1HhsT9TwcGtCVvJN+Ho3F7C6bPTWqrJ6g81G6/coTpwDT7fSotY0tlJm0dHkT/dzeLezpnInnUL8cKQSbPod9N+J4JF81MOn1ukhw8rZ27+3AHnl+3RRgW0O/o81GX+3aqTrsOyORp3N4inPoewFd7g2Ym5Tr2Uw75RIcYiUz5RN//2io8r7NABeggT8kKTBwx56FLHmZVCbX6LZ9CxXStKySvKgfVzbcDog7dhrUjD2+f/Ns1rdsaFC6OKmzO66a2qIari8GKzKQ8OgSEn85JGTT6mwpULFb/Ym2ycfNwMZhojzwDmAhU8LpM9reyQ+eIwMvUvRmsWq+JEbvc0D2j8hnIpI5Mr3isyImQj86JEan/u5txSMPmmlfY1iRkx9tUCLgcyGTTCQwMONP5a+4fb29YjemAPqyfTUu/IB+U9ttahwe1B66seR8ok00nmr/+sLju/+5mtA4Phg6feu2dmIDpqJUNyGTTCR7Jo83ZIFFFYGHoXTdI3p4jQ/j5tVFXMEVXNNYaAgELSUQnIYKSyGvT1wTkzUeg+shDkEnUc2TIFeX0iyhOIZjaMgEsIxCgn0QxefSC7EDL48btLTg3cxM/vzYa2EbyiQld4CdfuLz0TEcd1hEIKJCIOn9QEkVNnmryebxAPgXfmOUnVFRJRL9zbuamizw6Awlex8ZI3tbhQSzfv7/6M5PqIJEpLDXyAIXlGz/RIZOoFLzCyATd9pXJ4yV/2DqsiMIVQ55EIjp3Dv7Xy7/5+5zRmYjKrnbyECgax09x8+icCmi2AgoHipE/aqUTVB4niyx/WFSEwUu9w1Lsb8hIJk8U+5WrWkG6UDldLl7x8CCMTgdfVaYYHqANNNqctWXpF6NwvEh+W7YSbWStDxSjehFnJo0RIwaAJUAgG14XjuENvrkZw0JE/epADH+I7VMBiI1jN2L7xIixhBFnJi0TotKFHzuWY1/LRvv40YNnEKGuNukk79+Knet78HLHeS3TLJWZvH+rZ6bOsOUXq3Pn+p6yLxO82ltMF7rrfbnjPHau7ylZF+lq9MQVjJ64EonObLEPR11t0iEdqMhWNDNpU7INzQ3NeGloq+dzFcjsbUq25b6kAeC8yNSZvH+ruPZbRzEUygVMlO9fDnd7SRfpK+eVywlS/0tDW/Fyx3lRV6nRdWIk947O6Ikr2PL0eqOZSUdPXMHx3mHsXN+Dt690l30mIplIByoQmUmT92/Fvm2d4sHgSB+aG5qxc30PAKC5oVk827xN7WyZbIDmhmakZlK5zpMGgPOFzpS/NqHEfds68dKQWkfVCRdZ0oCrvcjp4+0rauWMnlD4RcBl/NRM4d/JT6UvCiIBOftyfWey6cTbV7odoAfNDc2YGJkzTiKg0CfKDZk8qZkU3r7SrZaZlEjCMZV2/wdlbnTATSIvxpJSuBC0pKBnU+mLaEq24e0r3QD0J1ekzkozaTkzk+5c3yPaC0BZJm4fPogRvOzA9cshVgAMcieh+ridtzy93sg5Quqwqp3VFIKSB8hnJn37Sjem0hddH8CtcLpHxuGkISOmZlLiAyw0TiabTrw0tBXNDc2iPPpZ7ZlJeXv9EJrsAyzUryp5yI6yjb06CdXHZ4WofKJyQJ7d/ZK5aGZSGr3JeEFQLDMpLRdzy4gc0p+f15a8kXwfjqZkG6bSF7XVE1QeardfOcJ0YJr90p+7l7GlMpPuXN+Dg107xD2dM5E86pdjhSCT53jvsO+ZcNHMpFPpi+Tgae3cOZ9kqzAsoN/R56Mu9+1UnXYdkMnTlGwTTv3gCOCnvUEzk3Id+ylH+ES9ECQy5RNt3rYKiPhUjw7yAEVeqMsVct4Bch1Ol8Ko3NRMrnO/faUb3CfSFUigmZM6L03LL3ecV3LadUCOtvGIZmomFclMWAgMFK4D/X2eRBMjc3i54zxeGtqqjUSqASmdIF98YmQOm7etCkwewJLMpDw6BISfzmkGJQKZClQsVv9ibbJx83AxmGiPPAOYCFTwukz1t7KcxvYKLBA2b1ultIGlWj5F4eT7pkDLJj6yygaqJPIABRsNjvSJIAZtsOvYDPWz7+IXXD4eBU7NpDA40hd6sLYiJ0LeQGJEOti1A+hF6M01r7CtSciOt6kQcDkglvXp3DX3j3NR1WA+rGnyJO/fKvbbdq7v0R64suZ9oEw2ndjy9HpxfbBrR+iZCPDeOzEB01ErG5DJphM8kkebs0GiisDC0LtukLyDI314ueO8K5iiywe1hkDAQhLRSYigJPLa9DUBefMRqD7yEGQSDY70uaKcfhHFKQRTWyaAZQQC9JMoJo9ekB1oedyUbHP5REHKlE9M6AL3ebi89ExHHdYRCCiQiDp/UBJFTZ5q8nm8wE/p08YsP6GiSiL6ndRMykUe3ZlJ5WNjJK/K6XRVWEkgQB+JTGGpkQcoLN/4iQ6ZRKXgFUYm6LavTB4v+cPWYUUUrhjyJBLRuSDrZdosMwUqu9rJQ6BonCvTJ4vOqYBmK6BwoLgJbdqXclQeJ4ssf1hUhMGDZiYlI5k8UexXrmqFn8ykdELDizA6Hfwo3vq1egYiBFVAaiZlNIy91EnD4e9M33knfeW8OMbFD7rq1GkU9rHWB4pRvSjWsStxQIoJFCNGCFQ9gWx4XTiGN/jmZgwLUVebdH7a/lac+dJSxPapAMTGsRuxfWLEWMKIM5OWCXFm0kKdttlHS2bSruVJXHpsNeYHn9CWmbRreRJdy5ORZia99Njqsi8TvNpbTBe6650ffAKXHltdsi7S1fzNMczfHIssM6kN9uGoq006pAMV2YpmJu3YeBcr97Zi5b63PJ+rQGZvx8a7uS+Xk+gFRKbOruWFa791FAOVC9yFifL9yiG3l3TRe0G9nCD1r9z3FuYHn0AHxtF7QWF0HR0AAMzfHMPK1e1GM5PO3xzD/FNP4tJjq7HpQnns4yUT6UAFIjNp1/IknunbLB4c65zAM3uBS4/l/o37yr2thb/asl+pcNkAK/e2Yv7N8VznyZNIdKbL5jr5M32b0bsvrbvYknCRRW4v8jq98JZSOfM3x9QqZcaff3NcfB+6fA/mB58Q18c6J1z6zmTTiU0X4FzCeE6u0QHjJAIKfaLckMkz/+Y4Nl24qZaZlEjCMXTZvbpzGR1wk8iDsaQULgQtKejZ0OV70LHxLjZdyP0XORMzEJ9JyzUDAbmBiNoLQFkmbh/XIEbwsAPXL4dYATDInYTq43ZeubrdyDlC6rCqndUUgpIHyGcm3XThJoYu3+P6AG6F0z0xWnDS5I04/+a4+AALjZPJphMr972FlXtbRXn0Uzd5/Nw3CWoXb68fQpN9gIX6VSUP2VG2sVcnofr4rBCVT1QOyLO7XzIXzUxKozcZLwi8hODLxWOdE+J+76dpbckbc76PGx0b72Lo8j3a6gkqD7XbrxxhOjDNfr2fpl33F6tfzES/OCnu6ZyJ5FG/HCuEBeR56knfM+GimUmHLt+Td/D0TK+cPCv3vSUMC0C7o89HXfLtyJGOCjJ5OjbeFU49OuGrvUH0QiTgs5Gf+jZdgHPpqScFiYz5RFv2AyjtC+qEDvKUrIA+Wgpk5c79uE2U7Qx3O3M/bnPmftzmHF3bHro+Xv7Rte3O0bXt4toZ7o7s2AjVT22jurl8UckRxo4kr/NF2nGGu7XpsK42mSsz/4lyiUh9wRnudpwv0qHsYUVmUh4dAsJP56QMGv1NBSoWq3+xNtm4ebgYTLRHngFMBCp4Xab6mxWZSWmvCQCwZb/SBpZq+RSFk++bgoiaMQdfNlAlkQco2OhY50QhkJHfYNeyGepj38UvuHw8Cjz/5jiOdU6EHqyteCM1byAxIq38xUlceurJ0JtrXmFbk1jgeBsKAZcDmWw60Qs4uJzM3bg8IfzjlXtb0XV5IpgPa5g8XcuTWLl3M3Ah53PnAle5eUNHQMma94Ey2XRi5ep2cb3yFydDz0RAkb0TAzAdtbIBmWw6wSN5tDkbJKoIYEHoXTdI3mOdE5gffMIVTNEVjbWGQIAHifa2hiKR56avASzYfET1kYcgk+hY54TrBItfRHEKwdSWCWAZgQD9JIrJoxdkB1oed2y86/KJgpQpn5jQBe7zcHnpmY46rCMQwEiU7/yBSRQ1earI5/ECP6VPG7P8hIoqieh35t8cd5FHZyjb69gYyatyOl0VVhII0EgiQ1hq5AEKyzd+okMmUSl4hZEJuu0rk8dL/rB1WBGFK4Y8iQr7BUHWy6MDZmciIniVk4dA0Th+itsVnVMAzVYAgMsT6Nh4Fx1YrX0pR+Vxssjyh0VFGDzIm5Kukc7giWK/clUrSBcqp8vpnKUXYXQ6+KoyxfCAOIKSP65hy9IvRuF4ER3joiNclWgja32gGNWLODNpjBgxACwBAtnwunAMb/DNzRgWIupXB2L4Q2yfCkBsHLsR2ydGjCWM/wca1MPN/bmW+wAAAABJRU5ErkJggg==";
+  var SWHOLD = "act";   // 12-30 剣の見せ方："act"＝攻撃・ため・構えのときだけ（神々のトライフォース風）／"always"＝前の形（戦闘中はずっと斜めに持つ）
+  try { if (/[?&]swhold=always/.test(location.search)) SWHOLD = "always"; } catch (e) {}
+  var swImg3 = new Image(), SWLINE = true;   // 12-30 縁取りなしの版（同じならび・輪郭の色だけ消した）
+  swImg3.src = "data:image/png;base64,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";
+  function setSwk(k) { if (!SWNM[k]) return; SWK = k; SWM = k === "old" ? SWOLD : SWMS[k]; swCur = k === "old" ? swImg : SWLINE ? swImg2 : swImg3; WITEM.sword = SWNM[k]; }
+  try { if (/[?&]swline=0/.test(location.search)) SWLINE = false; } catch (e) {}
+  try { var swq = /[?&]sw=([a-z]+)/.exec(location.search); if (swq) setSwk(swq[1]); } catch (e) {}
   function octOf(a) { return ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; }
   // 振りはじめ：攻撃の向き ang を中心に span（度）だけ、k の速さで振る（斬撃の弧と同じ速さ）
   function startSwing(o, ang, span, max, k) { o.sw = { t: 0, max: max, ang: ang, span: span * Math.PI / 180, k: k || 2.5 }; }
@@ -6541,12 +6662,18 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var a = sw.ang - sw.span / 2 + sw.span * Math.min(1, sw.t / sw.max * sw.k);
       d = octOf(a);
       h = { x: x + 8 + Math.cos(a) * 5, y: y + (big ? 2 : 4) + Math.sin(a) * 5 }; back = Math.sin(a) < -0.5;
+    } else if (SWHOLD === "act") {   // 12-30 保護者：ふだんは持たない。ため・技の構えのあいだは向きのとおりに横・縦に構える
+      if (!(ch === CHARS[ctrl] && (P.charging || P.arm))) return;
+      if (face === "up") { d = 6; h = hR; back = true; }
+      else if (face === "down") { d = 2; h = hL; }
+      else if (face === "right") { d = 0; h = hR; }
+      else { d = 4; h = hL; }
     } else if (face === "up") { d = 7; h = hR; back = true; }
     else if (face === "right") { d = 7; h = hR; }
     else { d = 5; h = hL; }
     if (back === front) return;
     var m = SWM[d];
-    ctx.drawImage(swImg, m[0], m[1], m[2], m[3], Math.round(h.x - m[4]), Math.round(h.y - m[5]), m[2], m[3]);
+    ctx.drawImage(swCur, m[0], m[1], m[2], m[3], Math.round(h.x - m[4]), Math.round(h.y - m[5]), m[2], m[3]);
   }
   function drawOne(ch, x, y, face, st, bob, sw) {
     var sx = P.x, sy = P.y, ss = P.step;
@@ -6681,6 +6808,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (forestOn() && (HIDE_SHOW === "line" || HIDE_SHOW === "sil") && (!HIDE_BATTLE || inBattle)) list.forEach(function (o, i) { if (!o.tree) drawHidden(o, list, i); });   // 12-18 葉のうしろのキャラ・敵はふちの線かシルエットだけ
   }
   function switchTo(k, force) {
+    if (!force && !TUT.lk.swap) return;   // 12-28 チュートリアル：切りかえを押せない
+    if (k !== ctrl && !CHARS[k].down && !(!force && (P.sk || dark || menuOpen || itemFx))) setTimeout(function () { tutEv("swap", CHARS[ctrl].name); }, 0);
     if (k === ctrl || CHARS[k].down || (!force && (P.sk || dark || menuOpen || itemFx))) return;
     for (var i = 0; i < allies.length; i++) if (allies[i].ci === k) {
       var a = allies[i], ox = P.x, oy = P.y, of = P.face;
@@ -7077,7 +7206,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var b = -1, br = 9; CHARS.forEach(function (C, k) { if (!canGive(I, C)) return; var r = C.down ? -1 : C.hp / C.hpMax; if (r < br) { br = r; b = k; } }); return b;
   }
   function nAl(ci) { var r = null; allies.forEach(function (a) { if (a.ci === ci && a.out) r = a; }); return r; }
-  function nTabOk(ci) { return ci === ctrl || (!CHARS[ci].down && !!nAl(ci) && inBattle); }
+  function nTabOk(ci) { if (ci !== ctrl && !TUT.lk.order) return false; return ci === ctrl || (!CHARS[ci].down && !!nAl(ci) && inBattle); }
   function odOk(ci) { var C = CHARS[ci]; return C.lim >= 100 && !C.down && inBattle && (ci === ctrl || !!nAl(ci)); }
   // 仲間の技（A・B をまとめて6つまで。同じ名前は1つ）
   function nOrdList(ci) {
@@ -7095,7 +7224,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var lv = o.sk.max || 3; while (lv > 1 && C.mp < lvMp(o.sk, lv)) lv--;   // MP のたりるいちばん上の Lv（えらばない形）
     var a0 = nAl(ci), tg = o.sk.tg || "";
     NP = { k: "oT", ci: ci, sk: o.sk, set: o.set, lv: lv, tg: tg, hc: tg === "ally" ? lowestHp() : null, et: tg === "enemy" ? defaultEnemy(a0 ? { x: a0.x + 8, y: a0.y + 8 } : null) : null };
-    nKey = ""; atkShown = "x"; refreshCards();
+    nKey = ""; atkShown = "x"; refreshCards(); tutEv("order-pick", o.sk.name);
   }
   function nIssue() {   // 仲間に命じる（出すボタン）
     var C = CHARS[NP.ci]; C.oset = NP.set;
@@ -7110,6 +7239,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (k === "it" && nItCd > 0) return;
     setArm(null); atkHeld = false; keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = "";
     NP = k === "it" ? { k: "it", pg: 0 } : { k: "sk", ci: ci != null && nTabOk(ci) ? ci : ctrl }; nKey = ""; atkShown = "x"; refreshCards();
+    tutEv(k === "it" ? "item-open" : "skill-open", NP.ci != null ? CHARS[NP.ci].name : "");   // 12-28 チュートリアルの誘導
   }
   function nBack() {
     if (NP && NP.k === "itT") NP = { k: "it", pg: NP.pg || 0 };
@@ -7122,10 +7252,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var o = nSkList()[k]; if (!o) return;
     var st = nSkState(o);
     if (!st.ok) { if (!st.mpOk) pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
-    var C = CHARS[ctrl]; C.ab[wpn] = o.set.slice(wpn.length); syncWpn();
+    var C = CHARS[ctrl]; C.ab[wpn] = o.set.slice(wpn.length); syncWpn(); tutEv("skill-pick", o.d.name);
     NP = null; nLastSk = o.set + o.j; nKey = ""; setArm({ i: o.j, set: curSet });
   }
-  function nPickIt(idx) { var I = ITEMS[idx]; if (!I || !anyTarget(I)) return; NP = { k: "itT", i: idx, ci: nItDefault(I), pg: NP.pg }; nKey = ""; atkShown = "x"; refreshCards(); }
+  function nPickIt(idx) { var I = ITEMS[idx]; if (!I || !anyTarget(I)) return; tutEv("item-pick", I.name); NP = { k: "itT", i: idx, ci: nItDefault(I), pg: NP.pg }; nKey = ""; atkShown = "x"; refreshCards(); }
   function nUseItem() {
     var I = ITEMS[NP.i], ci = NP.ci, C = CHARS[ci];
     if (!I || ci < 0 || !canGive(I, C) || I.n <= 0) return;
@@ -7198,7 +7328,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (a[0] === "p") { NP.pg += v; nKey = ""; }
     else if (a[0] === "a") { if (NP && NP.k === "itT" && canGive(ITEMS[NP.i], CHARS[v])) { NP.ci = v; nKey = ""; refreshCards(); } }
     else if (a[0] === "h") { if (armWait() && !CHARS[v].down) { P.arm.hc = v; nKey = ""; refreshCards(); } }
-    else if (a[0] === "t") { if (NP && NP.k === "sk" && nTabOk(v)) { NP.ci = v; nKey = ""; refreshCards(); } }
+    else if (a[0] === "t") { if (NP && NP.k === "sk" && nTabOk(v)) { NP.ci = v; nKey = ""; refreshCards(); if (v !== ctrl) tutEv("order-open", CHARS[v].name); } }
     else if (a[0] === "q") nPickOrd(v);
     else if (a[0] === "r") { if (NP && NP.k === "oT" && !CHARS[v].down) { NP.hc = v; nKey = ""; refreshCards(); } }
     else if (a[0] === "w") nSwapW(v);
@@ -7221,19 +7351,20 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var nmsg = document.getElementById("nmsg"), nmKey = "";
   function nMsg() {
     var L = [], k, n;
-    if (TUT.text && !(dark && dark.show) && !nuiSel()) L.push({ c: "gf", h: TUT.text, col: "#fff", op: 1 });   // 12-27 教える文（同じガラスの枠）
+    if (TUT.text && !(dark && dark.show)) L.push({ c: "gf", h: TUT.text, col: "#fff", op: 1 });   // 12-27 教える文（同じガラスの枠）
     if (dark && dark.show) L.push({ c: "gf big", h: dark.lim ? dark.name : skTxt(dark.name, dark.lv), col: dark.lim ? "#ffe9a0" : "#fff", op: 1 });
     else if (!nuiSel()) {
       var t = namedInFight();
       if (t) L.push({ c: "gf", h: t.named + "  Lv" + t.lv + "<span class='hpb'><b style='width:" + Math.round(t.hp / t.max * 100) + "%'></b></span>", col: lvCol(t.lv), op: 1 });
       for (k = 0; k < notes.length; k++) { n = notes[k]; var K = NK[n.k]; L.push({ c: "gf" + (n.k === "big" ? " big" : ""), h: n.text + (n.sub ? "<span class='sub'>" + n.sub + "</span>" : ""), col: K.fg, op: Math.max(0, Math.min(1, n.t / 0.1, (K.life - n.t) / 0.3)) }); }
     }
-    var key = L.map(function (q) { return q.c + q.h + q.col; }).join("|");
+    var bOn = nband.className.indexOf("on") >= 0 ? nband.offsetHeight + 6 : 0;   // 12-28 札をえらぶあいだは上の帯の下に教える文
+    var key = L.map(function (q) { return q.c + q.h + q.col; }).join("|") + "@" + bOn;
     if (key !== nmKey) {
       nmKey = key;
       nmsg.innerHTML = L.map(function (q) { return "<div class='" + q.c + "' style='color:" + q.col + "'>" + q.h + "</div>"; }).join("");
       var r = cv.getBoundingClientRect(), ar = document.getElementById("app").getBoundingClientRect();
-      nmsg.style.left = Math.round(r.left - ar.left + r.width / 2) + "px"; nmsg.style.top = Math.round(r.top - ar.top + 8) + "px";
+      nmsg.style.left = Math.round(r.left - ar.left + r.width / 2) + "px"; nmsg.style.top = Math.round(r.top - ar.top + 8 + bOn) + "px";
     }
     for (k = 0; k < L.length; k++) { var ch2 = nmsg.children[k]; if (ch2) { var o2 = String(Math.round(L[k].op * 20) / 20); if (ch2.style.opacity !== o2) ch2.style.opacity = o2; } }
   }
@@ -7422,7 +7553,77 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-27 ユーザー案：0の森で教える戦い3回（1回目＝ため攻撃と技、2回目＝道具と仲間への指示、3回目が終わると森をぬける）
   // 本体からは枠の window.BD2T を使う：BD2T.on(function (ev, v) {...}) で出来事を受け、say(文)・point(ボタン)・clear() で教える
   // 出来事：battle-start(何回目) / battle-end(何回目) / attack(ためた段 0〜2) / skill(Lv) / item / order
-  var TUT = { n: 0, text: "", pt: "", fn: [], demo: false, auto: false };
+  var TUT = { n: 0, text: "", pt: "", fn: [], demo: false, auto: false, frz: false, walk: false, behind: false, lk: { swap: true, order: true } };
+  function tutEnemyAct() {
+    var c = pcenter(), best = null, bd = 1e9;
+    TARGETS.forEach(function (t) { if (inactive(t) || !SQ[t.sq].engaged || t.dummy) return; var q = tcenter(t), d = (q.x - c.x) * (q.x - c.x) + (q.y - c.y) * (q.y - c.y); if (d < bd) { bd = d; best = t; } });
+    if (!best) return; best.tutAct = 8; best.markCi = ctrl; best.mark = null; best.cd = 0;
+  }
+  // 12-28 自動の歩き：マスで道をさがす（木や岩をよける）。gx,gy＝P の行き先（ドット）。着いたら null
+  function tutGo(gx, gy) {
+    var gc = Math.round(gx / T), gr = Math.round(gy / T), sc = Math.round(P.x / T), sr = Math.round(P.y / T);
+    if (sc === gc && sr === gr) { var ex = gx - P.x, ey = gy - P.y; TUT.tw = [Math.round(gx), Math.round(gy)]; if (Math.abs(ex) < 2 && Math.abs(ey) < 2) { TUT.tw = null; return null; } return Math.abs(ex) >= Math.abs(ey) ? { x: ex > 0 ? 1 : -1, y: 0 } : { x: 0, y: ey > 0 ? 1 : -1 }; }
+    var key = gc + "," + gr + "," + FROOM;
+    if (!TUT.path || TUT.pk !== key || (TUT.pt2 = (TUT.pt2 || 0) + 1) > 30) {
+      TUT.pt2 = 0; TUT.pk = key; TUT.path = null;
+      var prev = {}, q = [[sc, sr]], k0 = sc + "," + sr, found = false; prev[k0] = null;
+      while (q.length && !found) {
+        var cur = q.shift(), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (var d = 0; d < 4; d++) {
+          var nc = cur[0] + D4[d][0], nr = cur[1] + D4[d][1], nk = nc + "," + nr;
+          if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS || nk in prev) continue;
+          if (solidTile(nc, nr) && !(nc === gc && nr === gr)) continue;
+          prev[nk] = cur[0] + "," + cur[1]; q.push([nc, nr]);
+          if (nc === gc && nr === gr) { found = true; break; }
+        }
+      }
+      if (found) { var L = [], kk = gc + "," + gr; while (kk && kk !== k0) { var ps = kk.split(","); L.unshift([+ps[0], +ps[1]]); kk = prev[kk]; } TUT.path = L; }
+    }
+    var P0 = TUT.path; if (!P0 || !P0.length) { TUT.tw = null; return { x: 0, y: 0 }; }
+    while (P0.length > 1 && Math.abs(P0[0][0] * T - P.x) < 6 && Math.abs(P0[0][1] * T - P.y) < 6) P0.shift();   // 近くまで来たら次のマスへ（最後のマスはぴったりまで）
+    if (P0.length === 1 && Math.abs(P0[0][0] * T - P.x) < 2 && Math.abs(P0[0][1] * T - P.y) < 2) P0.shift();
+    if (!P0.length) { TUT.tw = null; return { x: 0, y: 0 }; }
+    TUT.tw = [P0[0][0] * T, P0[0][1] * T];
+    var dx = P0[0][0] * T - P.x, dy = P0[0][1] * T - P.y, mx = dx ? { x: dx > 0 ? 1 : -1, y: 0 } : null, my = dy ? { x: 0, y: dy > 0 ? 1 : -1 } : null;
+    if (TUT.gx === Math.round(P.x) && TUT.gy === Math.round(P.y)) TUT.gs = (TUT.gs || 0) + 1; else TUT.gs = 0;   // 動けていない
+    TUT.gx = Math.round(P.x); TUT.gy = Math.round(P.y);
+    if (mx && my) { var okx = !blocked(P.x + mx.x * 2, P.y), oky = !blocked(P.x, P.y + my.y * 2), pick = Math.abs(dx) >= Math.abs(dy) ? mx : my; if (okx && !oky) pick = mx; else if (oky && !okx) pick = my; if (TUT.gs > 5) pick = pick === mx ? my : mx; return pick; }   // 動ける向きを先に。止まったらもう一方
+    if (TUT.gs > 5) { TUT.path = null; if (mx) return { x: 0, y: Math.round(P.y / T) * T > P.y ? 1 : -1 }; if (my) return { x: Math.round(P.x / T) * T > P.x ? 1 : -1, y: 0 }; }   // マスの線にそろえる
+    return mx || my || { x: 0, y: 0 };
+  }
+  function tutMove() {
+    var w = TUT.tw, sp = spd / 60, dx = w[0] - P.x, dy = w[1] - P.y, ox = P.x, oy = P.y;
+    if (dx) P.x += Math.max(-sp, Math.min(sp, dx)); else if (dy) P.y += Math.max(-sp, Math.min(sp, dy));
+    P.fx = P.x; P.fy = P.y; P.acc = 0;
+    if (dx || dy) { setFace(dx ? (dx > 0 ? 1 : -1) : 0, dx ? 0 : (dy > 0 ? 1 : -1)); walked(Math.abs(P.x - ox) + Math.abs(P.y - oy)); }
+  }
+  function tutExitDir() {   // 出口の前（FDOOR_IN）まで行ってから、出口の向きへまっすぐ。0 の森の出口の部屋は上へ（mist-exit）
+    if (!forestOn() || roomFade > 0.25) { TUT.tw = null; return { x: 0, y: 0 }; }
+    var D = fRoom().doors || {}, side = null, sides = ["t", "r", "l", "b"];
+    if (MISTF && fRoom().kind === "exit") side = "t";
+    else for (var i = 0; i < sides.length; i++) if (D[sides[i]] != null && sides[i] !== FENTER) { side = sides[i]; break; }
+    if (!side) return { x: 0, y: 0 };
+    var F = FDOOR_IN[side], V = { t: [0, -1], b: [0, 1], l: [-1, 0], r: [1, 0] }[side];
+    var dk = FROOM + side;
+    if (TUT.dk === dk) { TUT.tw = [P.x + V[0] * 8, P.y + V[1] * 8]; return { x: V[0], y: V[1] }; }   // 出口の前に着いたら、あとはまっすぐ外へ（部屋がかわるまで）
+    var g = tutGo(F[0] * T, F[1] * T);
+    if (!g) { TUT.dk = dk; TUT.tw = [P.x + V[0] * 8, P.y + V[1] * 8]; return { x: V[0], y: V[1] }; }
+    return g;
+  }
+  function tutWalkDir() {   // 戦闘の外：いちばん近い、まだ戦っていない敵の組のかしらへ（behind＝かしらの背後にまわってから）
+    TUT.tw = null;
+    if (inBattle || enc || trOut || P.busy > 0) return { x: 0, y: 0 };
+    var c = pcenter(), best = null, bd = 1e9;
+    SQ.forEach(function (sq) { if (sq.cleared || sq.engaged) return; var L = TARGETS[sq.members[0]]; if (!L || inactive(L)) return; var q = tcenter(L), d = (q.x - c.x) * (q.x - c.x) + (q.y - c.y) * (q.y - c.y); if (d < bd) { bd = d; best = L; } });
+    if (!best) return tutExitDir();   // 12-28 敵の組がない部屋：次の部屋への出口へ
+    var q = tcenter(best), gx = q.x, gy = q.y;
+    if (TUT.behind) {
+      var lk = best.look || 0, bx = q.x - Math.cos(lk) * 34, by = q.y - Math.sin(lk) * 34;
+      var dB = Math.sqrt((bx - c.x) * (bx - c.x) + (by - c.y) * (by - c.y));
+      if (dB > 10 && !TUT.inB) { gx = bx; gy = by; } else TUT.inB = true;   // まず背後の点へ、着いたらかしらへ
+    }
+    return tutGo(gx - 8, gy - 4) || { x: 0, y: 0 };   // ぶつかる所（中心どうし）へ。木や岩はよける
+  }
   // 12-28 本体のパーティ（名前・Lv・HP・SP・武器・付けた魔宝石の術）を試作のキャラに入れる。術の動きは仮（属性の色の玉／回復の光）
   var KMAP = { sword: "sword", dagger: "sword", great: "sword", spear: "sword", axe: "sword", fist: "sword", bow: "bow", staff: "staff" };
   var ELMAP = { "火": "fire", "水": "water", "風": "wind", "地": "earth", "光": "light", "闇": "dark" };
@@ -7436,7 +7637,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (o.weapons) {
         var ks = [], ns = [];
         o.weapons.forEach(function (w) { if (w && KMAP[w.kind]) { ks.push(KMAP[w.kind]); ns.push(w.name); } });
-        if (ks.length) { C.wpns = ks; C.wnames = ns; C.w = Math.min(ks.length - 1, o.hold || 0); }
+        if (ks.length) { C.wpns = ks; C.wnames = ns; C.wkinds = o.weapons.filter(function (w) { return w && KMAP[w.kind]; }).map(function (w) { return w.kind; }); C.w = Math.min(ks.length - 1, o.hold || 0); }
       }
       var sp = [], so = [];
       (o.spells || []).forEach(function (q) {
@@ -7444,7 +7645,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (sp.length >= 3) return;
         sp.push(ally ? { g: [25, 35, 50], name: q.name, lap: 0.8, max: 3, cd: [5, 6, 7], fx: "heal", mv: 0, mp: 6 + rk * 4, tg: "ally", el: el, spell: true }
                      : { g: [15, 25, 35], name: q.name, lap: 0.5, max: 3, cd: [2.5, 3, 3.5], fx: "spell", mv: 0, mp: 4 + rk * 2, tg: line ? null : "enemy", el: el, line: line, pw: 1 + (rk - 1) * 0.35, spell: true });
-        so.push(ally ? { k: "spellH", g: [25, 35, 50], name: q.name, mp: 6 + rk * 4, tg: "ally" } : { k: "spell", g: [15, 25, 35], name: q.name, mp: 4 + rk * 2, tg: line ? "" : "enemy", el: el, line: line, pw: 1 + (rk - 1) * 0.35 });
+        so.push(ally ? { k: "spellH", g: [25, 35, 50], name: q.name, mp: 6 + rk * 4, tg: "ally", el: el } : { k: "spell", g: [15, 25, 35], name: q.name, mp: 4 + rk * 2, tg: line ? "" : "enemy", el: el, line: line, pw: 1 + (rk - 1) * 0.35 });
       });
       while (sp.length < 3) sp.push(null);
       ["sword", "bow", "staff"].forEach(function (k) { SKILLS[k + "S" + i] = sp; });
@@ -7467,19 +7668,71 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (TUT.stk > 6 && TUT.stk < 40) ax = !ax; else if (TUT.stk >= 40) TUT.stk = 0;
     return ax ? { x: sg * (dx > 0 ? 1 : -1), y: 0 } : { x: 0, y: sg * (dy > 0 ? 1 : -1) };
   }
-  function tutEv(ev, v) { for (var i = 0; i < TUT.fn.length; i++) { try { TUT.fn[i](ev, v); } catch (e) {} } }
+  function tutEv(ev, v, v2) { for (var i = 0; i < TUT.fn.length; i++) { try { TUT.fn[i](ev, v, v2); } catch (e) {} } }
   window.BD2T = {
+    room: function () { return { id: TERRAIN === "forest" ? fRoom().id : 0, named: TARGETS.some(function (t) { return !!t.named; }) }; },   // 12-29 今の部屋（最初の部屋は "room" が読みこみの前に出るので）
+    wipe: function (on) { TUT.wipe = !!on; if (!on) TUT.wiped = false; },   // 12-29 全滅したら止まって "wipe"
+    retry: function () {   // 12-29 いちばん新しいネームドの部屋に入る直前にもどす
+      var S = TUT.snap; if (!S) return false;
+      TUT.wiped = false; BT = null; trOut = null; dark = null; endWait = 0; endPause = 0; bossKO = null; freeze = 0; itemFx = null;
+      if (bresEl.className) bresEl.className = "";
+      S.ch.forEach(function (o, i) { var C = CHARS[i]; C.hp = o.hp; C.mp = o.mp; C.down = o.down; C.ag = o.ag; C.poison = o.poison; C.sts = JSON.parse(o.sts); C.w = o.w; });
+      if (S.ctrl !== ctrl) { if (CHARS[S.ctrl].down) CHARS[S.ctrl].down = false; switchTo(S.ctrl, true); }
+      if (TERRAIN === "forest") goForest(S.room, S.enter); else buildRoom(46);
+      syncWpn(); refreshCards(); return true;
+    },
     on: function (f) { TUT.fn.push(f); }, say: function (t) { TUT.text = t || ""; }, point: function (b) { TUT.pt = b || ""; }, clear: function () { TUT.text = ""; TUT.pt = ""; },
     reset: function () { TUT.n = 0; TUT.text = ""; TUT.pt = ""; TUT.auto = false; }, count: function () { return TUT.n; },
+    gauge: function (i) { var C = CHARS[i || 0]; return C ? Math.round(C.ag || 0) : 0; },   // 12-28 技ゲージの今の値（0〜100）
     party: function (list) { try { setParty(list); } catch (e) { if (window.console) console.log("BD2T.party", e); } },
-    auto: function (on) { TUT.auto = !!on; if (on) { keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = ""; } }   // 12-28 自動で動かす
+    auto: function (on) { TUT.auto = !!on; if (on) { keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = ""; } },   // 12-28 自動で動かす
+    // 12-28 保護者のチュートリアルの直し（本体の担当から）
+    freeze: function (on) { TUT.frz = !!on; },   // 仲間と敵が動かない・攻撃しない（時間・ため・技ゲージは進む）
+    enemyAct: function () { tutEnemyAct(); },     // 止めたまま、敵1体が操作キャラに1回だけふつうの攻撃
+    walk: function (on, o) { TUT.walk = !!on; TUT.behind = !!(o && o.behind); if (on) { keys = {}; pad.x = 0; pad.y = 0; knob.style.transform = ""; } },   // 戦闘の外も次の敵の組へ歩く。{behind:true}＝背後からぶつかる（先制）
+    lock: function (o) { o = o || {}; TUT.lk = { swap: o.swap !== false, order: o.order !== false }; nKey = ""; }   // false＝押せない
   };
-  var TUT_EL = { atk: "atk", sk: "nSk", it: "nIt", menu: "nMn" };
+  var TUT_EL = { atk: "atk", sk: "nSk", it: "nIt", menu: "nMn", use: "atk", back: "nSk" };
+  // 12-28 point の名前：atk・sk・it・menu・use（出す/使う）・back（もどる）・skill:技名・item:道具名・order:仲間の名前（技の札の上の名前）・
+  // ord:指示する技の名前・who:人の名前（道具・回復の相手の札）・lv:N（攻撃ボタンを長押し）・swap（メニュー→交代）・card:人の名前（下のステータス）。ボタンの id もそのまま使える
+  function tutFind(pt) {
+    if (!pt) return null;
+    var i = pt.indexOf(":"), k = i < 0 ? pt : pt.slice(0, i), v = i < 0 ? "" : pt.slice(i + 1);
+    function byN(pre, name) {   // 札（#npan の中）から名前でさがす
+      var L = npan.querySelectorAll("[data-n^='" + pre + ":']");
+      for (var j = 0; j < L.length; j++) { var n = L[j].querySelector(".n"); if ((n ? n.textContent : L[j].textContent) === name) return L[j]; }
+      return null;
+    }
+    if (k === "skill") return byN("s", v);
+    if (k === "item") return byN("i", v);
+    if (k === "ord") return byN("q", v);
+    if (k === "who") return byN("a", v) || byN("r", v) || byN("h", v);
+    if (k === "order") { for (var c = 0; c < 3; c++) if (CHARS[c].name === v) return npan.querySelector("[data-n='t:" + c + "']"); return null; }
+    if (k === "lv") return atkBtn;
+    if (k === "card") { for (var c2 = 0; c2 < 3; c2++) if (CHARS[c2].name === v) return document.getElementById("c" + c2); return null; }
+    if (k === "swap") {   // 12-28 交代：メニューボタン → 交代 → 人の名前（swap:名前。名前なしは交代できるいちばん上の人）
+      if (!menuOpen) return document.getElementById("nMn");
+      if (path[0] !== "swap") return document.querySelector("button[data-act='c:swap']");
+      for (var c3 = 0; c3 < 3; c3++) if ((v ? CHARS[c3].name === v : c3 !== ctrl && !CHARS[c3].down)) return document.querySelector("button[data-act='n:" + c3 + "']");
+      return null;
+    }
+    return document.getElementById(TUT_EL[k] || pt);
+  }
+  // 12-28 指していないボタンは押せない（point を消すと自由）。十字キーと画面のタップも止める
+  function tutBlock(e) {
+    if (!TUT.pt) return;
+    var el = tutFind(TUT.pt), t = e.target;
+    if (el && el.contains(t)) return;
+    if (t.closest && t.closest("#bres, #menu")) return;   // 結果の枠と試作の設定はそのまま
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+  }
+  ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "click"].forEach(function (ev) { document.addEventListener(ev, tutBlock, true); });
   function tutTick() {
-    var r = document.getElementById("tutRing"), el = TUT.pt && document.getElementById(TUT_EL[TUT.pt] || TUT.pt);
-    if (!el || !el.offsetParent || NP || armWait()) { if (r.style.display !== "none") r.style.display = "none"; return; }
-    var b = el.getBoundingClientRect(), ar = document.getElementById("app").getBoundingClientRect(), m = 5;
-    r.style.display = "block"; r.style.left = (b.left - ar.left - m) + "px"; r.style.top = (b.top - ar.top - m) + "px"; r.style.width = (b.width + m * 2 - 6) + "px"; r.style.height = (b.height + m * 2 - 6) + "px";
+    var r = document.getElementById("tutRing"), el = tutFind(TUT.pt);
+    if (!el || !el.offsetParent) { if (r.style.display !== "none") r.style.display = "none"; return; }
+    var bb = el.getBoundingClientRect(); r.style.borderRadius = bb.width > bb.height * 1.3 ? "10px" : "50%";
+    var b = el.getBoundingClientRect(), m = 5;
+    r.style.display = "block"; r.style.left = (b.left - m) + "px"; r.style.top = (b.top - m) + "px"; r.style.width = (b.width + m * 2 - 6) + "px"; r.style.height = (b.height + m * 2 - 6) + "px";
   }
   function tutDemo() {   // 試作のためし。文は仮
     TUT.demo = true; BD2T.reset(); var st = "";
@@ -7690,7 +7943,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var bx = bresEl.firstChild, r = cv.getBoundingClientRect(); bx.innerHTML = h; bx.style.left = Math.round(r.left + r.width / 2) + "px"; bx.style.top = Math.round(r.top + r.height / 2) + "px";
     bresEl.className = "on"; bresEl.t0 = performance.now(); sfx2("battle.win");
   }
-  function closeResult() { if (!trOut || !trOut.wait || performance.now() - (bresEl.t0 || 0) < 400) return; bresEl.className = ""; trOut.wait = false; BT = null; tutEv("battle-end", TUT.n); }
+  function closeResult() { if (!trOut || !trOut.wait || performance.now() - (bresEl.t0 || 0) < 400) return; bresEl.className = ""; trOut.wait = false; var bo = btOut(); BT = null; tutEv("battle-end", TUT.n, bo); }
   bresEl.addEventListener("click", closeResult);
   bresEl.addEventListener("touchend", function (e) { e.preventDefault(); closeResult(); });
   window.addEventListener("keydown", function (e) { if (bresEl.className && (e.key === "Enter" || e.key === " " || e.key === "z" || e.key === "j")) closeResult(); });
@@ -8047,6 +8300,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-gthick") === GRASS_THICK ? "on" : "";
     bs = document.querySelectorAll("button[data-tblk]");
     for (i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-tblk") === TREE_BLK ? "on" : "";
+    bs = document.querySelectorAll("button[data-swhold]");
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-swhold") === SWHOLD ? "on" : "";
+    bs = document.querySelectorAll("button[data-swline]");
+    for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-swline") === "1") === SWLINE ? "on" : "";
+    bs = document.querySelectorAll("button[data-swk]");
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-swk") === SWK ? "on" : "";
     bs = document.querySelectorAll("button[data-ekind]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-ekind") === (EKIND ? (EKSET === "2" ? "4" : EKSET === "1-3" ? "3" : EKSET === "1-2" ? "2" : "1") : "0") ? "on" : "";
     bs = document.querySelectorAll("button[data-hide]");
@@ -8085,6 +8344,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-af") === "1") === autoFire ? "on" : "";
     syncWpn();
   }
+  function fzMark() { var bs = document.querySelectorAll("button[data-fzj]"); for (var i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-fzj") === FUJIN ? "on" : ""; }
+  setTimeout(function () { fzMark(); bindAll("button[data-fzj]", function () { FUJIN = +this.getAttribute("data-fzj"); fzMark(); this.blur(); }); bindAll("button[data-fzhp]", function () { var C3 = CHARS[ctrl]; C3.hp = Math.ceil(C3.hpMax / 2); refreshCards(); this.blur(); }); }, 0);   // 12-30 風神剣の切りかえ
   function bindAll(sel, fn) {
     var bs = document.querySelectorAll(sel);
     for (var i = 0; i < bs.length; i++) bs[i].addEventListener("click", fn);
@@ -8170,11 +8431,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-tl]", function () { TILEV = Number(this.getAttribute("data-tl")); if (TILEV) { STAGE = "snowwall"; TERRAIN = "mount3"; buildRoom(46); } roomCv = null; refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-gthick]", function () { GRASS_THICK = +this.getAttribute("data-gthick"); treeImgs = null; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-tblk]", function () { TREE_BLK = +this.getAttribute("data-tblk"); refreshButtons(); this.blur(); });
+  bindAll("button[data-swhold]", function () { SWHOLD = this.getAttribute("data-swhold"); refreshButtons(); this.blur(); });   // 12-30 剣の見せ方
+  bindAll("button[data-swline]", function () { SWLINE = this.getAttribute("data-swline") === "1"; setSwk(SWK); refreshButtons(); this.blur(); });   // 12-30 剣の縁取り
+  bindAll("button[data-swk]", function () { setSwk(this.getAttribute("data-swk")); refreshButtons(); this.blur(); });   // 12-29 剣の絵
   bindAll("button[data-ekind]", function () { var ekv = this.getAttribute("data-ekind"); EKIND = ekv !== "0"; EKSET = ekv === "4" ? "2" : ekv === "3" ? "1-3" : ekv === "2" ? "1-2" : "1-1"; if (STAGE === "forest") { buildRoom(46); fit(); } refreshButtons(); this.blur(); });
   bindAll("button[data-hide]", function () { HIDE_SHOW = this.getAttribute("data-hide"); refreshButtons(); this.blur(); });
   bindAll("button[data-hideb]", function () { HIDE_BATTLE = this.getAttribute("data-hideb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-amb]", function () { AMB = !AMB; this.textContent = "空気のエフェクト：" + (AMB ? "あり" : "なし"); this.className = AMB ? "on" : ""; this.blur(); });
-  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); MISTF = STAGE === "mist"; if (MISTF) STAGE = "forest"; TERRAIN = STAGE === "forest" ? "forest" : STAGE === "cave" ? "cave" : STAGE === "swamp" ? "swamp" : "mount3"; if (STAGE === "cave") { EKSET = "1-2"; } if (STAGE === "swamp") { EKSET = "1-3"; } if (STAGE === "forest") { FROOM = curFloor().start; FVISIT = {}; FENTER = ""; } roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
+  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); MISTF = STAGE === "mist"; if (MISTF) STAGE = "forest"; TERRAIN = STAGE === "forest" ? "forest" : STAGE === "cave" ? "cave" : STAGE === "swamp" ? "swamp" : STAGE === "seacave" ? "seacave" : "mount3"; if (STAGE === "cave") { EKSET = "1-2"; } if (STAGE === "swamp") { EKSET = "1-3"; } if (STAGE === "seacave") { EKSET = "2"; } if (STAGE === "forest") { FROOM = curFloor().start; FVISIT = {}; FENTER = ""; } roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-sd]", function () { SIDE_OLD = this.getAttribute("data-sd") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-bo]", function () { BORDER_OLD = this.getAttribute("data-bo") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-mtn]", function () { MTN_OLD = this.getAttribute("data-mtn") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
@@ -8229,6 +8493,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var stepped = false;
     var st = STEP / (inBattle || dark ? GSPD : 1);   // 12-11 ゆっくりは戦闘中だけ
     while (lag >= st) { update(); if (WIDE_T > 0) WIDE_T -= 1 / 60; if (roomFade > 0) roomFade -= 1 / 60; checkExit(); lag -= st; stepped = true; }
+    tutTick();   // 12-28 札をえらぶあいだ（時間が止まっている）も輪を札に合わせる
     if (stepped || menuOpen) draw();          // 120コマの画面でも描くのは60コマまで（iPad で軽くするため）
     requestAnimationFrame(frame);
   }
