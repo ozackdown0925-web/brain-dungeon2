@@ -22,7 +22,7 @@ out = out.replace(/<meta name="claude:search" content="[^"]*">/, '<meta name="cl
 // → 少し間をおいてから、通った線にそって白い一閃が走り、そこでダメージ（居合の「あとから斬れる」感じ）。
 // Lv3 は通りぬけた所にいたほかの敵も斬る（半分のダメージ）。
 put("iai-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
-  "  var IAI = { g: [15, 25, 35], name: \"居合斬り\", lap: 0.4, max: 3, cd: [8, 8, 8], fx: \"iai\", mv: 0, mp: 4, ps: 0.4, tg: \"enemy\" };   // 12-29 剣術3（毎晩の技）\n" +
+  "  var IAI = { g: [15, 25, 35], name: \"居合斬り\", lap: 0.4, max: 3, cd: [8, 8, 8], fx: \"iai\", mv: 0, mp: 4, ps: 0.4, tg: \"enemy\", rg: 80 };   // rg＝仲間に命じたとき、この長さまで近づいてから出す   // 12-29 剣術3（毎晩の技）\n" +
   "  var IAI_DMG = [24, 36, 53], IAI_REACH = [90, 110, 130];   // 倍率 1.0/1.5/2.2（連続斬りの 1.0＝24 にそろえる）・とどく長さ（ドット）\n" +
   "  var FIREJ = { g: [15, 25, 35], name: \"ファイア\", lap: 0.5, max: 3, cd: [3, 3, 3], fx: \"fireJ\", mv: 0, mp: 4, ps: 0.3, tg: \"enemy\", el: \"fire\", spell: true };   // 12-29 火の初級の術（毎晩の術）\n" +
   "  var FIREJ_DMG = [24, 36, 53], FIREJ_R = [28, 40, 54], FIREJ_SZ = [8, 12, 16];   // 12-29 保護者：Lv1＝前の Lv3 の大きさ、Lv2・Lv3 はもっと大きく（ほかの術も同じ考えで）   // 倍率 1.0/1.5/2.2（シート）・当たったときの火の輪の大きさ（見た目だけ。範囲は単体）\n" +
@@ -139,12 +139,7 @@ put("fx-draw", "      } else if (e.type === \"parring\") {",
   "      } else if (e.type === \"fboom\") {   // 12-29 ファイア：当たると炎がはじける（火炎の玉と同じ描き方の炎の輪＋はじめの光＋火の粉＋けむり）\n" +
   "        flameBurst(e.x, e.y, e.r, p, e.big);\n" +
   "      } else if (e.type === \"parring\") {");
-// 仲間（ミラ）に命じるときの一覧も、火の玉のかわりにファイア（12-29 保護者「表示名が火の玉になっている」）
-put("fireJ-order-list", 'mage:   { A: [{ k: "fire", g: [15, 25, 35], name: "火の玉", mp: 8, tg: "enemy" }',
-  'mage:   { A: [{ k: "fireJ", g: [15, 25, 35], name: "ファイア", mp: 4, tg: "enemy" }');
-put("fireJ-order-do", '    else if (sk.k === "fire") shot(0, 170, 200 + L * 30, 26, lv >= 3, true);',
-  '    else if (sk.k === "fireJ") { var n0j = arrows.length; shot(0, 185, 220 + L * 30, 1, false, true); if (arrows[n0j]) { arrows[n0j].dmg = FIREJ_DMG[L]; arrows[n0j].el = "fire"; arrows[n0j].fj = L + 1; } }   // 12-29 ファイア（仲間に命じたとき）\n' +
-  '    else if (sk.k === "fire") shot(0, 170, 200 + L * 30, 26, lv >= 3, true);');
+// 仲間に命じる一覧は、12-29 から操作したときと同じ一覧（PR 77 の統一）なので、ここで足す必要はない
 put("tint", "    if (d.fx === \"fire\") return [\"255,170,110\", \"150,50,20\"];", "    if (d.fx === \"fire\" || d.fx === \"fireJ\") return [\"255,170,110\", \"150,50,20\"];");
 
 fs.writeFileSync(path.join(root, "prototype/battle/waza-nightly.html"), out);
