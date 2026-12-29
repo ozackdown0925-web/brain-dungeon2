@@ -2684,7 +2684,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       } else if (e.type === "fboom") {   // 12-29 ファイア：当たると火の輪がはじけ、火の粉が散る
         if (p < 0.25) { fxc.save(); fxc.globalAlpha = 1 - p / 0.25; fxc.fillStyle = "#ffe080"; var fb = Math.round(e.r * 0.5); fxc.fillRect(Math.round(e.x) - fb, Math.round(e.y) - fb, fb * 2, fb * 2); fxc.restore(); }
         fxRing(e.x, e.y, e.r * Math.min(1, 0.3 + p * 2), 1, p < 0.4 ? "#ffb050" : "#e8501a", null, false, { track: false, a: 1 - p, w: 2 });
-        for (k = 0; k < 8; k++) { var fa = k * 0.785 + 0.2; fxc.save(); fxc.globalAlpha = 1 - p; fxc.fillStyle = p < 0.5 ? "#ffd060" : "#e8501a"; fxc.fillRect(Math.round(e.x + Math.cos(fa) * e.r * (0.4 + p)), Math.round(e.y + Math.sin(fa) * e.r * (0.3 + p * 0.8) - p * 6), 2, 2); fxc.restore(); }
+        for (k = 0; k < 8; k++) { var fa = k * 0.785 + 0.2; fxc.save(); fxc.globalAlpha = 1 - p; fxc.fillStyle = p < 0.5 ? "#ffd060" : "#e8501a"; var fs2 = e.r > 30 ? 3 : 2; fxc.fillRect(Math.round(e.x + Math.cos(fa) * e.r * (0.4 + p)), Math.round(e.y + Math.sin(fa) * e.r * (0.3 + p * 0.8) - p * 6), fs2, fs2); fxc.restore(); }
       } else if (e.type === "parring") {   // 12-19 パリィ：中心から白い輪が広がる
         fxRing(e.x, e.y, e.r * (0.3 + 0.7 * Math.min(1, p * 1.6)), 1, "#ffffff", null, false, { track: false, a: 1 - p, w: 2.4 });
       } else if (e.type === "healring") {
@@ -2725,14 +2725,14 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < arrows.length; i++) {
       var ar = arrows[i], an = Math.atan2(ar.vy, ar.vx), len = 7 + ar.lv * 2;
       if (ar.fj) {   // 12-29 ファイア：ドットの火の玉（外から 赤→橙→黄→白）と、うしろに3つの火の粉
-        var jR = [3, 4, 5][ar.fj - 1], jf = Math.floor(ar.dist / 5) % 2, jux = Math.cos(an), juy = Math.sin(an), jk;
+        var jR = FIREJ_SZ[ar.fj - 1], jf = Math.floor(ar.dist / 5) % 2, jux = Math.cos(an), juy = Math.sin(an), jk;
         fxc.save();
-        for (jk = 3; jk >= 1; jk--) { var jr = Math.max(1, jR - jk), jo = (jk + jf) % 2 ? 1 : -1; fxc.globalAlpha = 0.75 - jk * 0.18; fxc.fillStyle = jk === 3 ? "#a8281a" : "#e8501a"; fxc.fillRect(Math.round(ar.x - jux * (jR + jk * 4) + juy * jo - jr / 2), Math.round(ar.y - juy * (jR + jk * 4) - jux * jo - jr / 2), jr, jr); }
+        for (jk = 3; jk >= 1; jk--) { var jr = Math.max(1, jR - jk), jo = (jk + jf) % 2 ? 1 : -1; fxc.globalAlpha = 0.75 - jk * 0.18; fxc.fillStyle = jk === 3 ? "#a8281a" : "#e8501a"; var jd = jR + jk * Math.max(4, jR * 0.9); fxc.fillRect(Math.round(ar.x - jux * jd + juy * jo - jr / 2), Math.round(ar.y - juy * jd - jux * jo - jr / 2), jr, jr); }
         fxc.globalAlpha = 1; fxc.shadowColor = "#ff7a2a"; fxc.shadowBlur = 10;
-        fxc.fillStyle = "#e8501a"; fxc.fillRect(Math.round(ar.x - jR - 1), Math.round(ar.y - jR + jf), (jR + 1) * 2, jR * 2 - jf);
-        fxc.shadowBlur = 0; fxc.fillStyle = "#ff9a3a"; fxc.fillRect(Math.round(ar.x - jR), Math.round(ar.y - jR + 1), jR * 2, jR * 2 - 1);
-        fxc.fillStyle = "#ffe080"; fxc.fillRect(Math.round(ar.x - jR / 2), Math.round(ar.y - jR / 2), Math.max(2, jR), Math.max(2, jR));
-        fxc.fillStyle = "#ffffff"; fxc.fillRect(Math.round(ar.x - 1 + jux), Math.round(ar.y - 1 + juy), 2, 2);
+        fxc.fillStyle = "#e8501a"; dotDisk(ar.x - jux, ar.y - juy, jR + 1, jf);
+        fxc.shadowBlur = 0; fxc.fillStyle = "#ff9a3a"; dotDisk(ar.x, ar.y, jR, 0);
+        fxc.fillStyle = "#ffe080"; dotDisk(ar.x + jux, ar.y + juy, Math.max(1, Math.round(jR * 0.55)), 0);
+        fxc.fillStyle = "#ffffff"; var jw = Math.max(2, Math.round(jR / 3)); fxc.fillRect(Math.round(ar.x - jw / 2 + jux), Math.round(ar.y - jw / 2 + juy), jw, jw);
         fxc.restore(); continue;
       }
       if (ar.fire) {
@@ -2790,7 +2790,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var IAI = { g: [15, 25, 35], name: "居合斬り", lap: 0.4, max: 3, cd: [8, 8, 8], fx: "iai", mv: 0, mp: 4, ps: 0.4, tg: "enemy" };   // 12-29 剣術3（毎晩の技）
   var IAI_DMG = [24, 36, 53], IAI_REACH = [90, 110, 130];   // 倍率 1.0/1.5/2.2（連続斬りの 1.0＝24 にそろえる）・とどく長さ（ドット）
   var FIREJ = { g: [15, 25, 35], name: "ファイア", lap: 0.5, max: 3, cd: [3, 3, 3], fx: "fireJ", mv: 0, mp: 4, ps: 0.3, tg: "enemy", el: "fire", spell: true };   // 12-29 火の初級の術（毎晩の術）
-  var FIREJ_DMG = [24, 36, 53], FIREJ_R = [10, 14, 18];   // 倍率 1.0/1.5/2.2（シート）・当たったときの火の輪の大きさ（見た目だけ。範囲は単体）
+  var FIREJ_DMG = [24, 36, 53], FIREJ_R = [18, 28, 40], FIREJ_SZ = [5, 8, 11];   // 12-29 保護者：Lv1＝前の Lv3 の大きさ、Lv2・Lv3 はもっと大きく（ほかの術も同じ考えで）   // 倍率 1.0/1.5/2.2（シート）・当たったときの火の輪の大きさ（見た目だけ。範囲は単体）
   var FIRE = { g: [15, 25, 35], name: "火の玉", lap: 0.5, max: 3, cd: [2.5, 3, 3.5], fx: "fire", mv: 0, mp: 6, tg: "enemy" };
   // 12-27 ユーザー案：種族・装備に関係なく Lv で使える技。Lv1＝応急処置（自分の HP を少し回復）。技のセット6つの1つに入れる
   var AID = { g: [10], name: "応急処置", lap: 0.4, max: 1, cd: [8], fx: "aid", mv: 0, mp: 3, tg: "self" };
@@ -3263,6 +3263,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var WIDE_SLASH = true, SLASH_DOT = true;   // SLASH_DOT：12-19 斬撃をドット風に（1ドット単位・ぼかしなし・縁の色／白／うす色の3段）
   var _wide_ = 0;   // 12-19 ユーザー：ふつうの攻撃・ほかの剣の技も、連続斬りと同じ白く太い三日月の斬撃にそろえる（false で前の細い線）
   var STOPS = [2, 3, 6];   // 当たった瞬間に止まるコマ数（Lv1 0.03秒・Lv2 0.05秒・Lv3 0.1秒）
+  function dotDisk(x, y, r, w) { x = Math.round(x); y = Math.round(y); for (var dy = -r; dy <= r; dy++) { var hw = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)) + (w && dy % 2 ? 0.5 : 0)); fxc.fillRect(x - hw, y + dy, hw * 2, 1); } }   // 12-29 ドットの丸（術の玉）
   function iaiSolid(x, y) { var x0 = Math.floor((x + 2) / T), x1 = Math.floor((x + 13) / T), y0 = Math.floor((y + 4) / T), y1 = Math.floor((y + 15) / T); for (var r = y0; r <= y1; r++) for (var cc = x0; cc <= x1; cc++) if (solidTile(cc, r)) return true; return false; }
   function startMotion(fx, L, ang, et0) {
     var M = null, c = pcenter(), tg = AIM && aimT && !inactive(aimT) ? aimT : null;
