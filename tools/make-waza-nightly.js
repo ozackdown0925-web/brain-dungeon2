@@ -35,7 +35,7 @@ put("motion-sig", "function startMotion(fx, L, ang) {", "function startMotion(fx
 put("iai-start", "    } else if (fx === \"spin\") {\n      M = { k: \"spin\"",
   "    } else if (fx === \"iai\") {   // 12-29 居合斬り：かまえ → 走りぬけ → 間 → 一閃\n" +
   "      var it = et0 && !inactive(et0) ? et0 : (typeof defaultEnemy === \"function\" ? defaultEnemy() : null), ireach = IAI_REACH[L], idist = ireach;\n" +
-  "      if (it) { var iq = tcenter(it), idx = iq.x - c.x, idy = iq.y - c.y, idd = Math.sqrt(idx * idx + idy * idy); if (idd > 1) { ang = Math.atan2(idy, idx); idist = Math.min(ireach, idd + 20); } }\n" +
+  "      if (it) { var iq = tcenter(it), idx = iq.x - c.x, idy = iq.y - c.y, idd = Math.sqrt(idx * idx + idy * idy); if (idd > 1) { ang = Math.atan2(idy, idx); idist = Math.min(ireach, idd + 28); } }\n" +
   "      M = { k: \"iai\", max: 9, tg: it, dist: idist, x0: c.x, y0: c.y, passed: [], moved: 0 };\n" +
   "    } else if (fx === \"spin\") {\n      M = { k: \"spin\"");
 put("iai-update", "    } else if (M.k === \"spin\") {",
@@ -62,6 +62,7 @@ put("iai-update", "    } else if (M.k === \"spin\") {",
   "          if (inactive(t)) return; var main = t === M.tg, on = M.passed.indexOf(j) >= 0;\n" +
   "          if (!main && !(on && L === 2)) return; if (!main && !on) return;\n" +
   "          var q = tcenter(t); effects.push({ type: \"iaiCut\", x: q.x, y: q.y, ang: ang, t: 0, max: 0.3 });\n" +
+  "          if (main && L >= 1) { var IL = L === 1 ? [ang + Math.PI / 2] : [ang + Math.PI / 4, ang - Math.PI / 4]; IL.forEach(function (sa, si) { var dl = 0.14 + si * 0.12; effects.push({ type: \"iaiSl\", x: q.x, y: q.y, ang: sa, dl: dl, t: 0, max: dl + 0.26, len: 32 + L * 4 }); }); }   // 12-29 保護者：Lv2＝一閃のあと縦にもう1閃、Lv3＝一閃のあと斜めに1回ずつ（演出だけ。ダメージは1回）\n" +
   "          if (hitTarget(t, main ? IAI_DMG[L] : Math.round(IAI_DMG[L] / 2), L, null, \"slash\", ang)) ihit++;\n" +
   "        });\n" +
   "        if (ihit) { freeze = STOPS[L] + 2; shake = 0.08 + L * 0.05; }\n" +
@@ -137,6 +138,10 @@ put("fx-draw", "      } else if (e.type === \"parring\") {",
   "      } else if (e.type === \"iaiCut\") {   // 12-29 居合斬り：相手の体に斜めの切れ目\n" +
   "        var ca2 = e.ang + 0.6, cl = Math.round(10 + p * 10); fxc.save(); fxc.fillStyle = \"#ffffff\"; fxc.globalAlpha = 1 - p;\n" +
   "        dotLine(e.x, e.y, ca2, 0, cl, p < 0.3 ? 2 : 1, 1); dotLine(e.x, e.y, ca2 + Math.PI, 0, cl, p < 0.3 ? 2 : 1, 1); fxc.restore();\n" +
+  "      } else if (e.type === \"iaiSl\") {   // 12-29 居合斬りの追いの閃き：細い白い線がさっと走り、太く光って消える\n" +
+  "        if (e.t >= e.dl) { var sp3 = (e.t - e.dl) / (e.max - e.dl), sl = Math.round(e.len * Math.min(1, sp3 / 0.25)), sw3 = sp3 < 0.2 ? 2 : sp3 < 0.5 ? 4 : sp3 < 0.75 ? 3 : 1, s0 = -e.len;\n" +
+  "          fxc.save(); fxc.fillStyle = \"#ffffff\"; fxc.globalAlpha = sp3 < 0.75 ? 1 : 1 - (sp3 - 0.75) / 0.25; dotLine(e.x - Math.cos(e.ang) * e.len, e.y - Math.sin(e.ang) * e.len, e.ang, 0, sl * 2, sw3, 1);\n" +
+  "          if (sp3 < 0.3) { var gs3 = Math.round(3 + sp3 * 10); fxc.fillRect(Math.round(e.x) - gs3, Math.round(e.y), gs3 * 2 + 1, 1); fxc.fillRect(Math.round(e.x), Math.round(e.y) - gs3, 1, gs3 * 2 + 1); } fxc.restore(); }\n" +
   "      } else if (e.type === \"fboom\") {   // 12-29 ファイア：当たると炎がはじける（火炎の玉と同じ描き方の炎の輪＋はじめの光＋火の粉＋けむり）\n" +
   "        flameBurst(e.x, e.y, e.r, p, e.big);\n" +
   "      } else if (e.type === \"parring\") {");
