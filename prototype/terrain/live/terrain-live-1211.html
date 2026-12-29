@@ -6535,10 +6535,20 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (TUT.frz) { a.moving = false; a.wind = 0; return; }   // 12-28 チュートリアル：仲間は止まる（指示した技だけ出す）
       var R = ROLE[roleOf(a.ci)], c = { x: a.x + 8, y: a.y + 8 }, tc0 = TAC[C.tac];
       if (a.cd > 0) a.cd -= dt;
-      if (a.wind > 0) {                         // 発生リング中は止まって待つ
+      if (a.wind > 0) {                         // 発生リング中は止まって待つ（12-30 近くの攻撃の仲間は、ためながら敵を追う）
+        if (ACHG && R.range < 30 && !a.skill && a.tgt && !inactive(a.tgt)) {
+          var wt = tcenter(a.tgt), wx = wt.x - c.x, wy = wt.y - c.y, wd = Math.sqrt(wx * wx + wy * wy) || 1;
+          a.aimx = wx / wd; a.aimy = wy / wd;
+          if (wd > R.range + 6 || !los(c.x, c.y, wt.x, wt.y)) {
+            goTo(a, wt.x - a.aimx * R.range - 8, wt.y - a.aimy * R.range - 8, 54);
+            if (a.wind - dt <= 0) { a.whold = (a.whold || 0) + dt; if (a.whold < 2) { a.wind = 0.001; return; } }   // たまったら届くまで構えたまま（2秒でやめる）
+          } else { a.moving = false; if (Math.abs(wx) > Math.abs(wy)) a.face = wx > 0 ? "right" : "left"; else a.face = wy > 0 ? "down" : "up"; }
+        }
         a.wind -= dt;
         if (a.wind <= 0) {
+          var wfar = a.whold >= 2; a.whold = 0;
           a.cd = R.cd * tc0.cdm;
+          if (wfar) { a.cd = 0.3; return; }   // 届かないまま2秒たった＝出さずにやめる
           if (a.skill && !dark) { a.skill = false; note(C.name + "の " + ALLY_SK[roleOf(a.ci)], "ally"); if (DARK_MODE === "all") dark = { t: 0, max: DARK_T, ally: a }; else allySkill(a); }   // 仲間の技も暗転して名前が出る
           else allyAttack(a);
         }
