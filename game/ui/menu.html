@@ -238,6 +238,7 @@ var GAME=(function(){
         BASE[key]={n:w.name,k:"w",t:w.kindName,pa:w.atk,ma:w.matk,sl:sl};byName[w.name]=key;});
       INV=s.inv.map(function(it){return {b:byName[it.n],g:it.g.slice()};}).filter(function(it){return it.b;});
       CH=s.party;
+      if(P.Grow)CH.forEach(function(c){P.Grow.member(c);});   // 12-29 熟練度の今の合計（wx・mx）がない古いセーブに足す
       CH.forEach(function(c){   // たたかう力＝装備の数字＋もとの力（仮の計算。R3-1 で決める）
         [0,1].forEach(function(w){var b=c.slot[w]===null?null:BASE[INV[c.slot[w]].b];c.wp[w].atk=[(b&&b.pa||0)+c.base[0],(b&&b.ma||0)+c.base[2]];});
         var cb=c.slot[2]===null?null:BASE[INV[c.slot[2]].b];c.def=[(cb&&cb.pd||0)+c.base[1],(cb&&cb.md||0)+c.base[3]];});
@@ -355,20 +356,22 @@ function page1(c){
   return col1+col2+box("flex:1;min-width:0",p,"flexbox");
 }
 
-function radar(names,vals,colors){
+function radar(names,vals,colors,pts){
+  // 12-29 本体：熟練度はランク 0〜9（ダンジョンを出たときに1段ずつ）。pts（今の合計）があるときは ★ランクと「次のランクまで」を出す
+  var R9=!!pts;function sc(v){return R9?v/9:v/100;}function need(r){var t=0;for(var j=0;j<=r;j++)t+=20+15*j;return t;}
   var n=names.length,W=360,H=340,cx=W/2,cy=H/2,R=104,s='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">';
   function pt(i,r){var a=-Math.PI/2+i*2*Math.PI/n;return [cx+Math.cos(a)*r,cy+Math.sin(a)*r];}
   [0.25,0.5,0.7,0.9,1].forEach(function(f,k){var ps=[];for(var i=0;i<n;i++)ps.push(pt(i,R*f).join(","));
     s+='<polygon points="'+ps.join(" ")+'" fill="'+(k==4?"#191c28":"none")+'" stroke="'+(k==4?"#4a5272":"#2e3448")+'" stroke-width="1"/>';});
   for(var i=0;i<n;i++){var p=pt(i,R);s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#2e3448"/>';}
-  var ps=[];for(i=0;i<n;i++)ps.push(pt(i,R*Math.max(0.03,vals[i]/100)).join(","));
+  var ps=[];for(i=0;i<n;i++)ps.push(pt(i,R*Math.max(0.03,sc(vals[i]))).join(","));
   s+='<polygon points="'+ps.join(" ")+'" fill="rgba(242,193,78,.25)" stroke="#f2c14e" stroke-width="2.5" stroke-linejoin="round"/>';
-  for(i=0;i<n;i++){var q=pt(i,R*Math.max(0.03,vals[i]/100));s+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" fill="'+(colors?colors[i]:"#f2c14e")+'"/>';}
+  for(i=0;i<n;i++){var q=pt(i,R*Math.max(0.03,sc(vals[i])));s+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" fill="'+(colors?colors[i]:"#f2c14e")+'"/>';}
   for(i=0;i<n;i++){var L=pt(i,R+33),on=(focus==i),zero=vals[i]==0;
     s+='<g class="ax" data-i="'+i+'">'+
       '<rect x="'+(L[0]-38)+'" y="'+(L[1]-21)+'" width="76" height="42" rx="8" fill="'+(on?"#2b2a22":"#1f2333")+'" stroke="'+(on?"#f2c14e":"#3a4160")+'" stroke-width="'+(on?2.5:1)+'"/>'+
       '<text x="'+L[0]+'" y="'+(L[1]-3)+'" text-anchor="middle" font-size="15" fill="'+(zero?"#6b6f80":(colors?colors[i]:"#ece7da"))+'">'+names[i]+'</text>'+
-      '<text x="'+L[0]+'" y="'+(L[1]+15)+'" text-anchor="middle" font-size="15" fill="'+(zero?"#5a5f74":"#f2c14e")+'" font-weight="bold">'+(zero?"—":rank(vals[i])+' <tspan fill="#a3a8bd" font-weight="normal" font-size="13">'+vals[i]+'</tspan>')+'</text></g>';}
+      '<text x="'+L[0]+'" y="'+(L[1]+15)+'" text-anchor="middle" font-size="15" fill="'+(zero?"#5a5f74":"#f2c14e")+'" font-weight="bold">'+(R9?(zero&&!pts[i]?"—":"★"+vals[i]+' <tspan fill="#a3a8bd" font-weight="normal" font-size="12">'+(vals[i]>=9||need(vals[i])<=pts[i]?"":"次"+(need(vals[i])-pts[i]))+'</tspan>'):zero?"—":rank(vals[i])+' <tspan fill="#a3a8bd" font-weight="normal" font-size="13">'+vals[i]+'</tspan>')+'</text></g>';}
   return s+'</svg>';
 }
 function stars(n){var s="";for(var i=0;i<3;i++)s+=(i<n?"★":"☆");return s;}
@@ -394,8 +397,9 @@ function wselBar(c){
   [0,1].forEach(function(i){h+='<div class="wt'+(i==wsel?' on':'')+'" data-w="'+i+'"><span>武器'+(i+1)+'</span><b>'+(c.eq[i][0]||'なし')+'</b>'+(i==c.hold?'<em>使用中</em>':'')+'</div>';});
   return h+'</div>';
 }
+function ptsLine(x,i){return x&&i>=0&&x[i]!=null?' <span style="color:var(--sub);font-weight:normal;font-size:12px">今の合計 '+x[i]+'</span>':'';}
 function page2(c){
-  var h=box("width:52%;flex:none",'<h3>武器の熟練度</h3><div class="radar">'+radar(WEAP,c.w,null)+'</div>',"flexbox");
+  var h=box("width:52%;flex:none",'<h3>武器の熟練度'+ptsLine(c.wx,focus)+'</h3><div class="radar">'+radar(WEAP,c.w,null,c.wx)+'</div>',"flexbox");
   var l='<h3>おぼえた技'+(focus>=0?' ― '+WEAP[focus]:'')+'</h3><div class="note" style="margin:-2px 0 4px">使用中の武器: '+wname(c)+'</div><div class="scroll">';
   sortFocus(c.sk.slice(),WEAP[focus]).forEach(function(s){var cls=focus<0?"":(s[0]==WEAP[focus]?" hi":" dim");
     l+='<div class="skl'+cls+'"><span class="w">'+s[0]+'</span>'+s[1]+'<span class="s">'+stars(s[2])+'</span></div>';});
@@ -405,7 +409,7 @@ function page2(c){
 }
 function page3(c){
   var cols=MAG.map(function(m){return MAGCOL[m];});
-  var h=box("width:52%;flex:none",'<h3>術の熟練度</h3><div class="radar">'+radar(MAG,c.m,cols)+'</div>',"flexbox");
+  var h=box("width:52%;flex:none",'<h3>術の熟練度'+ptsLine(c.mx,focus)+'</h3><div class="radar">'+radar(MAG,c.m,cols,c.mx)+'</div>',"flexbox");
   var ok=c.sp.filter(function(s){return s[3];}).length;
   var l='<h3>使える術 <span style="color:var(--sub);font-weight:normal;font-size:12px">いま '+ok+' / おぼえた '+c.sp.length+'</span></h3><div class="scroll">';
   var list=c.sp.slice().sort(function(a,b){return b[3]-a[3];});

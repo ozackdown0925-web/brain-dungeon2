@@ -83,6 +83,8 @@ BD.scenes = BD.scenes || {};
       fr.addEventListener("load", function () {
         var T = null; try { T = fr.contentWindow.BD2T; } catch (e) { T = null; }
         if (T && T.party && BD.Battle && BD.Battle.party) T.party(BD.Battle.party(BD.Save.get()));
+        // 戦闘が終わるたびに、経験値・お金・使った武器と術をためる（判定はダンジョンを出たとき。R3-1）
+        if (T && T.on && BD.Grow) T.on(function (ev, v, b) { if (ev === "battle-end" && run && b && typeof b === "object") BD.Grow.add(run, b, BD.Save.get()); });
       });
       BD.waitFor(new Promise(function (ok) { fr.addEventListener("load", function () { setTimeout(ok, 300); }); }));   // 枠の試作が読めるまでロード画面
       var clk = BD.Frame.clock(fr);
@@ -233,7 +235,8 @@ BD.scenes = BD.scenes || {};
     if (run.stone && run.floor >= run.d.floors) { st.cleared = true; st.camp = false; }   // いちばん奥（ボスの階ならボスをたおした）
     reach = startFloor(run.d, st);
     s.gold += run.gold;
-    s.last = { dungeon: run.d.id, name: run.d.name, orb: run.orb ? run.orb.c : "", from: run.start, to: reach, camp: !!st.camp && !st.cleared, why: why, stone: run.stone, kills: run.kills, gold: run.gold, at: new Date().toISOString() };
+    var grow = BD.Grow ? BD.Grow.apply(s, run) : [], gr = run.grow || {};   // レベル・熟練度の判定はここで1回（時間切れ・全滅でも。12-29 保護者）
+    s.last = { grow: grow, exp: gr.ex || 0, got: gr.g || 0, dungeon: run.d.id, name: run.d.name, orb: run.orb ? run.orb.c : "", from: run.start, to: reach, camp: !!st.camp && !st.cleared, why: why, stone: run.stone, kills: run.kills, gold: run.gold, at: new Date().toISOString() };
     BD.Save.write();
     run = null;
     BD.go("result");
@@ -258,14 +261,23 @@ BD.scenes = BD.scenes || {};
     }
   };
 
+  // 結果の画面：経験値・お金と、上がったレベル・熟練度
+  function growHtml(L) {
+    if (!L.exp && !L.got && !(L.grow && L.grow.length)) return "";
+    var h = "<div class='gains'><p>経験値 " + (L.exp || 0) + "　" + (L.got || 0) + "G</p>";
+    (L.grow || []).forEach(function (g) {
+      h += "<p><b>" + g.name + "</b>" + (g.lv[1] > g.lv[0] ? "　Lv " + g.lv[0] + " → " + g.lv[1] : "") + (g.up.length ? "　" + g.up.join("　") : "") + "</p>";
+    });
+    return h + "</div>";
+  }
   BD.scenes.result = {
     enter: function () {
       var L = BD.Save.get().last, r = BD.root();
       var why = { time: "時間になった", exit: "自分で出た", stone: "導きの石から出た" }[L.why] || "";
       if (L.stone && L.why !== "stone") why += "（導きの石にはふれた）";
-      var box = BD.el("div", "box glass",
+      var box = BD.el("div", "box glass resbox",
         "<h2>冒険の結果</h2><p class='res'>" + L.name + (ORB[L.orb] ? "（" + ORB[L.orb].name + "）" : "") + "<br>" +
-        L.from + "階から　" + why + "<br>次は " + (L.camp ? "セーブポイントから" : L.to + "階から") + "</p>");
+        L.from + "階から　" + why + "<br>次は " + (L.camp ? "セーブポイントから" : L.to + "階から") + "</p>" + growHtml(L));
       box.appendChild(BD.btn("フェルン村へ", function () { BD.go("town"); }, "gold"));
       r.appendChild(box);
     }
