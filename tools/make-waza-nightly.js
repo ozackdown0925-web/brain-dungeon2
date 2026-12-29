@@ -28,7 +28,7 @@ if (!APPLY) out = out.replace(/<meta name="claude:search" content="[^"]*">/, '<m
 put("fz-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
   "  var FUJIN = FUJIN0, FUJIN_MUL = [1, 1, 1], FUJIN_LEN = [80, 120, 160], FZHIT = [];   // 12-30 風神剣（パッシブ）：-1＝なし。刃の威力（ふつうの攻撃そのまま。当たったとき 中くらいの距離は75%・遠くは50%＝12-30 保護者。12-30 保護者：遠くは威力を落とす・HP 90%以上かつ ため100%のときだけ・つらぬくのは Lv3 だけ）・飛ぶ長さ（ドット）\n" +
   "  var FWALL = { g: [20, 30, 40], name: \"フレイムウォール\", lap: 0.6, max: 3, cd: [8, 8, 8], fx: \"fwall\", mv: 0, mp: 5, ps: 0.4, el: \"fire\", spell: true };   // 12-30 保護者：フレイムウェーブをやめて、前作のフレイムウォール（その場に残る炎の壁。中にいる敵に何回も当たる）に\n" +
-  "  var FWALL_TICK = [6, 6, 9], FWALL_DUR = [3, 4, 4], FWALL_LEN = [40, 56, 56], FWALL_SZ = [5, 6, 8], FWALL_DIST = 36;   // 0.5秒ごとのダメージ（倍率 0.25/0.25/0.375×6〜8回）・残る秒・壁の長さ・炎の大きさ（Lv で大きく）・前へ出す長さ\n" +
+  "  var FWALL_TICK = [4, 5, 6], FWALL_DUR = [3, 4, 5], FWALL_SPAN = [90, 180, 360], FWALL_R = 34, FWALL_SZ = [5, 6, 7];   // 12-30 保護者：円状に。Lv1 90度・Lv2 半円・Lv3 まわり全部。何回も当たるので1回はファイア（24/36/53）より小さく：0.5秒ごと 4/5/6・残る秒 3/4/5・円の半径・炎の大きさ\n" +
   "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
 put("fz-lvl", "var FUJIN = FUJIN0", "var FUJIN = " + (APPLY ? "-1" : "0"));
 put("fz-shoot", "      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV]",
@@ -41,8 +41,8 @@ put("fz-draw", "      if (ar.fj) {",
   "      if (ar.fz) { windBlade(ar.x, ar.y, an, ar.fz, ar.dist / ar.max); continue; }   // 12-30 風神剣：風の刃\n" +
   "      if (ar.fj) {");
 put("fw-do", "    } else if (d.fx === \"fire\") {",
-  "    } else if (d.fx === \"fwall\") {   // 12-30 フレイムウォール：向いている方の少し先に、向きに直角な炎の壁を立てる\n" +
-  "      var wx = c.x + P.ax * FWALL_DIST, wy = c.y + P.ay * FWALL_DIST + 4; effects.push({ type: \"fwall\", x: wx, y: wy, ang: Math.atan2(P.ay, P.ax), len: FWALL_LEN[L], lv: L, dmg: FWALL_TICK[L], tick: 0.1, t: 0, max: FWALL_DUR[L] });\n" +
+  "    } else if (d.fx === \"fwall\") {   // 12-30 フレイムウォール：自分のまわりに円の炎の壁を立てる\n" +
+  "      var wq = pcenter(); effects.push({ type: \"fwall\", x: wq.x, y: wq.y + 4, ang: Math.atan2(P.ay, P.ax), span: FWALL_SPAN[L] * Math.PI / 180, r: FWALL_R, lv: L, dmg: FWALL_TICK[L], tick: 0.1, t: 0, max: FWALL_DUR[L] });   // 自分を中心に、向いている方へ円の炎（Lv3 はまわり全部）\n" +
   "      shake = Math.max(shake, 0.05 + L * 0.03);\n" +
   "    } else if (d.fx === \"fire\") {");
 put("fw-tick", "for (i = effects.length - 1; i >= 0; i--) { effects[i].t += dt;", "fwallTick(dt); for (i = effects.length - 1; i >= 0; i--) { effects[i].t += dt;");
@@ -62,14 +62,15 @@ put("fz-fns", "  function dotDisk(x, y, r, w)",
   "  }\n" +
   "  function fwallTick(dt) {   // 12-30 フレイムウォール：0.5秒ごとに、壁にふれている敵に火のダメージ（はじめの1回はすぐ）\n" +
   "    effects.forEach(function (e) { if (e.type !== \"fwall\") return; e.tick -= dt; if (e.tick > 0) return; e.tick = 0.5; var ux = Math.cos(e.ang), uy = Math.sin(e.ang);\n" +
-  "      TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - e.x, dy = q.y - e.y, al = dx * ux + dy * uy, pr = -dx * uy + dy * ux; if (Math.abs(al) <= 12 && Math.abs(pr) <= e.len / 2 + 6) hitTarget(t, e.dmg, e.lv, \"fire\", \"magic\", e.ang); }); });\n" +
+  "      TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - e.x, dy = (q.y - e.y) / 0.78, d = Math.sqrt(dx * dx + dy * dy), da = Math.abs(Math.atan2(dy, dx) - e.ang); if (da > Math.PI) da = Math.PI * 2 - da; if (Math.abs(d - e.r) <= 12 && (e.span >= 6.2 || da <= e.span / 2 + 0.15)) hitTarget(t, e.dmg, e.lv, \"fire\", \"magic\", Math.atan2(dy, dx)); }); });\n" +
   "  }\n" +
-  "  function flameWall(e) {   // 12-30 炎の壁：向きに直角な線の上に炎の舌がならび、ゆらめく（火炎の玉と同じ描き方）。出るときは下から立ちのぼり、消えるときは小さくなる\n" +
-  "    var ux = Math.cos(e.ang), uy = Math.sin(e.ang), nx = -uy, ny = ux, R = FWALL_SZ[e.lv], n = Math.max(3, Math.round(e.len / (R * 1.3))), tq = Math.floor(performance.now() / 60), i, life = Math.min(1, e.t / 0.18, (e.max - e.t) / 0.4);\n" +
-  "    fxc.save(); fxc.globalAlpha = 0.28 * life; fxc.fillStyle = \"#ff7a2a\"; for (i = 0; i <= n; i++) { var o0 = (i / n - 0.5) * e.len; dotDisk(e.x + nx * o0, e.y + ny * o0 + 2, Math.round(R * 0.9), 0); } fxc.restore();   /* 地面の照りかえし */\n" +
-  "    var order = []; for (i = 0; i <= n; i++) order.push(i); order.sort(function (a, b) { return (ny * (a - b)); });   /* 奥から描く */\n" +
-  "    order.forEach(function (k) { var off = (k / n - 0.5) * e.len, fl = 0.78 + 0.22 * Math.sin(k * 2.3 + tq * 0.8), edge = 1 - Math.abs(off) / (e.len * 0.9), rr = Math.max(1, Math.round(R * fl * (0.6 + 0.4 * edge) * life)); flameBall(e.x + nx * off, e.y + ny * off, 0, 1, rr, k * 31); });\n" +
-  "    if (life > 0.5) { fxc.save(); for (i = 0; i < 6 + e.lv * 3; i++) { var ph = ((performance.now() / 900) + i * 0.137) % 1, o1 = (((i * 37) % 19) / 18 - 0.5) * e.len; fxc.globalAlpha = 1 - ph; fxc.fillStyle = i % 2 ? \"#ffd050\" : \"#ff8a2a\"; fxc.fillRect(Math.round(e.x + nx * o1 + Math.sin(i * 5 + ph * 6) * 2), Math.round(e.y + ny * o1 - R * 2 - ph * 16), 1, 1); } fxc.restore(); }   /* のぼる火の粉 */\n" +
+  "  function flameWall(e) {   // 12-30 炎の壁（円）：円の上に炎の舌がならび、ゆらめく（火炎の玉と同じ描き方）。出るときは下から立ちのぼり、消えるときは小さくなる\n" +
+  "    var R = FWALL_SZ[e.lv], arcL = e.r * e.span, n = Math.max(3, Math.round(arcL / (R * 1.25))), full = e.span >= 6.2, tq = Math.floor(performance.now() / 60), i, life = Math.min(1, e.t / 0.18, (e.max - e.t) / 0.4), pts = [];\n" +
+  "    for (i = 0; i < (full ? n : n + 1); i++) { var aa = full ? e.ang + i / n * Math.PI * 2 : e.ang - e.span / 2 + i / n * e.span; pts.push({ x: e.x + Math.cos(aa) * e.r, y: e.y + Math.sin(aa) * e.r * 0.78, k: i, edge: full ? 1 : Math.min(1, Math.min(i, n - i) / 1.5 + 0.4) }); }\n" +
+  "    fxc.save(); fxc.globalAlpha = 0.25 * life; fxc.fillStyle = \"#ff7a2a\"; pts.forEach(function (q) { dotDisk(q.x, q.y + 2, Math.round(R * 0.9), 0); }); fxc.restore();   /* 地面の照りかえし */\n" +
+  "    pts.sort(function (a, b) { return a.y - b.y; });   /* 奥から描く */\n" +
+  "    pts.forEach(function (q) { var fl = 0.78 + 0.22 * Math.sin(q.k * 2.3 + tq * 0.8), rr = Math.max(1, Math.round(R * fl * q.edge * life)); flameBall(q.x, q.y, 0, 1, rr, q.k * 31); });\n" +
+  "    if (life > 0.5) { fxc.save(); for (i = 0; i < 6 + e.lv * 4; i++) { var ph = ((performance.now() / 900) + i * 0.137) % 1, q1 = pts[(i * 7) % pts.length]; fxc.globalAlpha = 1 - ph; fxc.fillStyle = i % 2 ? \"#ffd050\" : \"#ff8a2a\"; fxc.fillRect(Math.round(q1.x + Math.sin(i * 5 + ph * 6) * 2), Math.round(q1.y - R * 2 - ph * 16), 1, 1); } fxc.restore(); }   /* のぼる火の粉 */\n" +
   "  }\n" +
   "  function dotDisk(x, y, r, w)");
 put("fw-sets", "staffA: [FIREJ, HEAL, null]", "staffA: [FWALL, FIREJ, HEAL]");
