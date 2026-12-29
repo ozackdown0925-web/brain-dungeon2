@@ -26,9 +26,9 @@ if (!APPLY) out = out.replace(/<meta name="claude:search" content="[^"]*">/, '<m
 // 剣を持ち、HP が満タンのとき、ふつうの攻撃の斬撃が風の刃になって前へ飛ぶ（斬・風）。技では出ない。
 // 試作では設定「風神剣」で なし/Lv1/Lv2/Lv3 をえらぶ（試しのページは Lv1 から）。HP を減らすボタンで「満タンでないと出ない」をたしかめる。
 put("fz-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
-  "  var FUJIN = FUJIN0, FUJIN_MUL = [0.5, 0.5, 0.5], FUJIN_LEN = [80, 120, 160], FZHIT = [];   // 12-30 風神剣（パッシブ）：-1＝なし。遠くへ飛んだ刃はふつうの攻撃の何倍か（近くはふつうの攻撃そのまま。12-30 保護者：遠くは威力を落とす・HP 90%以上かつ ため100%のときだけ・つらぬくのは Lv3 だけ）・飛ぶ長さ（ドット）\n" +
-  "  var FWAVE = { g: [20, 30, 40], name: \"フレイムウェーブ\", lap: 0.6, max: 3, cd: [6, 6, 6], fx: \"fwave\", mv: 0, mp: 5, ps: 0.4, el: \"fire\", spell: true };   // 12-30 火の初級の術2つ目（毎晩の術）。前へまっすぐ走る炎の波・通った敵ぜんぶに当たる\n" +
-  "  var FWAVE_DMG = [24, 24, 36], FWAVE_LEN = [120, 150, 150], FWAVE_HW = [10, 16, 16], FWAVE_SZ = [5, 6, 8];   // 倍率 1/1/1.5（シート）・走る長さ・はば（半分）・炎の大きさ（Lv で大きく＝12-29 の決まり）\n" +
+  "  var FUJIN = FUJIN0, FUJIN_MUL = [1, 1, 1], FUJIN_LEN = [80, 120, 160], FZHIT = [];   // 12-30 風神剣（パッシブ）：-1＝なし。刃の威力（ふつうの攻撃そのまま。当たったとき 中くらいの距離は75%・遠くは50%＝12-30 保護者。12-30 保護者：遠くは威力を落とす・HP 90%以上かつ ため100%のときだけ・つらぬくのは Lv3 だけ）・飛ぶ長さ（ドット）\n" +
+  "  var FWALL = { g: [20, 30, 40], name: \"フレイムウォール\", lap: 0.6, max: 3, cd: [8, 8, 8], fx: \"fwall\", mv: 0, mp: 5, ps: 0.4, el: \"fire\", spell: true };   // 12-30 保護者：フレイムウェーブをやめて、前作のフレイムウォール（その場に残る炎の壁。中にいる敵に何回も当たる）に\n" +
+  "  var FWALL_TICK = [6, 6, 9], FWALL_DUR = [3, 4, 4], FWALL_LEN = [40, 56, 56], FWALL_SZ = [5, 6, 8], FWALL_DIST = 36;   // 0.5秒ごとのダメージ（倍率 0.25/0.25/0.375×6〜8回）・残る秒・壁の長さ・炎の大きさ（Lv で大きく）・前へ出す長さ\n" +
   "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
 put("fz-lvl", "var FUJIN = FUJIN0", "var FUJIN = " + (APPLY ? "-1" : "0"));
 put("fz-shoot", "      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV]",
@@ -37,20 +37,22 @@ put("fz-shoot", "      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV]",
 put("fz-melee", "if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, null, \"slash\", ang)) hit = true;",
   "var fzOn = !melee0 && fzReady(lv); if (fzOn) FZHIT.push(TARGETS.indexOf(t)); if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, fzOn ? \"wind\" : null, \"slash\", ang)) hit = true;   /* 12-30 風神剣：近くの斬撃も 斬＋風 */");
 put("fz-kind", "a.fire || a.el ? \"magic\" : \"pierce\"", "a.kind || (a.fire || a.el ? \"magic\" : \"pierce\")");
-put("fw-hitbox", "          if (Math.abs(a.x - tc.x) <= 7 && Math.abs(a.y - tc.y) <= 10) {",
-  "          if (a.hw ? fwHit(a, tc) : Math.abs(a.x - tc.x) <= 7 && Math.abs(a.y - tc.y) <= 10) {");
 put("fz-draw", "      if (ar.fj) {",
   "      if (ar.fz) { windBlade(ar.x, ar.y, an, ar.fz, ar.dist / ar.max); continue; }   // 12-30 風神剣：風の刃\n" +
-  "      if (ar.fw) { flameWave(ar, an); continue; }   // 12-30 フレイムウェーブ：走る炎の波\n" +
   "      if (ar.fj) {");
 put("fw-do", "    } else if (d.fx === \"fire\") {",
-  "    } else if (d.fx === \"fwave\") {   // 12-30 フレイムウェーブ\n" +
-  "      arrows.push({ x: c.x + P.ax * 10, y: c.y + P.ay * 10 + 4, vx: P.ax * 170, vy: P.ay * 170, dist: 0, max: FWAVE_LEN[L], dmg: FWAVE_DMG[L], lv: L, pierce: true, hit: [], fire: true, el: \"fire\", fw: L + 1, hw: FWAVE_HW[L] });\n" +
-  "      shake = Math.max(shake, 0.06 + L * 0.04);\n" +
+  "    } else if (d.fx === \"fwall\") {   // 12-30 フレイムウォール：向いている方の少し先に、向きに直角な炎の壁を立てる\n" +
+  "      var wx = c.x + P.ax * FWALL_DIST, wy = c.y + P.ay * FWALL_DIST + 4; effects.push({ type: \"fwall\", x: wx, y: wy, ang: Math.atan2(P.ay, P.ax), len: FWALL_LEN[L], lv: L, dmg: FWALL_TICK[L], tick: 0.1, t: 0, max: FWALL_DUR[L] });\n" +
+  "      shake = Math.max(shake, 0.05 + L * 0.03);\n" +
   "    } else if (d.fx === \"fire\") {");
+put("fw-tick", "for (i = effects.length - 1; i >= 0; i--) { effects[i].t += dt;", "fwallTick(dt); for (i = effects.length - 1; i >= 0; i--) { effects[i].t += dt;");
+put("fz-range", "hitTarget(t, a.dmg, a.lv, a.el ||", "hitTarget(t, a.fz ? Math.max(1, Math.round(a.dmg * (a.dist < 50 ? 0.75 : 0.5))) : a.dmg, a.lv, a.el ||");   // 12-30 風神剣：飛んだ刃は 中くらい75%・遠く50%（近くは剣のふつうの攻撃で100%）
+put("fw-draw", "      } else if (e.type === \"parring\") {",
+  "      } else if (e.type === \"fwall\") {   // 12-30 フレイムウォール\n" +
+  "        flameWall(e);\n" +
+  "      } else if (e.type === \"parring\") {");
 put("fz-fns", "  function dotDisk(x, y, r, w)",
   "  function fzReady(lv) { var C = CHARS[ctrl]; return FUJIN >= 0 && !!C && C.hp >= C.hpMax * 0.9 && (ATKLV === 2 || (ATKLV < 0 && lv === 2)); }   // 12-30 風神剣が出る条件：HP 90%以上・ため100%\n" +
-  "  function fwHit(a, tc) { var l = Math.sqrt(a.vx * a.vx + a.vy * a.vy) || 1, ux = a.vx / l, uy = a.vy / l, dx = tc.x - a.x, dy = tc.y - a.y, al = dx * ux + dy * uy, pr = -dx * uy + dy * ux; return al <= 8 && al >= -14 && Math.abs(pr) <= a.hw + 6; }   // 12-30 炎の波の当たり（前のふち〜少しうしろ・はばの中）\n" +
   "  function windBlade(x, y, an, lv, p) {   // 12-30 風神剣の刃：進む向きにふくらんだ三日月（白・うす緑・緑の3段）＋うしろに風の筋\n" +
   "    var R = 10 + lv * 4, th = lv + 1, cx = Math.round(x), cy = Math.round(y), k, w, al = p > 0.75 ? 1 - (p - 0.75) / 0.25 : 1, COL = [\"#3fa86a\", \"#9be8b0\", \"#ffffff\"];\n" +
   "    fxc.save(); fxc.globalAlpha = al;\n" +
@@ -58,17 +60,20 @@ put("fz-fns", "  function dotDisk(x, y, r, w)",
   "    fxc.fillStyle = \"#9be8b0\"; for (k = 0; k < 3; k++) { var off = (k - 1) * (R * 0.5), sl = 6 + lv * 2 + (k === 1 ? 4 : 0); for (w = 0; w < sl; w += 2) fxc.fillRect(Math.round(cx - Math.cos(an) * (8 + w) - Math.sin(an) * off), Math.round(cy - Math.sin(an) * (8 + w) + Math.cos(an) * off), 1, 1); }\n" +
   "    fxc.restore();\n" +
   "  }\n" +
-  "  function flameWave(a, an) {   // 12-30 フレイムウェーブ：前のふちに炎の舌が横にならび、うしろに燃えのこりが少し続いて消えていく（火炎の玉と同じ描き方）\n" +
-  "    var ux = Math.cos(an), uy = Math.sin(an), nx = -uy, ny = ux, R = FWAVE_SZ[a.fw - 1], nAc = a.fw === 1 ? 3 : 5, tq = Math.floor(performance.now() / 60), i, j, p = a.dist / a.max;\n" +
-  "    for (j = 3; j >= 0; j--) {   // うしろ（j が大きい）から描く\n" +
-  "      var back = j * (R * 1.6), sz = j === 0 ? 1 : 1 - j * 0.22; if (back > a.dist) continue;\n" +
-  "      for (i = 0; i < nAc; i++) { var off = (nAc === 1 ? 0 : (i / (nAc - 1) - 0.5) * 2) * a.hw, fl = 0.75 + 0.25 * Math.sin(i * 2.1 + j * 1.7 + tq * 0.9), rr = Math.max(1, Math.round(R * sz * fl * (1 - Math.abs(off) / (a.hw * 2.6)) * (p > 0.8 ? 1 - (p - 0.8) / 0.2 * 0.6 : 1)));\n" +
-  "        flameBall(a.x - ux * back + nx * off, a.y - uy * back + ny * off, 0, 1, rr, i * 30 + j * 7); }\n" +
-  "    }\n" +
+  "  function fwallTick(dt) {   // 12-30 フレイムウォール：0.5秒ごとに、壁にふれている敵に火のダメージ（はじめの1回はすぐ）\n" +
+  "    effects.forEach(function (e) { if (e.type !== \"fwall\") return; e.tick -= dt; if (e.tick > 0) return; e.tick = 0.5; var ux = Math.cos(e.ang), uy = Math.sin(e.ang);\n" +
+  "      TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - e.x, dy = q.y - e.y, al = dx * ux + dy * uy, pr = -dx * uy + dy * ux; if (Math.abs(al) <= 12 && Math.abs(pr) <= e.len / 2 + 6) hitTarget(t, e.dmg, e.lv, \"fire\", \"magic\", e.ang); }); });\n" +
+  "  }\n" +
+  "  function flameWall(e) {   // 12-30 炎の壁：向きに直角な線の上に炎の舌がならび、ゆらめく（火炎の玉と同じ描き方）。出るときは下から立ちのぼり、消えるときは小さくなる\n" +
+  "    var ux = Math.cos(e.ang), uy = Math.sin(e.ang), nx = -uy, ny = ux, R = FWALL_SZ[e.lv], n = Math.max(3, Math.round(e.len / (R * 1.3))), tq = Math.floor(performance.now() / 60), i, life = Math.min(1, e.t / 0.18, (e.max - e.t) / 0.4);\n" +
+  "    fxc.save(); fxc.globalAlpha = 0.28 * life; fxc.fillStyle = \"#ff7a2a\"; for (i = 0; i <= n; i++) { var o0 = (i / n - 0.5) * e.len; dotDisk(e.x + nx * o0, e.y + ny * o0 + 2, Math.round(R * 0.9), 0); } fxc.restore();   /* 地面の照りかえし */\n" +
+  "    var order = []; for (i = 0; i <= n; i++) order.push(i); order.sort(function (a, b) { return (ny * (a - b)); });   /* 奥から描く */\n" +
+  "    order.forEach(function (k) { var off = (k / n - 0.5) * e.len, fl = 0.78 + 0.22 * Math.sin(k * 2.3 + tq * 0.8), edge = 1 - Math.abs(off) / (e.len * 0.9), rr = Math.max(1, Math.round(R * fl * (0.6 + 0.4 * edge) * life)); flameBall(e.x + nx * off, e.y + ny * off, 0, 1, rr, k * 31); });\n" +
+  "    if (life > 0.5) { fxc.save(); for (i = 0; i < 6 + e.lv * 3; i++) { var ph = ((performance.now() / 900) + i * 0.137) % 1, o1 = (((i * 37) % 19) / 18 - 0.5) * e.len; fxc.globalAlpha = 1 - ph; fxc.fillStyle = i % 2 ? \"#ffd050\" : \"#ff8a2a\"; fxc.fillRect(Math.round(e.x + nx * o1 + Math.sin(i * 5 + ph * 6) * 2), Math.round(e.y + ny * o1 - R * 2 - ph * 16), 1, 1); } fxc.restore(); }   /* のぼる火の粉 */\n" +
   "  }\n" +
   "  function dotDisk(x, y, r, w)");
-put("fw-sets", "staffA: [FIREJ, HEAL, null]", "staffA: [FWAVE, FIREJ, HEAL]");
-put("fw-tint", "    if (d.fx === \"fire\" || d.fx === \"fireJ\") return", "    if (d.fx === \"fire\" || d.fx === \"fireJ\" || d.fx === \"fwave\") return");
+put("fw-sets", "staffA: [FIREJ, HEAL, null]", "staffA: [FWALL, FIREJ, HEAL]");
+put("fw-tint", "    if (d.fx === \"fire\" || d.fx === \"fireJ\") return", "    if (d.fx === \"fire\" || d.fx === \"fireJ\" || d.fx === \"fwall\") return");
 put("fz-ui", "        <br><button data-lvt=\"1\">",
   "        <br>風神剣（剣術4・パッシブ。HP 90%以上でため100%の攻撃のとき、風の刃が飛ぶ）：<button data-fzj=\"-1\">なし</button><button data-fzj=\"0\">Lv1</button><button data-fzj=\"1\">Lv2</button><button data-fzj=\"2\">Lv3</button> <button data-fzhp=\"1\">操作キャラの HP を半分に</button>\n" +
   "        <br><button data-lvt=\"1\">");
