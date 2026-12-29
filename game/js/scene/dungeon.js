@@ -85,6 +85,18 @@ BD.scenes = BD.scenes || {};
         if (T && T.party && BD.Battle && BD.Battle.party) T.party(BD.Battle.party(BD.Save.get()));
         // 戦闘が終わるたびに、経験値・お金・使った武器と術をためる（判定はダンジョンを出たとき。R3-1）
         if (T && T.on && BD.Grow) T.on(function (ev, v, b) { if (ev === "battle-end" && run && b && typeof b === "object") BD.Grow.add(run, b, BD.Save.get()); });
+        // 全滅（12-29 保護者：ネームドのいる部屋に入るときに一時セーブ、全滅したら部屋に入る前からやりなおせる。前作のボス戦と同じ）。
+        // のこり時間もそのときの分にもどす（敵担当の仮の案）。ネームドの部屋に入る前の全滅は、そこまでの物を持ってダンジョンを出る
+        if (T && T.wipe && T.retry && !run.zero) {   // 0 の森（チュートリアル）は試作のまま全回復
+          T.wipe(true);
+          var keep = function (r) { if (run && r && r.named) run.named = { used: run.used }; };
+          if (T.room) keep(T.room());
+          T.on(function (ev, v, r) {
+            if (!run || run.out) return;
+            if (ev === "room") keep(v && typeof v === "object" ? v : r);
+            else if (ev === "wipe") wiped(T);
+          });
+        }
       });
       BD.waitFor(new Promise(function (ok) { fr.addEventListener("load", function () { setTimeout(ok, 300); }); }));   // 枠の試作が読めるまでロード画面
       var clk = BD.Frame.clock(fr);
@@ -207,7 +219,9 @@ BD.scenes = BD.scenes || {};
     var s = BD.Save.get();
     if (run.floor >= run.d.floors) {
       clearInterval(timer); timer = 0; run.out = "stone";
-      s.dungeons[run.d.id] = { floor: run.d.floors, cleared: true }; s.flags.zero = true; BD.Save.write();
+      s.dungeons[run.d.id] = { floor: run.d.floors, cleared: true }; s.flags.zero = true;
+      if (BD.Grow) BD.Grow.apply(s, run);   // 0 の森の戦いの経験値・熟練度も、森をぬけたときに入れる
+      BD.Save.write();
       run = null; BD.go("temple", "zero");
       return;
     }
@@ -215,6 +229,18 @@ BD.scenes = BD.scenes || {};
     document.getElementById("dFloor").textContent = run.floor;
     var fr = wrap.querySelector("iframe"); if (fr) fr.src = fr.src;
     BD.note(run.d.name + "　" + run.floor + "階");
+  }
+
+  function wiped(T) {
+    if (!run.named || run.free) { setTimeout(function () { end("wipe"); }, 1200); return; }
+    var ov = BD.el("div", "ov2");
+    var box = BD.el("div", "box glass", "<h2>全滅した</h2>");
+    box.appendChild(BD.btn("部屋の前からやりなおす", function () {
+      wrap.removeChild(ov);
+      if (T.retry() !== false) run.used = run.named.used; else end("wipe");
+    }, "gold"));
+    box.appendChild(BD.btn("ダンジョンを出る", function () { end("wipe"); }, "gray"));
+    ov.appendChild(box); wrap.appendChild(ov);
   }
 
   function askOut() {
@@ -273,7 +299,7 @@ BD.scenes = BD.scenes || {};
   BD.scenes.result = {
     enter: function () {
       var L = BD.Save.get().last, r = BD.root();
-      var why = { time: "時間になった", exit: "自分で出た", stone: "導きの石から出た" }[L.why] || "";
+      var why = { time: "時間になった", exit: "自分で出た", stone: "導きの石から出た", wipe: "全滅した" }[L.why] || "";
       if (L.stone && L.why !== "stone") why += "（導きの石にはふれた）";
       var box = BD.el("div", "box glass resbox",
         "<h2>冒険の結果</h2><p class='res'>" + L.name + (ORB[L.orb] ? "（" + ORB[L.orb].name + "）" : "") + "<br>" +
