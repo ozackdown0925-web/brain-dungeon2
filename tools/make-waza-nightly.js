@@ -87,6 +87,9 @@ put("iai-solid", "  function startMotion(fx, L, ang, et0) {",
   "      var fr = h * 10 - Math.floor(h * 10); if (lvq < 4 && fr > 0.75 && (dx + dy) % 2 === 0) lvq++;   // トーンでなじませる\n" +
   "      fxc.fillStyle = FLC[lvq]; fxc.fillRect(cx + dx, cy + dy, 1, 1);\n" +
   "    }\n" +
+  "    var hx = x + ux * R * 0.15, hy = y + uy * R * 0.15, hf = tq % 2;   // 12-29 保護者「最初のまると組み合わせる」：頭に はっきりした丸い玉を重ねる（外の炎は少しはみ出してゆらめく）\n" +
+  "    fxc.fillStyle = \"#e8501a\"; dotDisk(hx, hy, Math.max(2, R - 1), hf); fxc.fillStyle = \"#ff9a3a\"; dotDisk(hx, hy, Math.max(2, R - 2), 0);\n" +
+  "    fxc.fillStyle = \"#ffe080\"; dotDisk(hx + ux, hy + uy, Math.max(1, Math.round(R * 0.5)), 0); fxc.fillStyle = \"#ffffff\"; dotDisk(hx + ux * 2, hy + uy * 2, Math.max(1, Math.round(R * 0.22)), 0);\n" +
   "    for (var e = 0; e < 3 + Math.round(R / 3); e++) { var ea = -L * (0.5 + ((e * 37 + tq * 11) % 60) / 60), eb = (((e * 53 + tq * 7) % 21) - 10) / 10 * R; fxc.fillStyle = e % 2 ? \"#ffd050\" : \"#e8501a\"; fxc.fillRect(Math.round(cx + ux * ea - uy * eb), Math.round(cy + uy * ea + ux * eb), R > 7 ? 2 : 1, R > 7 ? 2 : 1); }   // 火の粉\n" +
   "    fxc.restore();\n" +
   "  }\n" +
