@@ -2789,7 +2789,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!menuOpen) return false;
     if (TGSEL) return tgKind() === "ally";   // 12-19 相手をタップで出す止まりのときだけ
     if (path[0] === "self") { var d = SKILLS[curSet][path[1]]; return !!d && d.fx === "heal"; }
-    if (path[0] === "pop" && path.length === 3) { var sk = orderList(path[1])[path[2]]; return !!sk && sk.k === "heal"; }
+    if (path[0] === "pop" && path.length === 3) { var sk = orderList(path[1])[path[2]]; return healSk(sk); }
     return false;
   }
   // 回復の相手の頭の上に緑の ▼（えらんでいるあいだ・ためているあいだ）。Lv2 は まわりの輪も
@@ -3131,15 +3131,16 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     return hit;
   }
   var PARRY_T = [3, 4, 5], PARRY_BIG = 0.5, PARRY_INV = 0.8;   // PARRY_INV＝受け止めたあとの無敵（秒）   // 12-19 パリィ：続く秒（Lv1/2/3）、大技・範囲で通る割合
-  function doSkill(set, i, lv) {
-    if (SKILLS[set][i].fx === "parry") {
+  function doSkill(set, i, lv) { doSkillDef(SKILLS[set][i], lv); }
+  function doSkillDef(d0, lv) {   // 12-29 技の中身（操作キャラも、命じた仲間も これを使う）
+    if (d0.fx === "parry") {
       var cp = pcenter(); CHARS[ctrl].parry = PARRY_T[lv - 1]; P.busy = 0.2;
       effects.push({ type: "parring", x: cp.x, y: cp.y + 4, t: 0, max: 0.35, r: 18 });   // 使ったとき：自分のまわりに白い輪
       return;
     }
     var et = P.sk0et && !inactive(P.sk0et) ? P.sk0et : null; P.sk0et = null;
     if (et) { aimT = et; var aa = AIM; AIM = true; aimAt(); AIM = aa; } else aimAt();   // 12-19 えらんだ敵の方を向いて出す
-    var d = SKILLS[set][i], c = pcenter(), ang = Math.atan2(P.ay, P.ax), L = lv - 1, n, k;
+    var d = d0, c = pcenter(), ang = Math.atan2(P.ay, P.ax), L = lv - 1, n, k;
     if (MOTION && startMotion(d.fx, L, ang)) return;   // 12-04 キャラをコードで動かす技
     if (d.fx === "jump" || d.fx === "combo") d = { fx: "upper" }; else if (d.fx === "orbit") d = { fx: "spin" }; else if (d.fx === "dash" && L > 1) L = 1;   // 前の形のとき
     P.busy = 0.25; if (d.fx === "upper") startSwing(P, ang, 130, 0.3); else if (d.fx === "spin") startSwing(P, ang, 360 * (lv === 3 ? 2 : 1), 0.35, 1.6); else if (d.fx === "dash") startSwing(P, ang, 0, 0.4);
@@ -3363,8 +3364,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!dark.started) return;
     if (freeze > 0) { freeze--; return; }
     tickSwing(P, dt); if (dark.ally) tickSwing(dark.ally, dt);
-    updateMotion(); updateEffects(); updateElHits(); if (dark.lim) updateLimFx(dt);
-    if (!P.mot && !arrows.length && !(dark.lim && limFx)) { dark.after += dt; if (dark.after >= 0.4) dark = null; }
+    updateMotion(); if (dark.ally && (dark.ally.mot || (dark.ally.ghosts && dark.ally.ghosts.length))) { HITBY = dark.ally.ci; runAs(dark.ally, updateMotion); HITBY = -1; }   // 12-29 見せ場の技を命じたとき
+    updateEffects(); updateElHits(); if (dark.lim) updateLimFx(dt);
+    if (!P.mot && !(dark.ally && dark.ally.mot) && !arrows.length && !(dark.lim && limFx)) { dark.after += dt; if (dark.after >= 0.4) dark = null; }
   }
   // 足もとの横棒（11-13）：操作キャラだけ。硬直＝濃い青（へっていく）、クールダウン＝うすい青（たまっていく）。ボタンの青い待ちと同じ色
   function drawWaitBar() {
@@ -6139,7 +6141,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   };
   var ORDER_SK = { sword: ORDER_SETS.sword.A, archer: ORDER_SETS.archer.A, mage: ORDER_SETS.mage.A };   // 古いメニュー用（今は使わない）
   ["sword", "archer", "mage"].forEach(function (r) { ORDER_SETS[r].B.push({ k: "aid", g: [10], name: "応急処置", mp: 3, max: 1 }); });   // 12-27 Lv1 の技は仲間も使える
-  function orderList(ci) { if (CHARS[ci].oset === "S") return CHARS[ci].spOrd || []; var S = ORDER_SETS[roleOf(ci)]; return S ? S[CHARS[ci].oset || "A"] : []; }
+  // 12-29 保護者「統一は出来ないの？今後も使うんだから」：仲間に命じる技も、そのキャラを操作したときと同じ一覧（SKILLS の 武器＋A/B、術は 武器＋S＋番号）と同じ動き（doSkillDef）。ORDER_SETS は古いメニュー用に残すだけ
+  function charSet(ci, b) { var C = CHARS[ci], w = C.wpns[C.w]; return (b === "S" ? SKILLS[w + "S" + ci] : SKILLS[w + (b || "A")]) || []; }
+  function orderList(ci) { return charSet(ci, CHARS[ci].oset || "A").filter(function (d) { return !!d; }); }
+  function healSk(sk) { return !!sk && (sk.fx === "heal" || sk.k === "heal" || sk.k === "spellH"); }
+  function selfSk(sk) { return !!sk && (sk.tg === "self" || sk.tg === "ally" || sk.fx === "parry" || sk.fx === "aid" || healSk(sk)); }   // 相手に近づかなくてよい技
+  function skReach(sk, ci) { return sk.rg || (sk.tg === "enemy" || sk.spell ? Math.max(80, OREACH[roleOf(ci)]) : OREACH[roleOf(ci)]); }
   function nearestFoe(a) {
     var best = null, bd = 1e9;
     TARGETS.forEach(function (t) { if (inactive(t)) return; var c = tcenter(t), dx = c.x - a.x - 8, dy = c.y - a.y - 8, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = c; } });
@@ -6147,8 +6154,27 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   // 仲間の技を出す（lv=ためた段階 1〜3。段階が上がるほど強く・広く）
   function orderSkill(a, sk, lv) { HITBY = a.ci; var n0 = arrows.length; orderSkill0(a, sk, lv); stampBy(n0, a.ci); HITBY = -1; }   // 12-12 リミット：だれが当てたか
+  // 12-29 runAs：仲間 a を、いっとき操作キャラ（P）の場所に入れて fn を動かす（技の動き・残像・向き・MP・パリィは そのキャラのもの）
+  var RUN_KEYS = ["x", "y", "fx", "fy", "face", "sw", "mot", "lift", "leanX", "leanY", "busy", "busyMax", "dash", "punch", "rx", "ry"];
+  function runAs(a, fn) {
+    if (!a || a === P) return fn();
+    var sv = {}, k, sAx = P.ax, sAy = P.ay, sCtrl = ctrl, sAim = aimT, sAIM = AIM, sGh = ghosts, sEt = P.sk0et, sHc = P.sk0hc;
+    for (k = 0; k < RUN_KEYS.length; k++) { sv[RUN_KEYS[k]] = P[RUN_KEYS[k]]; P[RUN_KEYS[k]] = a[RUN_KEYS[k]]; }
+    if (P.fx == null) P.fx = P.x; if (P.fy == null) P.fy = P.y; if (P.lift == null) P.lift = 0; if (P.leanX == null) P.leanX = 0; if (P.leanY == null) P.leanY = 0;
+    P.ax = a.aimx || 0; P.ay = a.aimy || 0; if (!P.ax && !P.ay) P.ay = 1; ctrl = a.ci; ghosts = a.ghosts || (a.ghosts = []);
+    try { fn(); } finally {
+      for (k = 0; k < RUN_KEYS.length; k++) { a[RUN_KEYS[k]] = P[RUN_KEYS[k]]; P[RUN_KEYS[k]] = sv[RUN_KEYS[k]]; }
+      a.aimx = P.ax; a.aimy = P.ay; P.ax = sAx; P.ay = sAy; ctrl = sCtrl; aimT = sAim; AIM = sAIM; ghosts = sGh; P.sk0et = sEt; P.sk0hc = sHc;
+    }
+  }
   function orderSkill0(a, sk, lv) {
     lv = lv || 1;
+    if (sk.fx) {   // 12-29 操作したときと同じ技（SKILLS の中身）
+      var et0 = a.orderEt && !inactive(a.orderEt) ? a.orderEt : (selfSk(sk) ? null : nearestTarget(a.x + 8, a.y + 8, 999, { x: a.x + 8, y: a.y + 8 }, a)); a.orderEt = null;
+      var hc0 = a.healHc;
+      runAs(a, function () { P.sk0et = et0; P.sk0hc = hc0 != null ? hc0 : null; doSkillDef(sk, lv); });
+      return;
+    }
     var m = [1, 1.5, 2.2][lv - 1], L = lv - 1;
     if (sk.k === "heal") { healArea(a.healHc != null ? a.healHc : lowestHp(), lv, 0.4); return; }
     if (sk.k === "aid") { healArea(a.ci, 1, 0.15); return; }   // 12-27 応急処置
@@ -6187,10 +6213,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var lvNow = o.flat ? (o.t >= ACYC ? o.lv : 0) : Math.min(o.lv, Math.floor(o.t / ACYC)), done = o.t >= (o.flat ? ACYC : o.lv * ACYC);
     if (lvNow > (o.shown || 0)) { o.shown = lvNow; }
     var inReach = true, fireT2 = o.flat ? ACYC : o.lv * ACYC; o.fireT = fireT2;
-    if (o.sk.k !== "heal") {
+    if (!selfSk(o.sk)) {
       var tgt = o.et && !inactive(o.et) ? o.et : nearestTarget(a.x + 8, a.y + 8, 999, { x: a.x + 8, y: a.y + 8 }, a);   // 12-19 えらんだ敵がいればその敵へ
       if (tgt) {
-        var tc = tcenter(tgt), dx = tc.x - a.x - 8, dy = tc.y - a.y - 8, d = Math.sqrt(dx * dx + dy * dy) || 1, rr = OREACH[roleOf(a.ci)];
+        var tc = tcenter(tgt), dx = tc.x - a.x - 8, dy = tc.y - a.y - 8, d = Math.sqrt(dx * dx + dy * dy) || 1, rr = skReach(o.sk, a.ci);
         a.aimx = dx / d; a.aimy = dy / d;
         if (Math.abs(dx) > Math.abs(dy)) a.face = dx > 0 ? "right" : "left"; else a.face = dy > 0 ? "down" : "up";
         inReach = d <= rr && los(a.x + 8, a.y + 8, tc.x, tc.y);
@@ -6299,6 +6325,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var C = CHARS[a.ci];
       tickSwing(a, dt);
       if (!a.out) return;
+      if (a.mot || (a.ghosts && a.ghosts.length)) { HITBY = a.ci; runAs(a, updateMotion); HITBY = -1; if (a.mot) { a.moving = false; return; } }   // 12-29 命じた技の動き（操作したときと同じ）
       if (C.down) {                              // たおれたら少しして、リーダーのところへ下がる（消える）
         a.moving = false; a.wind = 0; a.order = null;
         if (a.fadeT == null) a.fadeT = 1;
@@ -6422,7 +6449,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (a.hurt > 0 && Math.floor(a.hurt * 20) % 2) return;
     var wbA = CHARS[a.ci].inv > PARRY_INV - 0.2;
     var st = a.moving ? a.step : 0;
-    WHITEB = !!wbA; REDB = lowTint(a.ci); drawOne(CHARS[a.ci], a.x, a.y, a.face, st, (a.moving && st ? 1 : 0) || lowBob(a.ci, a.moving), a.sw); WHITEB = false; REDB = 0;
+    if (a.ghosts) for (var gk = 0; gk < a.ghosts.length; gk++) { var gg = a.ghosts[gk]; ctx.save(); ctx.globalAlpha = 0.4 * (1 - gg.t / gg.max); drawOne(CHARS[a.ci], Math.round(gg.x), Math.round(gg.y - gg.lift), gg.face, 0, 0); ctx.restore(); }   // 12-29 残像
+    var amf = a.mot && a.mot.face ? a.mot.face : a.face, adx = Math.round(a.leanX || 0), ady = -Math.round(a.lift || 0) + Math.round(a.leanY || 0);
+    if (a.mot) st = 0;
+    WHITEB = !!wbA; REDB = lowTint(a.ci); drawOne(CHARS[a.ci], a.x + adx, a.y + ady, amf, st, a.mot ? 0 : ((a.moving && st ? 1 : 0) || lowBob(a.ci, a.moving)), a.sw); WHITEB = false; REDB = 0;
     drawAllyCharge(a);
     if (a.wind > 0) {                         // CPU は技のときだけ発生リング
       var prog = 1 - a.wind / a.windMax, c = { x: a.x + 8, y: a.y + 10 }, R = big ? 14 : 11;
@@ -6745,7 +6775,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!al || !inBattle) { closeMenu(); return; }
     if (al.order) C.mp += lvMp(al.order.sk, al.order.lv);   // 前の命令は取り消し（MPを返す）
     C.mp -= lvMp(sk, lv);
-    al.order = { sk: sk, lv: lv, t: 0, hc: sk.k === "heal" ? (hc != null && hc >= 0 ? hc : lowestHp()) : null, et: et || null, flat: LVSEL === "auto" && LVFLAT };   // あとは仲間が自分で近づき、ためて出す
+    al.order = { sk: sk, lv: lv, t: 0, hc: healSk(sk) ? (hc != null && hc >= 0 ? hc : lowestHp()) : null, et: et || null, flat: LVSEL === "auto" && LVFLAT };   // あとは仲間が自分で近づき、ためて出す
     al.wind = 0;
     closeMenu();
   }
@@ -6931,9 +6961,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function odOk(ci) { var C = CHARS[ci]; return C.lim >= 100 && !C.down && inBattle && (ci === ctrl || !!nAl(ci)); }
   // 仲間の技（A・B をまとめて6つまで。同じ名前は1つ）
   function nOrdList(ci) {
-    var S = ORDER_SETS[roleOf(ci)], L = [], seen = {};
-    if (S) ["A", "B"].forEach(function (b) { (S[b] || []).forEach(function (sk) { if (sk && !seen[sk.name]) { seen[sk.name] = 1; L.push({ sk: sk, set: b }); } }); });
-    var sp = CHARS[ci].spOrd || [];   // 12-28 術は先に入れる（6つをこえたら技をけずる）
+    var L = [], seen = {};   // 12-29 操作したときと同じ一覧（武器の A・B）
+    ["A", "B"].forEach(function (b) { charSet(ci, b).forEach(function (sk) { if (sk && !seen[sk.name]) { seen[sk.name] = 1; L.push({ sk: sk, set: b }); } }); });
+    var sp = charSet(ci, "S").filter(function (d) { return !!d; });   // 12-28 術は先に入れる（6つをこえたら技をけずる）
     if (sp.length) L = L.filter(function (o) { return !sp.some(function (q) { return q.name === o.sk.name; }); }).slice(0, Math.max(0, 6 - sp.length)).concat(sp.map(function (sk) { return { sk: sk, set: "S" }; }));
     return L.slice(0, 6);
   }
@@ -7011,7 +7041,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       for (var oq = 0; oq < 6; oq++) {
         var oo = OL[oq]; if (!oo) { h += "<button class='pl emp'></button>"; continue; }
         var ost = nOrdState(NP.ci, oo);
-        h += "<button class='pl" + (ost.ok ? "" : " dis") + "' style='--c1:" + (oo.sk.k === "heal" ? "150,240,180" : oo.sk.k.indexOf("fire") >= 0 ? "255,170,110" : "150,190,255") + "' data-n='q:" + oq + "'><span class='n'>" + oo.sk.name + "</span><span class='s'>MP" + oo.sk.mp + "</span>" + (ost.bar >= 0 ? "<span class='bar' style='width:" + Math.round(ost.bar * 100) + "%'></span>" : "") + "</button>";
+        h += "<button class='pl" + (ost.ok ? "" : " dis") + "' style='--c1:" + (healSk(oo.sk) ? "150,240,180" : (oo.sk.el === "fire" || /fire/.test(oo.sk.fx || oo.sk.k || "")) ? "255,170,110" : "150,190,255") + "' data-n='q:" + oq + "'><span class='n'>" + oo.sk.name + "</span><span class='s'>MP" + oo.sk.mp + "</span>" + (ost.bar >= 0 ? "<span class='bar' style='width:" + Math.round(ost.bar * 100) + "%'></span>" : "") + "</button>";
       }
     } else if (mode === "sk") {
       var SL = nSkList(); while (SL.length < 6) SL.push(null);   // 12-25 ユーザー：技が6つより少ない武器でも6つ分の場所を確保（段の高さをそろえる）
