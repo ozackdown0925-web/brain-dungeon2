@@ -1830,9 +1830,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         var tc = tcenter(t), dx = tc.x - c.x, dy = tc.y - c.y, dist = Math.sqrt(dx * dx + dy * dy);
         if (dist > s.r + 6) return;
         var da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
-        if (s.arc >= 360 || da * 180 / Math.PI <= s.arc / 2 + 10) { if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, null, "slash", ang)) hit = true; }
+        if (s.arc >= 360 || da * 180 / Math.PI <= s.arc / 2 + 10) { var fzOn = FUJIN >= 0 && !melee0 && CHARS[ctrl] && CHARS[ctrl].hp >= CHARS[ctrl].hpMax; if (fzOn) FZHIT.push(TARGETS.indexOf(t)); if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, fzOn ? "wind" : null, "slash", ang)) hit = true;   /* 12-30 風神剣：近くの斬撃も 斬＋風 */ }
       });
-      if (FUJIN >= 0 && !melee0 && CHARS[ctrl] && CHARS[ctrl].hp >= CHARS[ctrl].hpMax) { var fzd = Math.max(1, Math.round(s.dmg * ATKPOW * FUJIN_MUL[FUJIN])); arrows.push({ x: c.x + P.ax * 10, y: c.y + P.ay * 10, vx: P.ax * 230, vy: P.ay * 230, dist: 0, max: FUJIN_LEN[FUJIN], dmg: fzd, lv: FUJIN, pierce: true, hit: [], el: "wind", kind: "slash", fz: FUJIN + 1 }); }   // 12-30 風神剣：HP 満タンなら風の刃が飛ぶ（つらぬく）
+      if (FUJIN >= 0 && !melee0 && CHARS[ctrl] && CHARS[ctrl].hp >= CHARS[ctrl].hpMax) { var fzd = Math.max(1, Math.round(s.dmg * ATKPOW * FUJIN_MUL[FUJIN])); arrows.push({ x: c.x + P.ax * 10, y: c.y + P.ay * 10, vx: P.ax * 230, vy: P.ay * 230, dist: 0, max: FUJIN_LEN[FUJIN], dmg: fzd, lv: lv, pierce: true, hit: FZHIT.slice(), el: "wind", kind: "slash", fz: FUJIN + 1 }); } FZHIT = [];   // 12-30 風神剣：HP 満タンなら風の刃が飛ぶ（つらぬく）。近くで斬った敵には当てない＝近くも遠くも1回だけ
       if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV] /* 12-28 保護者：100% の止まりを7→4コマに（重く感じる）。ゆれは残す */ : ATKPOW < 1 ? 1 : s.stop; if (lv === 2 || ATKLV === 2) shake = 0.2; }
     } else {
       var b = BOW[lv];
@@ -2839,7 +2839,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var IAI_DMG = [24, 36, 53], IAI_REACH = [90, 110, 130];   // 倍率 1.0/1.5/2.2（連続斬りの 1.0＝24 にそろえる）・とどく長さ（ドット）
   var FIREJ = { g: [15, 25, 35], name: "ファイア", lap: 0.5, max: 3, cd: [3, 3, 3], fx: "fireJ", mv: 0, mp: 4, ps: 0.3, tg: "enemy", el: "fire", spell: true };   // 12-29 火の初級の術（毎晩の術）
   var FIREJ_DMG = [24, 36, 53], FIREJ_R = [28, 40, 54], FIREJ_SZ = [8, 12, 16];   // 12-29 保護者：Lv1＝前の Lv3 の大きさ、Lv2・Lv3 はもっと大きく（ほかの術も同じ考えで）   // 倍率 1.0/1.5/2.2（シート）・当たったときの火の輪の大きさ（見た目だけ。範囲は単体）
-  var FUJIN = 0, FUJIN_MUL = [0.3, 0.45, 0.6], FUJIN_LEN = [70, 90, 110];   // 12-30 風神剣（パッシブ）：-1＝なし。ふつうの攻撃の何倍・飛ぶ長さ（ドット）
+  var FUJIN = 0, FUJIN_MUL = [1, 1, 1], FUJIN_LEN = [80, 120, 160], FZHIT = [];   // 12-30 風神剣（パッシブ）：-1＝なし。ふつうの攻撃の何倍（12-30 保護者：ふつうの攻撃の威力そのまま）・飛ぶ長さ（ドット）
   var FWAVE = { g: [20, 30, 40], name: "フレイムウェーブ", lap: 0.6, max: 3, cd: [6, 6, 6], fx: "fwave", mv: 0, mp: 5, ps: 0.4, el: "fire", spell: true };   // 12-30 火の初級の術2つ目（毎晩の術）。前へまっすぐ走る炎の波・通った敵ぜんぶに当たる
   var FWAVE_DMG = [24, 24, 36], FWAVE_LEN = [120, 150, 150], FWAVE_HW = [10, 16, 16], FWAVE_SZ = [5, 6, 8];   // 倍率 1/1/1.5（シート）・走る長さ・はば（半分）・炎の大きさ（Lv で大きく＝12-29 の決まり）
   var FIRE = { g: [15, 25, 35], name: "火の玉", lap: 0.5, max: 3, cd: [2.5, 3, 3.5], fx: "fire", mv: 0, mp: 6, tg: "enemy" };

@@ -26,14 +26,16 @@ if (!APPLY) out = out.replace(/<meta name="claude:search" content="[^"]*">/, '<m
 // 剣を持ち、HP が満タンのとき、ふつうの攻撃の斬撃が風の刃になって前へ飛ぶ（斬・風）。技では出ない。
 // 試作では設定「風神剣」で なし/Lv1/Lv2/Lv3 をえらぶ（試しのページは Lv1 から）。HP を減らすボタンで「満タンでないと出ない」をたしかめる。
 put("fz-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
-  "  var FUJIN = FUJIN0, FUJIN_MUL = [0.3, 0.45, 0.6], FUJIN_LEN = [70, 90, 110];   // 12-30 風神剣（パッシブ）：-1＝なし。ふつうの攻撃の何倍・飛ぶ長さ（ドット）\n" +
+  "  var FUJIN = FUJIN0, FUJIN_MUL = [1, 1, 1], FUJIN_LEN = [80, 120, 160], FZHIT = [];   // 12-30 風神剣（パッシブ）：-1＝なし。ふつうの攻撃の何倍（12-30 保護者：ふつうの攻撃の威力そのまま）・飛ぶ長さ（ドット）\n" +
   "  var FWAVE = { g: [20, 30, 40], name: \"フレイムウェーブ\", lap: 0.6, max: 3, cd: [6, 6, 6], fx: \"fwave\", mv: 0, mp: 5, ps: 0.4, el: \"fire\", spell: true };   // 12-30 火の初級の術2つ目（毎晩の術）。前へまっすぐ走る炎の波・通った敵ぜんぶに当たる\n" +
   "  var FWAVE_DMG = [24, 24, 36], FWAVE_LEN = [120, 150, 150], FWAVE_HW = [10, 16, 16], FWAVE_SZ = [5, 6, 8];   // 倍率 1/1/1.5（シート）・走る長さ・はば（半分）・炎の大きさ（Lv で大きく＝12-29 の決まり）\n" +
   "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
 put("fz-lvl", "var FUJIN = FUJIN0", "var FUJIN = " + (APPLY ? "-1" : "0"));
 put("fz-shoot", "      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV]",
-  "      if (FUJIN >= 0 && !melee0 && CHARS[ctrl] && CHARS[ctrl].hp >= CHARS[ctrl].hpMax) { var fzd = Math.max(1, Math.round(s.dmg * ATKPOW * FUJIN_MUL[FUJIN])); arrows.push({ x: c.x + P.ax * 10, y: c.y + P.ay * 10, vx: P.ax * 230, vy: P.ay * 230, dist: 0, max: FUJIN_LEN[FUJIN], dmg: fzd, lv: FUJIN, pierce: true, hit: [], el: \"wind\", kind: \"slash\", fz: FUJIN + 1 }); }   // 12-30 風神剣：HP 満タンなら風の刃が飛ぶ（つらぬく）\n" +
+  "      if (FUJIN >= 0 && !melee0 && CHARS[ctrl] && CHARS[ctrl].hp >= CHARS[ctrl].hpMax) { var fzd = Math.max(1, Math.round(s.dmg * ATKPOW * FUJIN_MUL[FUJIN])); arrows.push({ x: c.x + P.ax * 10, y: c.y + P.ay * 10, vx: P.ax * 230, vy: P.ay * 230, dist: 0, max: FUJIN_LEN[FUJIN], dmg: fzd, lv: lv, pierce: true, hit: FZHIT.slice(), el: \"wind\", kind: \"slash\", fz: FUJIN + 1 }); } FZHIT = [];   // 12-30 風神剣：HP 満タンなら風の刃が飛ぶ（つらぬく）。近くで斬った敵には当てない＝近くも遠くも1回だけ\n" +
   "      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV]");
+put("fz-melee", "if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, null, \"slash\", ang)) hit = true;",
+  "var fzOn = FUJIN >= 0 && !melee0 && CHARS[ctrl] && CHARS[ctrl].hp >= CHARS[ctrl].hpMax; if (fzOn) FZHIT.push(TARGETS.indexOf(t)); if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, fzOn ? \"wind\" : null, \"slash\", ang)) hit = true;   /* 12-30 風神剣：近くの斬撃も 斬＋風 */");
 put("fz-kind", "a.fire || a.el ? \"magic\" : \"pierce\"", "a.kind || (a.fire || a.el ? \"magic\" : \"pierce\")");
 put("fw-hitbox", "          if (Math.abs(a.x - tc.x) <= 7 && Math.abs(a.y - tc.y) <= 10) {",
   "          if (a.hw ? fwHit(a, tc) : Math.abs(a.x - tc.x) <= 7 && Math.abs(a.y - tc.y) <= 10) {");
