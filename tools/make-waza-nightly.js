@@ -105,8 +105,7 @@ put("sr-update", "    } else if (M.k === \"spin\") {",
   "        if (M.t >= M.i * M.seg) {   // ひと振り\n" +
   "          var sd = ang + (M.i % 2 ? -0.55 : 0.55), last = M.i === M.n - 1; M.sd = sd; c = pcenter();\n" +
   "          startSwing(P, sd + (M.i % 2 ? 0.4 : -0.4), 160, 0.12, 2.5);\n" +
-  "          effects.push({ type: \"slash\", x: c.x, y: c.y, ang: sd, r: last ? 32 : 28, arc: 160, t: 0, max: 0.16, lv: L });\n" +
-  "          effects.push({ type: \"wsplash\", x: c.x + Math.cos(sd) * 16, y: c.y + Math.sin(sd) * 12, ang: sd, t: 0, max: 0.4, lv: L });\n" +
+  "          effects.push({ type: \"slash\", x: c.x, y: c.y, ang: sd, r: last ? 32 : 28, arc: 160, t: 0, max: 0.2, lv: L, water: true });\n" +
   "          var shit = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - c.x, dy = q.y - c.y, dd = Math.sqrt(dx * dx + dy * dy); if (dd > (last ? 36 : 32) + 6) return; var da = Math.abs(Math.atan2(dy, dx) - sd); if (da > Math.PI) da = Math.PI * 2 - da; if (da * 180 / Math.PI <= 90) { if (hitTarget(t, SUIRYU_DMG[L], L, \"water\", \"slash\", sd)) shit = true; } });\n" +
   "          if (shit) { freeze = last ? STOPS[L] + 1 : 2; if (last && L === 2) shake = 0.15; }\n" +
   "          M.i++;\n" +
@@ -115,7 +114,7 @@ put("sr-update", "    } else if (M.k === \"spin\") {",
   "      if (M.t < M.n * M.seg) {   // すべる（ゆれの向きへ）\n" +
   "        var mv = SUIRYU_STEP[L] / M.seg * dt, md = M.sd != null ? M.sd : ang; P.leanX = Math.round(Math.cos(md) * 2);\n" +
   "        var snx = P.x + Math.cos(md) * mv, sny = P.y + Math.sin(md) * mv; if (!iaiSolid(snx, sny)) { P.x = snx; P.y = sny; P.fx = P.x; P.fy = P.y; }   /* 敵の体は通りぬける（壁では止まる） */\n" +
-  "        M.wt += dt; if (M.wt >= 0.02) { M.wt = 0; c = pcenter(); effects.push({ type: \"wtrail\", x: c.x, y: c.y + 8, t: 0, max: 0.45, lv: L }); ghost(0.2); }\n" +
+  "        M.wt += dt; if (M.wt >= 0.03) { M.wt = 0; ghost(0.34 + L * 0.04, \"water\"); }   /* 12-31 保護者：水のドット絵はやめ、水の色の残像で */\n" +
   "      } else P.leanX = 0;\n" +
   "    } else if (M.k === \"spin\") {");
 put("fb-do", "    } else if (d.fx === \"fire\") {",
@@ -127,16 +126,57 @@ put("fb-tick", "  function fwallTick(dt) {",
   "  function fbombTick() { effects.forEach(function (e) { if (e.type !== \"fbomb\" || e.hit || e.t < e.hitAt) return; e.hit = true; var any = false;   // 12-31 フレアボム：まん中の爆発の範囲にいる敵ぜんぶに1回\n" +
   "    TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - e.x, dy = (q.y - e.y) / 0.78; if (dx * dx + dy * dy <= (e.r + 6) * (e.r + 6)) { if (hitTarget(t, e.dmg, e.lv, \"fire\", \"magic\", Math.atan2(dy, dx))) any = true; } });\n" +
   "    if (any) { freeze = Math.max(freeze, 3 + e.lv * 2); shake = Math.max(shake, 0.12 + e.lv * 0.06); } }); }\n" +
+  "  function fbRing(x, y, r, col, a) { if (r < 1) return; fxc.save(); fxc.globalAlpha = a; fxc.fillStyle = col; var n = Math.max(12, Math.round(r * 6.3)); for (var i = 0; i < n; i++) { var an = i / n * 6.2832; fxc.fillRect(Math.round(x + Math.cos(an) * r), Math.round(y + Math.sin(an) * r * 0.78), 1, 1); } fxc.restore(); }   // 12-31 1ドットの輪（よこ長）\n" +
+  "  function fbFlash(x, y, r, p, big) {   // 12-31 光の爆発：白い芯→黄→だいだいのふちの丸がふくらんで消える＋1ドットの輪＋光のすじ（火の絵は使わない）\n" +
+  "    var R = Math.round(r * (0.35 + 0.65 * Math.min(1, p * 2.2))), fa = p < 0.5 ? 1 : 1 - (p - 0.5) * 2;\n" +
+  "    fxc.save(); fxc.globalCompositeOperation = \"lighter\";\n" +
+  "    fxc.globalAlpha = 0.22 * fa; fxc.fillStyle = \"#ff8a3a\"; dotDisk(x, y, R, 1);\n" +
+  "    fxc.globalAlpha = 0.5 * fa; fxc.fillStyle = \"#ffd860\"; dotDisk(x, y, Math.max(1, Math.round(R * 0.6)), 1);\n" +
+  "    if (p < 0.55) { fxc.globalAlpha = 1 - p * 1.5; fxc.fillStyle = \"#ffffff\"; dotDisk(x, y, Math.max(1, Math.round(R * 0.42 * (1 - p))), 0); }\n" +
+  "    var NR = big ? 12 : 6, rl = r * (0.6 + p * 0.9); fxc.globalAlpha = 0.9 * fa; fxc.fillStyle = \"#fff4c0\";\n" +
+  "    for (var k = 0; k < NR; k++) { var an = k / NR * 6.2832 + (big ? 0.13 : 0.4); for (var q = 0; q < 4; q++) { var d = rl * (0.55 + q * 0.13); fxc.fillRect(Math.round(x + Math.cos(an) * d), Math.round(y + Math.sin(an) * d * 0.78), 1, 1); } }\n" +
+  "    fxc.restore();\n" +
+  "    fbRing(x, y, r * (0.5 + p * 0.8), \"#ffffff\", 0.9 * fa);\n" +
+  "  }\n" +
+  "  function fbombDraw(e, p) {\n" +
+  "    var t = e.t, gp = Math.min(1, t / Math.max(0.05, e.hitAt)), fa = t < e.hitAt ? 1 : Math.max(0, 1 - (t - e.hitAt) / (e.max - e.hitAt));\n" +
+  "    fbRing(e.x, e.y, e.r * (0.25 + 0.75 * Math.sqrt(gp)), \"#ffffff\", 0.95 * fa);   // 白い輪が広がる（範囲）\n" +
+  "    fbRing(e.x, e.y, e.r * (0.25 + 0.75 * Math.sqrt(gp)) - 2, \"#ffd0a0\", 0.45 * fa);\n" +
+  "    for (var bi = 0; bi < e.n; bi++) { var b0 = 0.05 + bi * 0.07, bp = (t - b0) / 0.28; if (bp < 0 || bp >= 1) continue; var ba = e.a0 + bi / e.n * 6.283 + bi * 0.7, bd = e.r * (0.35 + 0.3 * ((bi * 37) % 10) / 10); fbFlash(e.x + Math.cos(ba) * bd, e.y + Math.sin(ba) * bd * 0.78, 7 + e.lv * 2, bp, false); }   // 輪の中で小爆発\n" +
+  "    var cp = (t - e.hitAt) / (e.max - e.hitAt); if (cp >= 0 && cp < 1) {\n" +
+  "      if (cp < 0.12) { fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 0.5 * (1 - cp / 0.12); fxc.fillStyle = \"#ffffff\"; dotDisk(e.x, e.y, e.r + 4, 0); fxc.restore(); }   // まん中の大爆発：いっしゅん白く光る\n" +
+  "      fbFlash(e.x, e.y, e.r * 0.9, cp, true);\n" +
+  "      fbRing(e.x, e.y, e.r * (1 + cp * 0.6), \"#ffffff\", 1 - cp);   // 輪が外へぬける\n" +
+  "      if (e.lv === 2) { fbRing(e.x, e.y, e.r * (1 + cp * 1.1), \"#ffe6a0\", 0.8 * (1 - cp)); fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 0.85 * (1 - cp); fxc.fillStyle = \"#ffffff\"; for (var k = 0; k < 8; k++) { var an = k / 8 * 6.2832 + 0.2; for (var q = 0; q < 10; q++) { var d = e.r * (0.3 + cp * 0.7) + q * 3; fxc.fillRect(Math.round(e.x + Math.cos(an) * d), Math.round(e.y + Math.sin(an) * d * 0.78), q < 3 ? 2 : 1, 1); } } fxc.restore(); }   // Lv3：光のすじと2つ目の輪\n" +
+  "    }\n" +
+  "  }\n" +
   "  function fwallTick(dt) { fbombTick();");
 put("fb-draw", "      } else if (e.type === \"parring\") {",
-  "      } else if (e.type === \"fbomb\") {   // 12-31 フレアボム：まわりに小さな爆発（火炎の玉と同じ描き方）→ まん中で大きな爆発\n" +
-  "        for (var bi = 0; bi < e.n; bi++) { var b0 = 0.05 + bi * 0.07, bp = (e.t - b0) / 0.3; if (bp < 0 || bp >= 1) continue; var ba = e.a0 + bi / e.n * 6.283; flameBurst(e.x + Math.cos(ba) * e.r * 0.62, e.y + Math.sin(ba) * e.r * 0.48, 12 + e.lv * 2, bp, false); }\n" +
-  "        var cp = (e.t - e.hitAt) / (e.max - e.hitAt); if (cp >= 0) { if (e.lv === 2) flameNova(e.x, e.y, e.r, Math.min(0.99, cp)); else flameBurst(e.x, e.y, e.r, Math.min(0.99, cp), true); }\n" +
-  "      } else if (e.type === \"wtrail\") {   // 12-31 水流剣：うしろに残る水の帯（こい青・水色・白の3段。だんだん細く消える）\n" +
-  "        var wr = Math.max(1, Math.round((3 + e.lv) * (1 - p))), wy = Math.round(e.y - p * 3); fxc.save(); fxc.globalAlpha = 0.85 * (1 - p); fxc.fillStyle = \"#2a6fd0\"; dotDisk(e.x, wy, wr, 0); fxc.fillStyle = \"#6fc0f4\"; dotDisk(e.x, wy - 1, Math.max(1, wr - 1), 0); if (p < 0.4) { fxc.fillStyle = \"#e6f8ff\"; fxc.fillRect(Math.round(e.x) - 1, wy - 2, 2, 1); } fxc.restore();\n" +
-  "      } else if (e.type === \"wsplash\") {   // 12-31 水流剣：ひと振りごとの水しぶき（ふった向きへ弧をえがいて落ちる）\n" +
-  "        fxc.save(); fxc.globalAlpha = 1 - p * 0.8; for (var wi = 0; wi < 8 + e.lv * 3; wi++) { var wa = e.ang + (wi / (7 + e.lv * 3) - 0.5) * 1.8, wsp = 22 + (wi % 4) * 7, wx2 = e.x + Math.cos(wa) * wsp * p, wy2 = e.y + Math.sin(wa) * wsp * p * 0.8 - 14 * p + 30 * p * p; fxc.fillStyle = wi % 3 === 0 ? \"#e6f8ff\" : wi % 3 === 1 ? \"#6fc0f4\" : \"#2a6fd0\"; fxc.fillRect(Math.round(wx2), Math.round(wy2), wi % 2 ? 2 : 1, wi % 2 ? 2 : 1); } fxc.restore();\n" +
+  "      } else if (e.type === \"fbomb\") {   // 12-31 フレアボム（12-31 保護者：火の絵の使い回しはやめる）：白い輪が広がり、その中で光の小爆発がつづき、最後にまん中が大きく光る\n" +
+  "        fbombDraw(e, p);\n" +
   "      } else if (e.type === \"parring\") {");
+put("wg-ghost", "function ghost(mx) { ghosts.push({ x: P.x + P.leanX, y: P.y + P.leanY, lift: P.lift, face: P.mot && P.mot.face ? P.mot.face : P.face, t: 0, max: mx || 0.22 }); }",
+  "function ghost(mx, tint) { ghosts.push({ x: P.x + P.leanX, y: P.y + P.leanY, lift: P.lift, face: P.mot && P.mot.face ? P.mot.face : P.face, t: 0, max: mx || 0.22, tint: tint }); }\n" +
+  "  var WGC = document.createElement(\"canvas\"), WGX; WGC.width = 96; WGC.height = 96; WGX = WGC.getContext(\"2d\");\n" +
+  "  function waterGhost(g, big) {   // 12-31 水流剣の残像：体の形を水の色（上は明るい水色→下はこい青）にそめ、横にゆらゆらゆらして描く\n" +
+  "    var gx = Math.round(g.x), gy = Math.round(g.y - g.lift), rc = ctx, pp = g.t / g.max, y, w;\n" +
+  "    WGX.setTransform(1, 0, 0, 1, 0, 0); WGX.globalCompositeOperation = \"source-over\"; WGX.globalAlpha = 1; WGX.clearRect(0, 0, 96, 96); WGX.setTransform(1, 0, 0, 1, 40 - gx, 48 - gy);\n" +
+  "    ctx = WGX; P.x = gx; P.y = gy; try { if (big) drawBig(0, 0, g.face); else drawSmall(0, 0, g.face); } finally { ctx = rc; }\n" +
+  "    WGX.setTransform(1, 0, 0, 1, 0, 0); WGX.globalCompositeOperation = \"source-atop\";\n" +
+  "    var bands = [\"#e8fbff\", \"#a6e6ff\", \"#5cbcf4\", \"#3a8ee6\", \"#2a62c8\"];\n" +
+  "    for (y = 0; y < 96; y += 2) { var bi = Math.max(0, Math.min(4, Math.floor((y - 28 + pp * 10) / 7))); WGX.fillStyle = bands[bi]; WGX.fillRect(0, y, 96, 2); }\n" +
+  "    WGX.fillStyle = \"#ffffff\"; for (y = 0; y < 96; y += 6) { var hx = Math.round(30 + ((y * 13 + g.t * 90) % 36)); WGX.fillRect(hx, y + (y % 12 ? 1 : 0), 3, 1); }   // 水のきらめき\n" +
+  "    WGX.globalCompositeOperation = \"source-over\";\n" +
+  "    ctx.save(); ctx.globalAlpha = 0.6 * (1 - pp);\n" +
+  "    for (y = 0; y < 96; y += 2) { w = Math.round(Math.sin(y * 0.45 + g.t * 26) * (1 + pp * 3)); ctx.drawImage(WGC, 0, y, 96, 2, gx - 40 + w, gy - 48 + y, 96, 2); }\n" +
+  "    ctx.restore();\n" +
+  "  }\n" +
+  "");
+put("wg-draw", "      var g = ghosts[k]; ctx.save(); ctx.globalAlpha = 0.4 * (1 - g.t / g.max);",
+  "      var g = ghosts[k]; if (g.tint === \"water\") { waterGhost(g, big); continue; } ctx.save(); ctx.globalAlpha = 0.4 * (1 - g.t / g.max);");
+put("ws-dot", "c3 = dep > wq - 1.5 && wq > 3 ? CP : CW;",
+  "if (e.water) { var wb = 1.6 * (0.5 + 0.5 * Math.sin(an * 11 + e.t * 50)); if (dep < wb && q > 0.15) continue; var wr2 = dep / Math.max(1, wq); c3 = wr2 < 0.3 ? CW : wr2 < 0.55 ? WS1 : wr2 < 0.8 ? WS2 : WS3; if (((x * 7 + y * 13 + Math.floor(e.t * 40)) % 23) === 0) c3 = CW; } else   /* 12-31 水流剣：水の斬撃（外は白い波のふち→水色→こい青。ふちが波うつ） */\n      c3 = dep > wq - 1.5 && wq > 3 ? CP : CW;");
+put("ws-col", "function dotSlash(e, sA, sB, TW, col, p) {", "var WS1 = [166, 230, 255], WS2 = [92, 188, 244], WS3 = [42, 98, 200];\n  function dotSlash(e, sA, sB, TW, col, p) {");
 put("fb-sets", "staffA: [FWALL, FIREJ, HEAL], staffB: [AID, null, null]", "staffA: [FBOMB, FWALL, FIREJ], staffB: [HEAL, AID, null]");
 put("fb-tint", "|| d.fx === \"fwall\") return", "|| d.fx === \"fwall\" || d.fx === \"fbomb\") return");
 
