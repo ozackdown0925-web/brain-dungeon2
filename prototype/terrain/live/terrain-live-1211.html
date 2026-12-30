@@ -3083,7 +3083,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   // 12-19 えらばない形：MP のたりるいちばん上の Lv（ふつうは★の数）で、すぐためはじめる。回復の相手は HP の割合がいちばん少ない人
   function startAutoSk(i, hc0, e0) {
-    var d = SKILLS[curSet][i], lv = d.max;
+    var d = SKILLS[curSet][i], lv = lvCap(d);
     while (lv > 1 && CHARS[ctrl].mp < selfMp(d, lv)) lv--;
     if (CHARS[ctrl].mp < selfMp(d, lv)) { pops.push({ x: P.x + 8, y: P.y - 22, t: 0, val: "MPがたりない", lv: 0, hurt: true }); return; }
     P.sk = { i: i, t: 0, held: false, set: curSet, ck: ctrl + curSet, tgt: lv, hc: d.fx === "heal" ? (hc0 != null && hc0 >= 0 ? hc0 : lowestHp()) : null, et: d.tg === "enemy" ? (e0 || null) : null, flat: LVFLAT };   // 12-19 ユーザー：えらばないときは、たまったら攻撃ボタンなしで そのまま出る
@@ -3091,7 +3091,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function skNeed() { var d = SKILLS[P.sk.set][P.sk.i]; return P.sk.flat ? d.lap : d.lap * skMax(); }   // 出せるまでの時間
   function skRelease(i) { if (allyCh && allyCh.i === i) { allyCh.held = false; return; } if (AUTO || ARMSK) return; if (P.sk && P.sk.i === i) P.sk.held = false; }
-  function skMax() { var d = SKILLS[P.sk.set][P.sk.i]; return P.sk.tgt || P.sk.cap || d.max; }
+  // 12-30 本体（保護者 12-29）：技のためは訓練所で覚えた Lv まで（BD2T.party の lvMax。ないときは3）
+  function lvCap(d, ci) { var m = CHARS[ci == null ? ctrl : ci].lvMax || 3; return Math.max(1, Math.min(d.max || 3, m)); }
+  function skMax() { var d = SKILLS[P.sk.set][P.sk.i]; return Math.min(P.sk.tgt || P.sk.cap || d.max, lvCap(d)); }
   function skLevel() { if (P.sk.flat) return P.sk.t >= SKILLS[P.sk.set][P.sk.i].lap ? skMax() : 0; return Math.min(skMax(), Math.floor(P.sk.t / SKILLS[P.sk.set][P.sk.i].lap)); }
   function selfMp(d, lv) { return Math.round(d.mp * [1, 1.5, 2][lv - 1]); }   // Lv が高いほど MP を多く使う（仲間と同じ）
   function selfOn() { return menuOpen && path[0] === "self"; }
@@ -3160,7 +3162,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     bm.hidden = true; dim.hidden = true; path = ["self", i];
     if (d.fx === "heal") healTgt = lowestHp();
     for (j = 0; j < 3; j++) {
-      var el = skEls[j], ok = j < d.max, mp = ok ? selfMp(d, j + 1) : 0, dis = !ok || CHARS[ctrl].mp < mp;
+      var el = skEls[j], ok = j < lvCap(d), mp = ok ? selfMp(d, j + 1) : 0, dis = !ok || CHARS[ctrl].mp < mp;
       el.querySelector(".cd").style.background = "none"; el.querySelector(".sec").textContent = "";
       el.querySelector(".nm").textContent = ok ? "Lv" + (j + 1) : ""; el.querySelector(".st").textContent = ok ? "MP" + mp + (GAUGE ? "\nゲージ" + gCost(d, j + 1) : "") : "";
       el.disabled = dis; el.className = "sk" + (dis ? " wait" : "");
@@ -3174,7 +3176,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function selfPick(j) {
     var i = path[1], d = SKILLS[curSet][i], lv = j + 1;
     if (path.tg) return;   // 相手をタップする止まり（ボタンは使わない）
-    if (lv > d.max || CHARS[ctrl].mp < selfMp(d, lv)) return;
+    if (lv > lvCap(d) || CHARS[ctrl].mp < selfMp(d, lv)) return;
     if (TGSEL && d.tg) { openTgtPop(i, lv); return; }   // 12-19 Lv のあと、相手をタップで出す
     closeMenu();
     P.sk = { i: i, t: 0, held: true, set: curSet, ck: ctrl + curSet, tgt: lv, hc: d.fx === "heal" ? healTgt : null };
@@ -3579,7 +3581,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (one) fxRing(c.x, cy, R, prog, SKCOL[mx - 1], null, blink);
     else fxRing(c.x, cy, R, lv >= mx ? 1 : prog, SKCOL[Math.min(2, lv)], lv === 0 ? null : SKCOL[lv - 1], blink);
     // 頭の上に今の段階
-    var label = P.sk.tgt ? (lv >= mx ? d.name + " Lv" + mx + " OK" : "Lv" + mx + " ため中") : lv === 0 ? "" : ("Lv" + lv + (lv >= d.max ? " MAX" : ""));
+    var label = P.sk.tgt ? (lv >= mx ? d.name + " Lv" + mx + " OK" : "Lv" + mx + " ため中") : lv === 0 ? "" : ("Lv" + lv + (lv >= lvCap(d) ? " MAX" : ""));
     if (label) {
       ctx.font = "bold 9px monospace"; ctx.textAlign = "center";
       var ty = P.y - (big ? 22 : 14);
@@ -3670,8 +3672,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var key = "g|" + d.name + "|" + ok + "|" + pc + "|" + full;
       if (skShown[j] === key) continue;
       skShown[j] = key;
-      el.querySelector(".nm").textContent = j < d.max ? "Lv" + (j + 1) : "";
-      el.querySelector(".st").textContent = j < d.max ? "MP" + selfMp(d, j + 1) : "";
+      el.querySelector(".nm").textContent = j < lvCap(d) ? "Lv" + (j + 1) : "";
+      el.querySelector(".st").textContent = j < lvCap(d) ? "MP" + selfMp(d, j + 1) : "";
       el.querySelector(".sec").textContent = "";
       el.querySelector(".cd").style.background = !ok ? "rgba(0,0,0,0.75)" : "linear-gradient(to top, " + SKCOL[j] + " " + pc + "%, #4a4256 " + pc + "%)";
       var lc = hx3(SKCOL[j]); el.style.setProperty("--k1", lc); el.style.setProperty("--k2", lc);
@@ -7024,6 +7026,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var sk = orderList(oc)[si], C = CHARS[oc], al = null;
     allies.forEach(function (x) { if (x.ci === oc) al = x; });
     if (!al || !inBattle) { closeMenu(); return; }
+    if (sk) lv = Math.min(lv, C.lvMax || 3);   // 12-30 訓練所で覚えた Lv まで
     if (al.order) C.mp += lvMp(al.order.sk, al.order.lv);   // 前の命令は取り消し（MPを返す）
     C.mp -= lvMp(sk, lv);
     al.order = { sk: sk, lv: lv, t: 0, hc: healSk(sk) ? (hc != null && hc >= 0 ? hc : lowestHp()) : null, et: et || null, flat: LVSEL === "auto" && LVFLAT };   // あとは仲間が自分で近づき、ためて出す
@@ -7224,7 +7227,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var ci = NP.ci, o = nOrdList(ci)[k]; if (!o) return;
     var st = nOrdState(ci, o), C = CHARS[ci];
     if (!st.ok) return;
-    var lv = o.sk.max || 3; while (lv > 1 && C.mp < lvMp(o.sk, lv)) lv--;   // MP のたりるいちばん上の Lv（えらばない形）
+    var lv = Math.min(o.sk.max || 3, C.lvMax || 3); while (lv > 1 && C.mp < lvMp(o.sk, lv)) lv--;   // MP のたりるいちばん上の Lv（えらばない形）
     var a0 = nAl(ci), tg = o.sk.tg || "";
     NP = { k: "oT", ci: ci, sk: o.sk, set: o.set, lv: lv, tg: tg, hc: tg === "ally" ? lowestHp() : null, et: tg === "enemy" ? defaultEnemy(a0 ? { x: a0.x + 8, y: a0.y + 8 } : null) : null };
     nKey = ""; atkShown = "x"; refreshCards(); tutEv("order-pick", o.sk.name);
@@ -7635,6 +7638,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (var i = 0; i < 3 && i < list.length; i++) {
       var o = list[i], C = CHARS[i]; if (!o) continue;
       if (o.name) C.name = o.name; if (o.lv != null) C.lv = o.lv;
+      C.lvMax = o.lvMax ? Math.max(1, Math.min(3, o.lvMax)) : 0;   // 12-30 技のためは訓練所で覚えた Lv まで
       if (o.hp) { C.hpMax = o.hp[1] || C.hpMax; C.hp = Math.min(C.hpMax, o.hp[0] != null ? o.hp[0] : C.hpMax); C.down = C.hp <= 0; }
       if (o.sp) { C.mpMax = o.sp[1] || C.mpMax; C.mp = Math.min(C.mpMax, o.sp[0] != null ? o.sp[0] : C.mpMax); }
       if (o.weapons) {
@@ -8415,6 +8419,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var on = this.getAttribute("data-trn") === "1";
     if (on && !TRAIN) { trainBack = roomCols; TRAIN = true; buildRoom(30); }
     else if (!on && TRAIN) { TRAIN = false; buildRoom(trainBack); }
+    else on = null;
+    if (on !== null) tutEv("train", on);   // 12-30 訓練場に入った（true）・出た（false）。訓練場では battle-start は出ない
     refreshButtons(); fit(); this.blur();
   });
   bindAll("button[data-skcd]", function () { SKCD = this.getAttribute("data-skcd") === "1"; skShown = ["", "", ""]; refreshButtons(); this.blur(); });
