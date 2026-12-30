@@ -2732,6 +2732,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var e = effects[i], p = e.t / e.max;
       if (e.type === "slash" && e.t < 0) continue;
       if (e.type === "slash") {
+        var rv = !!e.rev !== (Math.cos(e.ang) < -0.01);   // 12-31 保護者：左向きも振り下ろしに（左を向いたときは回る向きを反対に）
         // なめらかな弧（白い芯＋段階の色の光）。振り始めの方から消えていく
         var span = e.arc * Math.PI / 180, sweep = e.arc >= 360 ? Math.min(1, p * 1.6) : Math.min(1, p * 2.5);
         var a0 = e.ang - span / 2, col = LVCOL[Math.min(2, e.lv)], tl = Math.max(0, sweep - (0.6 - p * 0.5));
@@ -2742,7 +2743,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           if (SLASH_DOT) {   // 12-19 ユーザー「なめらかすぎてスピード感がない」：ドット絵の3コマのように切りかえる（のびる途中→全体→細く残る）
             if (p < 0.2) { sweep = 0.6; tl = 0; TWk = 0.7; } else if (p < 0.55) { sweep = 1; tl = 0; } else { sweep = 1; tl = 0.45; TWk = 0.45; }
           }   // 帯の全体がしばらく見えてから、根もとから消える
-          var sA = e.rev ? e.ang + span / 2 - tl * span : a0 + tl * span, sB = e.rev ? e.ang + span / 2 - sweep * span : a0 + sweep * span;
+          var sA = rv ? e.ang + span / 2 - tl * span : a0 + tl * span, sB = rv ? e.ang + span / 2 - sweep * span : a0 + sweep * span;
           var TW = e.r * 0.55 + Math.min(2, e.lv) * 1.5, NS = 18, q, aq, wq, inner = [];
           if (SLASH_DOT) { dotSlash(e, sA, sB, TW * TWk, col, p); continue; }
           fxc.save(); fxc.globalAlpha = Math.min(1, 1.5 - p * 1.3);
@@ -2756,7 +2757,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         } else if (sweep > tl) {
           var w0 = 2.2 + Math.min(2, e.lv) * 1.1;
           fxc.save(); fxc.lineCap = "round"; fxc.globalAlpha = Math.min(1, 1.6 - p * 1.4);
-          fxc.beginPath(); if (e.rev) fxc.arc(e.x, e.y, e.r - w0 / 2, e.ang + span / 2 - sweep * span, e.ang + span / 2 - tl * span); else fxc.arc(e.x, e.y, e.r - w0 / 2, a0 + tl * span, a0 + sweep * span);   // rev＝反対まわりに振る（12-19）
+          fxc.beginPath(); if (rv) fxc.arc(e.x, e.y, e.r - w0 / 2, e.ang + span / 2 - sweep * span, e.ang + span / 2 - tl * span); else fxc.arc(e.x, e.y, e.r - w0 / 2, a0 + tl * span, a0 + sweep * span);   // rev＝反対まわりに振る（12-19）
           fxc.shadowColor = col; fxc.shadowBlur = 12; fxc.strokeStyle = col; fxc.lineWidth = w0 + 1.5; fxc.stroke();
           fxc.shadowBlur = 0; fxc.strokeStyle = "#ffffff"; fxc.lineWidth = Math.max(1, w0 * 0.45); fxc.stroke();
           fxc.restore();
@@ -6734,15 +6735,17 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var bx = big ? x - 4 : x, by = big ? y - 16 : y - 8, hy0 = big ? by + 23 : by + 18;
     var hL = { x: big ? bx + 4 : bx + 2, y: hy0 }, hR = { x: big ? bx + 19 : bx + 14, y: hy0 }, d, h, back = false;
     if (sw) {
-      var a = sw.ang - sw.span / 2 + sw.span * Math.min(1, sw.t / sw.max * sw.k);
+      var swp = Math.min(1, sw.t / sw.max * sw.k), a = Math.cos(sw.ang) < -0.01 ? sw.ang + sw.span / 2 - sw.span * swp : sw.ang - sw.span / 2 + sw.span * swp;   // 12-31 左向きも振り下ろし
       d = octOf(a);
       h = { x: x + 8 + Math.cos(a) * 5, y: y + (big ? 2 : 4) + Math.sin(a) * 5 }; back = Math.sin(a) < -0.5;
     } else if (SWHOLD === "act") {   // 12-30 保護者：ふだんは持たない。ため・技の構えのあいだは向きのとおりに横・縦に構える
-      if (!(ch === CHARS[ctrl] && (P.charging || P.arm)) && !(DRAWA && DRAWA.wind > 0 && !DRAWA.skill)) return;   // 12-30 仲間はためのあいだ
-      if (face === "up") { d = 6; h = hR; back = true; }
-      else if (face === "down") { d = 2; h = hL; }
-      else if (face === "right") { d = 0; h = hR; }
-      else { d = 4; h = hL; }
+      if (!(ch === CHARS[ctrl] && !DRAWA && (P.charging || P.arm || P.sk)) && !(DRAWA && ((DRAWA.wind > 0 && !DRAWA.skill) || DRAWA.order))) return;   // 12-30 仲間はためのあいだ。12-31 技のためのあいだも
+      if (SWT === "spear") {   // 12-31 保護者：槍は向きに合わせて構える（ためている感じ）
+        if (face === "up") { d = 6; h = hR; back = true; }
+        else if (face === "down") { d = 2; h = hL; }
+        else if (face === "right") { d = 0; h = hR; }
+        else { d = 4; h = hL; }
+      } else { d = 6; h = face === "left" ? hL : hR; back = face === "up"; }   // 12-31 保護者：剣・大剣は縦に（先が上）
     } else if (face === "up") { d = 7; h = hR; back = true; }
     else if (face === "right") { d = 7; h = hR; }
     else { d = 5; h = hL; }
