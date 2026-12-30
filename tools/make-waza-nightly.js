@@ -84,5 +84,61 @@ put("fz-bind", "  function bindAll(sel, fn) {",
   "  setTimeout(function () { fzMark(); bindAll(\"button[data-fzj]\", function () { FUJIN = +this.getAttribute(\"data-fzj\"); fzMark(); this.blur(); }); bindAll(\"button[data-fzhp]\", function () { var C3 = CHARS[ctrl]; C3.hp = Math.ceil(C3.hpMax / 2); refreshCards(); this.blur(); }); }, 0);   // 12-30 風神剣の切りかえ\n" +
   "  function bindAll(sel, fn) {");
 
+// ================= 12-31 剣術5 水流剣（シート「技」6行目。数字は Claude の案） =================
+// 前へ、水が流れるように左右へゆれながら（S字に）すべり、ゆれの向きが変わるたびにひと振り（水の斬撃）。うしろに水の帯と水しぶき。
+// Lv で振る回数が 2/3/4 回にふえる（合計の倍率 1/1.5/2.2）。連続斬りとちがい、その場ではなく前へ進みながら斬る。
+put("sr-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
+  "  var SUIRYU = { g: [15, 25, 35], name: \"水流剣\", lap: 0.35, max: 3, cd: [8, 8, 8], fx: \"suiryu\", mv: 0, mp: 4, ps: 0.4, el: \"water\" };   // 12-31 剣術5（毎晩の技）\n" +
+  "  var SUIRYU_N = [2, 3, 4], SUIRYU_DMG = [12, 12, 13], SUIRYU_STEP = [16, 16, 16];   // 振る回数・1回のダメージ（倍率 0.5/0.5/0.55＝合計 1/1.5/2.2）・1回ですべる長さ（ドット）\n" +
+  "  var FBOMB = { g: [30, 40, 50], name: \"フレアボム\", lap: 1.0, max: 3, cd: [10, 10, 10], fx: \"fbomb\", mv: 0, mp: 9, ps: 0.5, tg: \"enemy\", el: \"fire\", spell: true };   // 12-31 火の中級の術（毎晩の術）。敵のまわりに爆発がつづき、最後にまん中で大きな爆発\n" +
+  "  var FBOMB_DMG = [36, 53, 72], FBOMB_R = [30, 36, 42], FBOMB_N = [3, 4, 5];   // 倍率 1.5/2.2/3（シート）・まん中の爆発の範囲（中）・まわりの小さな爆発の数（Lv で大きく＝12-29 の決まり）\n" +
+  "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
+put("sr-sets", "swordA: [IAI, SKILLS.sword[3], SKILLS.sword[5]]", "swordA: [SUIRYU, IAI, SKILLS.sword[3]]");
+put("sr-start", "    } else if (fx === \"spin\") {",
+  "    } else if (fx === \"suiryu\") {   // 12-31 水流剣\n" +
+  "      M = { k: \"suiryu\", n: SUIRYU_N[L], i: 0, seg: 0.13, max: SUIRYU_N[L] * 0.13 + 0.2, wt: 0 };\n" +
+  "    } else if (fx === \"spin\") {");
+put("sr-update", "    } else if (M.k === \"spin\") {",
+  "    } else if (M.k === \"suiryu\") {   // 12-31 水流剣：左右へゆれながら前へすべり、ゆれが変わるたびにひと振り\n" +
+  "      if (M.i < M.n) {\n" +
+  "        var si = Math.floor(M.t / M.seg); if (si > M.i) si = M.i;\n" +
+  "        if (M.t >= M.i * M.seg) {   // ひと振り\n" +
+  "          var sd = ang + (M.i % 2 ? -0.55 : 0.55), last = M.i === M.n - 1; M.sd = sd; c = pcenter();\n" +
+  "          startSwing(P, sd + (M.i % 2 ? 0.4 : -0.4), 160, 0.12, 2.5);\n" +
+  "          effects.push({ type: \"slash\", x: c.x, y: c.y, ang: sd, r: last ? 32 : 28, arc: 160, t: 0, max: 0.16, lv: L });\n" +
+  "          effects.push({ type: \"wsplash\", x: c.x + Math.cos(sd) * 16, y: c.y + Math.sin(sd) * 12, ang: sd, t: 0, max: 0.4, lv: L });\n" +
+  "          var shit = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - c.x, dy = q.y - c.y, dd = Math.sqrt(dx * dx + dy * dy); if (dd > (last ? 36 : 32) + 6) return; var da = Math.abs(Math.atan2(dy, dx) - sd); if (da > Math.PI) da = Math.PI * 2 - da; if (da * 180 / Math.PI <= 90) { if (hitTarget(t, SUIRYU_DMG[L], L, \"water\", \"slash\", sd)) shit = true; } });\n" +
+  "          if (shit) { freeze = last ? STOPS[L] + 1 : 2; if (last && L === 2) shake = 0.15; }\n" +
+  "          M.i++;\n" +
+  "        }\n" +
+  "      }\n" +
+  "      if (M.t < M.n * M.seg) {   // すべる（ゆれの向きへ）\n" +
+  "        var mv = SUIRYU_STEP[L] / M.seg * dt, md = M.sd != null ? M.sd : ang; P.leanX = Math.round(Math.cos(md) * 2);\n" +
+  "        var snx = P.x + Math.cos(md) * mv, sny = P.y + Math.sin(md) * mv; if (!iaiSolid(snx, sny)) { P.x = snx; P.y = sny; P.fx = P.x; P.fy = P.y; }   /* 敵の体は通りぬける（壁では止まる） */\n" +
+  "        M.wt += dt; if (M.wt >= 0.02) { M.wt = 0; c = pcenter(); effects.push({ type: \"wtrail\", x: c.x, y: c.y + 8, t: 0, max: 0.45, lv: L }); ghost(0.2); }\n" +
+  "      } else P.leanX = 0;\n" +
+  "    } else if (M.k === \"spin\") {");
+put("fb-do", "    } else if (d.fx === \"fire\") {",
+  "    } else if (d.fx === \"fbomb\") {   // 12-31 フレアボム：相手のまわりに小さな爆発がつづき、最後にまん中で大きな爆発（そこでダメージ）\n" +
+  "      var bt = et || (typeof defaultEnemy === \"function\" ? defaultEnemy() : null), bq = bt ? tcenter(bt) : { x: c.x + P.ax * 60, y: c.y + P.ay * 60 };\n" +
+  "      effects.push({ type: \"fbomb\", x: bq.x, y: bq.y, lv: L, n: FBOMB_N[L], r: FBOMB_R[L], dmg: FBOMB_DMG[L], t: 0, max: 0.95, hitAt: 0.12 + FBOMB_N[L] * 0.07, a0: Math.random() * 6.28 });\n" +
+  "    } else if (d.fx === \"fire\") {");
+put("fb-tick", "  function fwallTick(dt) {",
+  "  function fbombTick() { effects.forEach(function (e) { if (e.type !== \"fbomb\" || e.hit || e.t < e.hitAt) return; e.hit = true; var any = false;   // 12-31 フレアボム：まん中の爆発の範囲にいる敵ぜんぶに1回\n" +
+  "    TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - e.x, dy = (q.y - e.y) / 0.78; if (dx * dx + dy * dy <= (e.r + 6) * (e.r + 6)) { if (hitTarget(t, e.dmg, e.lv, \"fire\", \"magic\", Math.atan2(dy, dx))) any = true; } });\n" +
+  "    if (any) { freeze = Math.max(freeze, 3 + e.lv * 2); shake = Math.max(shake, 0.12 + e.lv * 0.06); } }); }\n" +
+  "  function fwallTick(dt) { fbombTick();");
+put("fb-draw", "      } else if (e.type === \"parring\") {",
+  "      } else if (e.type === \"fbomb\") {   // 12-31 フレアボム：まわりに小さな爆発（火炎の玉と同じ描き方）→ まん中で大きな爆発\n" +
+  "        for (var bi = 0; bi < e.n; bi++) { var b0 = 0.05 + bi * 0.07, bp = (e.t - b0) / 0.3; if (bp < 0 || bp >= 1) continue; var ba = e.a0 + bi / e.n * 6.283; flameBurst(e.x + Math.cos(ba) * e.r * 0.62, e.y + Math.sin(ba) * e.r * 0.48, 12 + e.lv * 2, bp, false); }\n" +
+  "        var cp = (e.t - e.hitAt) / (e.max - e.hitAt); if (cp >= 0) { if (e.lv === 2) flameNova(e.x, e.y, e.r, Math.min(0.99, cp)); else flameBurst(e.x, e.y, e.r, Math.min(0.99, cp), true); }\n" +
+  "      } else if (e.type === \"wtrail\") {   // 12-31 水流剣：うしろに残る水の帯（こい青・水色・白の3段。だんだん細く消える）\n" +
+  "        var wr = Math.max(1, Math.round((3 + e.lv) * (1 - p))), wy = Math.round(e.y - p * 3); fxc.save(); fxc.globalAlpha = 0.85 * (1 - p); fxc.fillStyle = \"#2a6fd0\"; dotDisk(e.x, wy, wr, 0); fxc.fillStyle = \"#6fc0f4\"; dotDisk(e.x, wy - 1, Math.max(1, wr - 1), 0); if (p < 0.4) { fxc.fillStyle = \"#e6f8ff\"; fxc.fillRect(Math.round(e.x) - 1, wy - 2, 2, 1); } fxc.restore();\n" +
+  "      } else if (e.type === \"wsplash\") {   // 12-31 水流剣：ひと振りごとの水しぶき（ふった向きへ弧をえがいて落ちる）\n" +
+  "        fxc.save(); fxc.globalAlpha = 1 - p * 0.8; for (var wi = 0; wi < 8 + e.lv * 3; wi++) { var wa = e.ang + (wi / (7 + e.lv * 3) - 0.5) * 1.8, wsp = 22 + (wi % 4) * 7, wx2 = e.x + Math.cos(wa) * wsp * p, wy2 = e.y + Math.sin(wa) * wsp * p * 0.8 - 14 * p + 30 * p * p; fxc.fillStyle = wi % 3 === 0 ? \"#e6f8ff\" : wi % 3 === 1 ? \"#6fc0f4\" : \"#2a6fd0\"; fxc.fillRect(Math.round(wx2), Math.round(wy2), wi % 2 ? 2 : 1, wi % 2 ? 2 : 1); } fxc.restore();\n" +
+  "      } else if (e.type === \"parring\") {");
+put("fb-sets", "staffA: [FWALL, FIREJ, HEAL], staffB: [AID, null, null]", "staffA: [FBOMB, FWALL, FIREJ], staffB: [HEAL, AID, null]");
+put("fb-tint", "|| d.fx === \"fwall\") return", "|| d.fx === \"fwall\" || d.fx === \"fbomb\") return");
+
 if (APPLY) { fs.writeFileSync(APPLY, out); console.log(APPLY + " に差しこんだ"); }
 else { fs.writeFileSync(path.join(root, "prototype/battle/waza-nightly.html"), out); console.log("prototype/battle/waza-nightly.html を作った（" + out.length + " 文字）"); }
