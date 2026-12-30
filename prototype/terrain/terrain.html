@@ -319,7 +319,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       <div class="grp sec"><div class="sect">地形（ここを見てください）</div></div>
       <div class="grp">
         <div class="lbl">地形の種類（左ほど新しい。12-19 整理）</div>
-        <button data-stg="mist">0 白霧の森（12-28 一本道）</button><button data-amb="1" id="ambOn" class="on">空気のエフェクト：あり</button><button data-stg="forest">森（エリア1 湖畔の森・最新）</button><button data-stg="cave">洞窟（1-2）</button><button data-stg="swamp">湖・沼（1-3 12-29）</button><button data-stg="seacave">海の洞窟（2-2 12-30）</button><button data-stg="sea">海辺</button><button data-stg="plain">平原</button><button data-stg="mount">山</button><button data-stg="snowwall">雪山・まわりが壁</button><button data-stg="snow">雪山・まわりが崖</button>
+        <button data-stg="mist">0 白霧の森（12-28 一本道）</button><button data-amb="1" id="ambOn" class="on">空気のエフェクト：あり</button><button data-stg="forest">森（エリア1 湖畔の森・最新）</button><button data-stg="cave">洞窟（1-2）</button><button data-stg="swamp">湖・沼（1-3 12-29）</button><button data-stg="seacave">海の洞窟（2-2 12-30）</button><button data-stg="wtemple">水の神殿（2-3 12-31）</button><button data-stg="sea">海辺</button><button data-stg="plain">平原</button><button data-stg="mount">山</button><button data-stg="snowwall">雪山・まわりが壁</button><button data-stg="snow">雪山・まわりが崖</button>
       </div>
       <div class="grp">
         <div class="lbl">床と崖の描き方（森以外。タイルにできる形が決まった形）</div>
@@ -815,6 +815,34 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     "##############################################"
   ];
   // 12-30 海の洞窟（2-2 灯台下の洞窟）の部屋：# ぬれた岩壁（下2マスが壁の面）・w 引き潮の水たまりと海（通れない）・上が奥への出口
+  // 12-31 水の神殿（2-3 水鏡の神殿）の部屋：# 白い石の壁と柱（下2マスが壁の面）・r 水鏡の床（うすく水がはった石だたみ。通れる）・. かわいた石だたみ・w 深い池（通れない）
+  var WTEMPLE = [
+    "#####################....#####################",
+    "#####################....#####################",
+    "#####################....#####################",
+    "#####################....#####################",
+    "##rrrrrrrrrrrrrrrrr........rrrrrrrrrrrrrrrrr##",
+    "##rrrrrrrrrrrrrrrrr........rrrrrrrrrrrrrrrrr##",
+    "####rrrr##rrrr##rrrrr....rrrrr##rrrr##rrrr####",
+    "####rrrr##rrrr##rrrrr....rrrrr##rrrr##rrrr####",
+    "####rrrr##rrrr##rrrrr....rrrrr##rrrr##rrrr####",
+    "##rrrrrrrrrrrrrrrrrrr....rrrrrrrrrrrrrrrrrrr##",
+    "##rrrrrrrrrrrrrrrrrrr....rrrrrrrrrrrrrrrrrrr##",
+    "............................................##",
+    "............................................##",
+    "............................................##",
+    "##rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr##",
+    "##rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr##",
+    "##rrrwwwwwwwwwrrr##rrrrrrrr##rrrwwwwwwwwwrrr##",
+    "##rrrwwwwwwwwwrrr##rrrrrrrr##rrrwwwwwwwwwrrr##",
+    "##rrrwwwwwwwwwrrr##rrrrrrrr##rrrwwwwwwwwwrrr##",
+    "##rrrwwwwwwwwwrrrrrrrrrrrrrrrrrrwwwwwwwwwrrr##",
+    "##rrrwwwwwwwwwrrrrrrrrrrrrrrrrrrwwwwwwwwwrrr##",
+    "##rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr##",
+    "##rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr##",
+    "##############################################",
+    "##############################################"
+  ];
   var SEACAVE = [
     "#####################....#####################",
     "#####################....#####################",
@@ -1630,7 +1658,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (cols === 46) {
       onMount = !(TERRAIN === "mount3" && STAGE === "snowwall") && (TERRAIN === "mount" || TERRAIN === "mount2" || TERRAIN === "mount3");
       if (!onMount) ROOM = 0;
-      MAP = TERRAIN === "cave" ? CAVE.slice() : TERRAIN === "swamp" ? SWAMP.slice() : TERRAIN === "seacave" ? SEACAVE.slice() : TERRAIN === "forest" ? fRoom().map.slice() : TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : onMount ? (ROOM === 1 ? MOUNT2 : MOUNT).slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide();
+      MAP = TERRAIN === "cave" ? CAVE.slice() : TERRAIN === "swamp" ? SWAMP.slice() : TERRAIN === "seacave" ? SEACAVE.slice() : TERRAIN === "wtemple" ? WTEMPLE.slice() : TERRAIN === "forest" ? fRoom().map.slice() : TERRAIN === "mount3" && STAGE === "snowwall" ? CLIFF.slice() : onMount ? (ROOM === 1 ? MOUNT2 : MOUNT).slice() : TERRAIN !== "plain" ? CLIFF.slice() : makeWide();
       if (ROOM === 1) { mkSquads([[8, 7, 1], [19, 11, 3, false], [39, 11, 1], [34, 14, 3, true], [9, 15, 1]]); startC = 34; startR = roomFrom >= 0 ? 2 : 8; }
       else if (TERRAIN === "forest") {   // 12-18 森の1階：部屋ごとの形・敵。宝箱は C、導きの石は S（どちらも通れない）
         var FR = fRoom();
@@ -1654,6 +1682,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       }
       else if (TERRAIN === "swamp") {   // 12-29 沼の部屋：1-3 の敵の組を置く（カエルはぬかるみ、骸骨は砦の石のそば）
         mkSquads([[7, 12, "A3"], [19, 7, "G3"], [31, 12, "B3"], [36, 19, "F3"], [39, 10, "N3"]].map(function (q) { return EKIND ? [q[0], q[1], 0, false, -1, FGRP[q[2]]] : [q[0], q[1], 2, false]; }));
+        startC = 1; startR = 12;
+      }
+      else if (TERRAIN === "wtemple") {   // 12-31 水の神殿：地方2 の組（半魚人・クラゲ・戦士長）を置く
+        mkSquads([[10, 12, "C4"], [28, 7, "G4"], [36, 13, "E4"], [22, 20, "N4"], [42, 19, "D4"]].map(function (q) { return EKIND ? [q[0], q[1], 0, false, -1, FGRP[q[2]]] : [q[0], q[1], 2, false]; }));
         startC = 1; startR = 12;
       }
       else if (TERRAIN === "seacave") {   // 12-30 海の洞窟：2-2 の敵の組（クラゲ・半魚人・大クラゲ）を置く
@@ -3874,7 +3906,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     "##############################################"
   ];
   var TERRAIN = "mount3", FACET = true, BORDER_OLD = false, SIDE_OLD = false, STAGE = "mount", DROP_OLD = false, SHEER = true, MTN_OLD = false;
-  try { if (/[?&]stage=forest/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; } if (/[?&]stage=mist/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; MISTF = true; FROOM = 0; } if (/[?&]stage=cave/.test(location.search)) { STAGE = "cave"; TERRAIN = "cave"; EKSET = "1-2"; } if (/[?&]stage=swamp/.test(location.search)) { STAGE = "swamp"; TERRAIN = "swamp"; EKSET = "1-3"; } if (/[?&]stage=seacave/.test(location.search)) { STAGE = "seacave"; TERRAIN = "seacave"; EKSET = "2"; } } catch (e) {}   // 12-18 play/ のダンジョンは森の1階から
+  try { if (/[?&]stage=forest/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; } if (/[?&]stage=mist/.test(location.search)) { STAGE = "forest"; TERRAIN = "forest"; MISTF = true; FROOM = 0; } if (/[?&]stage=cave/.test(location.search)) { STAGE = "cave"; TERRAIN = "cave"; EKSET = "1-2"; } if (/[?&]stage=swamp/.test(location.search)) { STAGE = "swamp"; TERRAIN = "swamp"; EKSET = "1-3"; } if (/[?&]stage=seacave/.test(location.search)) { STAGE = "seacave"; TERRAIN = "seacave"; EKSET = "2"; } if (/[?&]stage=wtemple/.test(location.search)) { STAGE = "wtemple"; TERRAIN = "wtemple"; EKSET = "2"; } } catch (e) {}   // 12-18 play/ のダンジョンは森の1階から
   function chash(c, r, k) { var h = (c * 374761393 + r * 668265263 + k * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function paintCliff() {
     var r, c, x, y, i;
@@ -5293,10 +5325,107 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
     ctx.putImageData(img, 0, 0);
   }
+  function paintTemple() {   // 12-31 水の神殿：白い石の壁・柱、うすく水がはった石だたみ（水鏡。壁と柱がさかさにうつる）、深い池
+    var img = ctx.createImageData(W, H), D = img.data, KND = new Uint8Array(W * H);
+    function h3(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+    var STN = ["#eef2f2", "#d4dee2", "#b8c6ce", "#9aaeba", "#7c92a2", "#5e7486", "#42566a", "#2c3c4e"].map(h3),
+        TOP = ["#3c4a5e", "#323e50", "#283242", "#1e2634"].map(h3), GOLD = [h3("#e8c870"), h3("#b89440"), h3("#7a5c28")],
+        FLR = ["#dfe4e0", "#c8d0ce", "#b0bcbc", "#96a4a8", "#7c8a92"].map(h3), FLB = ["#c4d2d8", "#aabcc6", "#90a6b2", "#788e9c"].map(h3),
+        MIR = ["#7ec0d4", "#62a8c2", "#4c92b0", "#3c7e9e", "#2e6a8a", "#225674"].map(h3),
+        DEEP = ["#2a7090", "#205c7c", "#184a68", "#123a56", "#0c2c44", "#082034"].map(h3);
+    var BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    function hs(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+    function vn(x, y, sc) { var X = Math.floor(x / sc), Y = Math.floor(y / sc), fx = x / sc - X, fy = y / sc - Y; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      var a = hs(X, Y), b = hs(X + 1, Y), c = hs(X, Y + 1), d = hs(X + 1, Y + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+    function cel(c, r) { if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return "#"; return MAP[r].charAt(c); }
+    function wl(c, r) { return cel(c, r) === "#"; }
+    function tone(v, n, x, y) { var t = v * n + BY[(y & 3) * 4 + (x & 3)] / 16 - 0.5; return Math.max(0, Math.min(n - 1, Math.floor(t))); }
+    function mix(a, b, t) { return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)]; }
+    var x, y;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var c = x >> 4, r = y >> 4, lx = x & 15, ly = y & 15, k = cel(c, r), col, kd = 0, d4 = BY[(y & 3) * 4 + (x & 3)] / 16;
+      if (k === "#") {
+        var f = r + 1 >= ROWS ? -1 : !wl(c, r + 1) ? 1 : (r + 2 < ROWS && !wl(c, r + 2)) ? 0 : -1;
+        if (f >= 0) {   // 壁の面（2マス）：大きな切り石。上に金の帯の彫りもの、すそは水にぬれて青い
+          kd = 1;
+          var fy = f * 16 + ly, row0 = fy < 6 ? -1 : Math.floor((fy - 6) / 9), bx = Math.floor((x + (row0 & 1) * 8) / 16), mx = (x + (row0 & 1) * 8) & 15, my = (fy - 6) % 9;
+          var lit = 0.78 - fy * 0.01 + (hs(bx, row0 + r * 7) - 0.5) * 0.12 - mx * 0.006 + (vn(x, y, 5) - 0.5) * 0.08;
+          if (!wl(c + 1, r) && lx >= 11) lit -= (lx - 10) * 0.07;   // 右はし（光の当たらない横の面）
+          if (!wl(c - 1, r) && lx <= 1) lit += 0.1;
+          if (fy >= 6 && (my === 8 || mx === 15)) lit -= 0.32;   // 石のつなぎ目
+          if (fy >= 6 && (my === 0 || mx === 0)) lit += 0.08;
+          col = STN[tone(1 - Math.max(0, Math.min(1, lit)), 8, x, y)];
+          if (fy < 6) { col = fy === 0 ? STN[0] : fy === 5 ? STN[6] : GOLD[fy === 1 ? 0 : ((x >> 1) + fy) % 4 === 0 ? 2 : 1]; if (!wl(c + 1, r) && lx >= 12 && fy > 0 && fy < 5) col = GOLD[2]; }   // 金の帯（波の彫りもの）
+          if (fy >= 25) { var st = (fy - 25) / 7; if (d4 < st * 0.85 + 0.1) col = fy >= 30 ? MIR[4] : STN[5]; }   // すその水のしみ
+        } else if (!wl(c, r - 1) && r > 0 && r < ROWS - 2 && c >= 2 && c <= COLS - 3) {   // 柱・でっぱりの上：明るい石の柱頭と金のふち
+          col = STN[tone(0.25 + (lx / 16) * 0.3 + (ly / 16) * 0.2, 5, x, y)];
+          if (ly < 1 || lx < 1) col = STN[0]; else if (ly === 15 || (lx === 15 && !wl(c + 1, r))) col = GOLD[1]; else if (ly === 14) col = GOLD[0];
+          if (lx > 12 && !wl(c + 1, r) && ly > 0 && ly < 14) col = STN[4];
+        } else {   // 壁の上：こい青の屋根石。ふちは明るい線
+          var tv = vn(x, y, 10) * 0.5 + hs(x >> 3, y >> 3) * 0.3;
+          col = TOP[tone(tv, 4, x, y)];
+          if (((x >> 3) + (y >> 3)) % 2 === 0 && (x & 7) === 0) col = TOP[3];
+          if ((!wl(c - 1, r) && lx < 2) || (!wl(c + 1, r) && lx > 13) || (!wl(c, r - 1) && ly < 2 && r > 0)) col = lx < 1 || lx > 14 || ly < 1 ? STN[2] : STN[4];
+        }
+      } else if (k === "w") {   // 深い池：石のふち・ふちから遠いほど深い色
+        var e = 99, dc, dr;
+        for (dr = -2; dr <= 2; dr++) for (dc = -2; dc <= 2; dc++) if (cel(c + dc, r + dr) !== "w") {
+          var ex = Math.max(0, dc < 0 ? lx - (dc + 1) * 16 : dc > 0 ? (dc * 16) - lx - 1 : 0), ey = Math.max(0, dr < 0 ? ly - (dr + 1) * 16 : dr > 0 ? (dr * 16) - ly - 1 : 0);
+          if (dc === 0 && dr === 0) continue;
+          e = Math.min(e, dc === 0 ? ey : dr === 0 ? ex : Math.max(ex, ey));
+        }
+        if (e < 2) col = e < 1 ? STN[1] : STN[3];   // 池のふち石
+        else if (e < 4) col = DEEP[5];               // ふちの内がわのかげ
+        else col = DEEP[tone(Math.min(1, (e - 4) / 26) * 0.75 + vn(x, y, 12) * 0.25, 6, x, y)];
+        if (e >= 5 && vn(x * 0.5, y * 2.2, 7) > 0.86 && ((x + y) & 1)) col = DEEP[0];   // 水面の光
+        kd = 3;
+      } else {   // 床：大きな石だたみ（16ドット、市松に色をかえる）。r は うすい水がはった水鏡
+        var tx = x >> 4, ty = y >> 4, alt = (tx + ty) & 1, gl = lx === 15 || ly === 15, hi = lx === 0 || ly === 0;
+        var fv = 0.35 + (hs(tx, ty) - 0.5) * 0.3 + (vn(x, y, 7) - 0.5) * 0.22 + (gl ? 0.45 : 0) - (hi ? 0.18 : 0);
+        col = alt ? FLB[tone(Math.max(0, Math.min(1, fv)), 4, x, y)] : FLR[tone(Math.max(0, Math.min(1, fv)), 5, x, y)];
+        if (!alt && lx >= 5 && lx <= 10 && ly >= 5 && ly <= 10 && (Math.abs(lx - 7.5) + Math.abs(ly - 7.5)) < 3.5) col = (Math.abs(lx - 7.5) + Math.abs(ly - 7.5)) < 2 ? FLB[1] : FLB[0];   // ひし形の模様
+        if (k === "r") {   // 水鏡：石だたみの上にうすい水。石の色を水色にとかす
+          kd = 2;
+          var wd = 0.68 + vn(x + 400, y, 16) * 0.1;
+          col = mix(col, MIR[tone(0.35 + vn(x, y, 24) * 0.3, 6, x, y)], wd);
+          var near = cel(c - 1, r) === "." || cel(c + 1, r) === "." || cel(c, r - 1) === "." || cel(c, r + 1) === ".";
+          if (near) {   // かわいた所とのさかい：ぬれたふち（トーン）
+            var be = Math.min(cel(c - 1, r) === "." ? lx : 99, cel(c + 1, r) === "." ? 15 - lx : 99, cel(c, r - 1) === "." ? ly : 99, cel(c, r + 1) === "." ? 15 - ly : 99);
+            if (be < 1) col = STN[1]; else if (be < 3 && d4 < 0.5) col = MIR[0];
+          }
+          if (vn(x * 0.4, y * 2.4, 9) > 0.84 && ((x ^ y) & 1)) col = MIR[0];   // 横長の光
+        }
+        var sh = 0;   // 壁と柱のかげ（真下と右下へ）
+        if (wl(c, r - 1)) sh = Math.max(sh, (7 - ly) / 7);
+        if (wl(c - 1, r - 1) && !wl(c, r - 1) && lx < 6) sh = Math.max(sh, Math.min((6 - ly) / 6, (6 - lx) / 6));
+        if (wl(c - 1, r) && lx < 4) sh = Math.max(sh, (4 - lx) / 4 * 0.7);
+        if (sh > 0 && d4 < sh * 0.75) col = mix(col, STN[7], 0.45);
+      }
+      KND[y * W + x] = kd;
+      var o = (y * W + x) * 4; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255;
+    }
+    // 水鏡：壁の面と柱が、さかさに水にうつる（下へいくほどうすく、横に1ドットゆらぐ）
+    for (x = 0; x < W; x++) {
+      var fb = -1;
+      for (y = 0; y < H; y++) {
+        var kk = KND[y * W + x];
+        if (kk === 1) { fb = y; continue; }
+        if (kk !== 2 || fb < 0) { if (kk !== 2) fb = kk === 0 && fb >= 0 && y - fb < 40 ? fb : -1; continue; }
+        var dd = y - fb; if (dd > 34) continue;
+        var sx = x + (((y >> 1) & 3) === 0 ? 1 : ((y >> 1) & 3) === 2 ? -1 : 0), sy = fb - dd + 1;
+        if (sx < 0 || sx >= W || sy < 0 || KND[sy * W + sx] !== 1) continue;
+        var a2 = (1 - dd / 34) * 0.7; if (dd > 20 && BY[(y & 3) * 4 + (x & 3)] / 16 > a2 * 2) continue;
+        var so = (sy * W + sx) * 4, o2 = (y * W + x) * 4, cm = mix([D[o2], D[o2 + 1], D[o2 + 2]], mix([D[so], D[so + 1], D[so + 2]], MIR[1], 0.3), a2);
+        D[o2] = cm[0]; D[o2 + 1] = cm[1]; D[o2 + 2] = cm[2];
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
   function paintRoom() {
     if (forestOn()) { paintForest(); return; }   // 12-18 森
     if (roomCols === 46 && (TERRAIN === "cave" || TERRAIN === "seacave")) { paintCave(); return; }
     if (roomCols === 46 && TERRAIN === "swamp") { paintSwamp(); return; }
+    if (roomCols === 46 && TERRAIN === "wtemple") { paintTemple(); return; }
     if (roomCols === 46 && TERRAIN === "mount3") { paintMount3(); return; }
     if (roomCols === 46 && TERRAIN === "mount2") { paintMount2(); return; }
     if (roomCols === 46 && TERRAIN === "mount") { paintMount(); return; }
@@ -5872,6 +6001,29 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         y = ((ambHash(i, 8) * (VH + 20) - tm * (3 + ambHash(i, 9) * 4) - oy) % (VH + 20) + VH + 20) % (VH + 20) - 10;
         ctx.fillStyle = "rgba(220,210,180," + ((0.25 + 0.35 * (0.5 + 0.5 * Math.sin(tm * 2 + i * 1.7))) * k) + ")"; ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
       }
+    } else if (TERRAIN === "wtemple") {   // 12-31 水の神殿：上の窓からのななめの光・水面の光のゆらぎ・きらめき
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      for (i = 0; i < 3; i++) {
+        var tb = ((ambHash(i, 40) * (VW + 200) - ox * 0.6) % (VW + 200) + VW + 200) % (VW + 200) - 100, ta = (0.09 + 0.04 * Math.sin(tm * 0.4 + i * 2)) * k, tw = 26 + ambHash(i, 41) * 24;
+        ctx.setTransform(1, 0, -0.35, 1, tb, 0);
+        g = ctx.createLinearGradient(0, 0, tw, 0); g.addColorStop(0, "rgba(200,240,255,0)"); g.addColorStop(0.5, "rgba(200,240,255," + ta + ")"); g.addColorStop(1, "rgba(200,240,255,0)");
+        ctx.fillStyle = g; for (var tl = 0; tl < 10; tl++) { ctx.globalAlpha = 1 - tl / 10; ctx.fillRect(0, VH * 0.06 * tl, tw, VH * 0.06 + 1); } ctx.globalAlpha = 1;
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (i = 0; i < 5; i++) {
+        x = ((ambHash(i, 42) * (VW + 160) - ox * 0.8 + Math.sin(tm * 0.4 + i) * 30) % (VW + 160) + VW + 160) % (VW + 160) - 80;
+        y = ((ambHash(i, 43) * (VH + 120) - oy * 0.8 + Math.cos(tm * 0.35 + i * 2) * 20) % (VH + 120) + VH + 120) % (VH + 120) - 60;
+        g = ctx.createRadialGradient(x, y, 0, x, y, 56); g.addColorStop(0, "rgba(140,220,240," + (0.07 * k * (0.6 + 0.4 * Math.sin(tm * 1.2 + i))) + ")"); g.addColorStop(1, "rgba(140,220,240,0)");
+        ctx.fillStyle = g; ctx.fillRect(x - 56, y - 56, 112, 112);
+      }
+      for (i = 0; i < 16; i++) {   // きらめき（水面の小さな光が、ついて消える）
+        var gp = (tm * 0.7 + ambHash(i, 44) * 4) % 4; if (gp > 0.6) continue;
+        var gx = Math.round(((ambHash(i, 45) * (VW + 20) - ox) % (VW + 20) + VW + 20) % (VW + 20) - 10), gy = Math.round(((ambHash(i, 46) * (VH + 20) - oy) % (VH + 20) + VH + 20) % (VH + 20) - 10), ga = Math.sin(gp / 0.6 * Math.PI) * 0.8 * k;
+        ctx.fillStyle = "rgba(240,255,255," + ga + ")"; ctx.fillRect(gx, gy, 1, 1); ctx.fillRect(gx - 1, gy, 3, 1); ctx.globalAlpha = 0.6; ctx.fillRect(gx, gy - 1, 1, 3); ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+      g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.5, VW / 2, VH / 2, Math.max(VW, VH) * 0.75);
+      g.addColorStop(0, "rgba(10,30,50,0)"); g.addColorStop(1, "rgba(10,30,50," + (0.25 * k) + ")"); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
     } else if (TERRAIN === "seacave") {   // 12-30 海の洞窟：水面の光のゆらぎ・天井からのしずく・まわりが暗い
       ctx.save(); ctx.globalCompositeOperation = "lighter";
       for (i = 0; i < 5; i++) {
@@ -8537,7 +8689,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-hide]", function () { HIDE_SHOW = this.getAttribute("data-hide"); refreshButtons(); this.blur(); });
   bindAll("button[data-hideb]", function () { HIDE_BATTLE = this.getAttribute("data-hideb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-amb]", function () { AMB = !AMB; this.textContent = "空気のエフェクト：" + (AMB ? "あり" : "なし"); this.className = AMB ? "on" : ""; this.blur(); });
-  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); MISTF = STAGE === "mist"; if (MISTF) STAGE = "forest"; TERRAIN = STAGE === "forest" ? "forest" : STAGE === "cave" ? "cave" : STAGE === "swamp" ? "swamp" : STAGE === "seacave" ? "seacave" : "mount3"; if (STAGE === "cave") { EKSET = "1-2"; } if (STAGE === "swamp") { EKSET = "1-3"; } if (STAGE === "seacave") { EKSET = "2"; } if (STAGE === "forest") { FROOM = curFloor().start; FVISIT = {}; FENTER = ""; } roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
+  bindAll("button[data-stg]", function () { STAGE = this.getAttribute("data-stg"); MISTF = STAGE === "mist"; if (MISTF) STAGE = "forest"; TERRAIN = STAGE === "forest" ? "forest" : STAGE === "cave" ? "cave" : STAGE === "swamp" ? "swamp" : STAGE === "seacave" ? "seacave" : STAGE === "wtemple" ? "wtemple" : "mount3"; if (STAGE === "cave") { EKSET = "1-2"; } if (STAGE === "swamp") { EKSET = "1-3"; } if (STAGE === "seacave" || STAGE === "wtemple") { EKSET = "2"; } if (STAGE === "forest") { FROOM = curFloor().start; FVISIT = {}; FENTER = ""; } roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-sd]", function () { SIDE_OLD = this.getAttribute("data-sd") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-bo]", function () { BORDER_OLD = this.getAttribute("data-bo") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
   bindAll("button[data-mtn]", function () { MTN_OLD = this.getAttribute("data-mtn") === "1"; roomCv = null; buildRoom(46); refreshButtons(); fit(); this.blur(); });
