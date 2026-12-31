@@ -22,6 +22,21 @@ BD.Grow = (function () {
   function cost(r) { return 20 + 15 * r; }
   // ランク r になるまでの合計
   function total(r) { var t = 0; for (var i = 0; i < r; i++) t += cost(i); return t; }
+  // HP・SP の伸び（12-31 保護者「FF式の伸びに直す」。ダメージは9999まで・FF式（12-30）に合わせる）。
+  // Lv1 の数（はじめの HP・SP）から、Lv60（魔王のころ）で HP 3000＋体力×375・SP 200＋知力×40 になるように曲線でのばす。
+  // Lv60 で アレン HP 約6000・SP 約400、ミラ 約5250・約560。装備や実の上乗せで 9999・999 まで。数は仮（バランス担当が決めなおす）
+  var HP1 = { "アレン": 64, "ミラ": 52, "ソラ": 58 }, SP1 = { "アレン": 16, "ミラ": 30, "ソラ": 20 };
+  function curve(a, b, lv) { var t = Math.max(0, lv - 1) / 59; return Math.round(a + (b - a) * Math.pow(t, 1.7)); }
+  function hpAt(c, lv) { var a = c.hp1 || HP1[c.name] || 60; return Math.min(9999, curve(a, 3000 + (c.base ? c.base[1] : 7) * 375, lv)); }
+  function spAt(c, lv) { var a = c.sp1 || SP1[c.name] || 20; return Math.min(999, curve(a, 200 + (c.base ? c.base[3] : 6) * 40, lv)); }
+  // レベルを変える：上乗せ（実・装備で足した分）はそのまま残す
+  function setLv(c, lv) {
+    lv = Math.max(1, Math.min(99, lv));
+    var addH = c.hp[1] - hpAt(c, c.lv), addS = c.mp[1] - spAt(c, c.lv);
+    c.lv = lv;
+    c.hp[1] = Math.min(9999, hpAt(c, lv) + Math.max(0, addH)); c.mp[1] = Math.min(999, spAt(c, lv) + Math.max(0, addS));
+    c.hp[0] = c.hp[1]; c.mp[0] = c.mp[1];
+  }
   // 次のレベルまでの経験値（仮。Lv1→2 は 100）
   function nextExp(lv) { return Math.round(60 * Math.pow(lv, 1.6) + 40); }
 
@@ -60,10 +75,9 @@ BD.Grow = (function () {
       var line = { name: c.name, lv: [c.lv, c.lv], up: [] };
       // 経験値はダンジョンにいた3人とも同じだけ（仮）
       c.exp[0] += g.ex;
-      while (c.exp[0] >= c.exp[1]) {
-        c.exp[0] -= c.exp[1]; c.lv++; c.exp[1] = nextExp(c.lv);
-        c.hp[1] += 6; c.mp[1] += 2;   // 仮
-      }
+      var lv0 = c.lv, lv1 = c.lv;
+      while (c.exp[0] >= c.exp[1] && lv1 < 99) { c.exp[0] -= c.exp[1]; lv1++; c.exp[1] = nextExp(lv1); }
+      if (lv1 > lv0) setLv(c, lv1);
       c.hp[0] = c.hp[1]; c.mp[0] = c.mp[1];
       line.lv[1] = c.lv;
       function skill(arr, pts, idx, name) {
@@ -87,5 +101,5 @@ BD.Grow = (function () {
     return { rank: r, pts: x, next: r >= RANK_MAX ? 0 : Math.max(0, total(r + 1) - x) };
   }
 
-  return { add: add, apply: apply, info: info, member: member, nextExp: nextExp, total: total, KINDS: KINDS, ELEMS: ELEMS };
+  return { add: add, apply: apply, info: info, member: member, nextExp: nextExp, total: total, setLv: setLv, hpAt: hpAt, spAt: spAt, KINDS: KINDS, ELEMS: ELEMS };
 })();

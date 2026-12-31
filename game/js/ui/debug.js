@@ -31,12 +31,9 @@ BD.Debug = (function () {
       box.innerHTML = h;
       box.appendChild(BD.btn("とじる", function () { BD.Save.write(); ov.parentNode.removeChild(ov); BD.go(BD.sceneName()); }, "gray"));
     }
-    function setLv(c, lv) {
-      lv = Math.max(1, Math.min(99, lv));
-      while (c.lv < lv) { c.lv++; c.hp[1] += 6; c.mp[1] += 2; }   // レベルアップと同じ伸び（grow.js の仮の数）
-      while (c.lv > lv) { c.lv--; c.hp[1] -= 6; c.mp[1] -= 2; }
-      c.hp[0] = c.hp[1]; c.mp[0] = c.mp[1];
-      c.exp = [0, BD.Grow ? BD.Grow.nextExp(c.lv) : 100];
+    function setLv(c, lv) {   // レベルアップと同じ伸び（grow.js の HP・SP の曲線）
+      BD.Grow.setLv(c, lv);
+      c.exp = [0, BD.Grow.nextExp(c.lv)];
     }
     function rank(arr, pts, i) {   // ★を1つずつ上げる。9の次は0にもどる。今の合計もそのランクちょうどに
       arr[i] = ((arr[i] || 0) + 1) % 10;
