@@ -112,6 +112,7 @@ BD.scenes = BD.scenes || {};
       if (BD.Train && BD.Train.opened(s))   // 訓練所は 1-1 の主をたおすと開く（talk-region1.md のフラグ4）
         list.appendChild(BD.btn("訓練所" + (BD.Train.isNew(s) ? "<span class='new'>NEW</span>" : ""), function () { BD.go("train"); }, "it"));
       list.appendChild(BD.el("div", "sp"));
+      if (s.mode === "debug" && BD.Debug) list.appendChild(BD.btn("デバッグ", BD.Debug.open, "it"));   // デバッグ用のセーブのときだけ（R1-6）
       list.appendChild(BD.btn("メニュー", function () { BD.openMenu("フェルン村"); }, "it"));
       list.appendChild(BD.btn("霧の神殿へ", function () { BD.go("temple"); }, "it"));
       list.appendChild(BD.btn("地図へ（出発）▶", function () { BD.go("map"); }, "it go"));
