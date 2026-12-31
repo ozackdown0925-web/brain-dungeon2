@@ -12,7 +12,7 @@
 - キャラ・敵の絵は保護者が描く。地形（ダンジョンのマップチップ）は Claude がコードで1ドットずつ描く。既存のゲームの絵をドット単位で写さない（描き方だけ取り入れる）。
 
 ## フォルダ
-- `prototype/terrain/terrain.html`：地形（崖の部屋）の試作。戦闘もふくめて、いちばん新しい試作（戦闘の直しもここに入れる）。claude.ai の試作のページ（崖の部屋の試作）と同じ中身。
+- `prototype/terrain/terrain.html`：地形（崖の部屋）の試作。戦闘もふくめて、いちばん新しい試作（戦闘の直しもここに入れる）。claude.ai の試作のページ「崖の部屋の試作」（12-31 から新しいページ https://claude.ai/artifact/VEciye7o3YtnSKEgr2YA4h 。古いページは main より遅れたので使わない）と同じ中身。ページは差分で直さず、main に push してから main の terrain.html をまるごと送って、いつも main とそろえる。
 - `prototype/battle/waza.html`：技の動きの試作（崖の部屋の試作の1つ前の版）。claude.ai の「技の動きの試作」と同じ中身。
 - `play/`：つなげた試作（2026-12-11）。村（town.html）→ 霧の神殿（temple.html。光の祭壇でオーブ・闘技場）→ 地図 → ダンジョン（dungeon.html）→ 村。ページのあいだの記録は `play/flow.js`（localStorage `bd2-play`）。ダンジョン・メニュー・闘技場は下の試作のファイルを枠（iframe）に入れて、ボタンを外から拾ってつなぐので、試作のファイルは直さなくてよい。ダンジョンの枠が読むのは `prototype/terrain/live/terrain-live-1211.html`（新しい版の名前にしたら dungeon.html の1行を直す）。
 - `prototype/town/town.html`・`prototype/status/status.html`・`prototype/arena/arena.html`：街・メニュー（ステータス）・闘技場の試作（claude.ai の試作と同じ中身の写し）。
