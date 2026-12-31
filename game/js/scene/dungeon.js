@@ -78,7 +78,7 @@ BD.scenes = BD.scenes || {};
         if (act === "runok" && !run.zero) { setTimeout(function () { end("exit"); }, 300); }                       // メニューの「出る」
       });
       field.appendChild(fr);
-      if (zero) teach(fr);
+      if (zero) teach(fr, function () { return !!(run && run.zero); }, function () { run.floor = run.d.floors; setTimeout(stoneOut, 1200); });
       // 本体のパーティ（武器・付けた魔宝石の術）を戦闘の試作にわたす（R1-3。試作が BD2T.party を持っている版のときだけ）
       fr.addEventListener("load", function () {
         var T = null; try { T = fr.contentWindow.BD2T; } catch (e) { T = null; }
@@ -139,7 +139,8 @@ BD.scenes = BD.scenes || {};
     o4: "指示を出す",
     w:  "メニューから、操作するキャラを交代できる"
   };
-  function teach(fr) {
+  // active()＝教えている最中か、exit()＝出口をぬけたとき。訓練所の「基本の戦い方」でも同じ流れを使う（BD.teachBasic）
+  function teach(fr, active, exit) {
     fr.addEventListener("load", function () {
       var T = null, doc = null; try { T = fr.contentWindow.BD2T; doc = fr.contentDocument; } catch (e) { T = null; }
       if (!T || !T.on || !T.freeze) return;   // つなぎ口のない古い版の試作のときは、教えずにそのまま進む
@@ -162,7 +163,7 @@ BD.scenes = BD.scenes || {};
       }
       T.reset(); T.lock({ swap: false, order: false }); T.walk(true);
       T.on(function (ev, v, v2) {
-        if (!run || !run.zero) return;
+        if (!active()) return;
         if (ev === "battle-start") {
           clearTimeout(wait); T.walk(false); T.freeze(true); if (T.auto) T.auto(true);
           if (v === 1) show("a1", "atk");
@@ -185,7 +186,7 @@ BD.scenes = BD.scenes || {};
           if (v === 1) T.walk(true); else if (v === 2) T.walk(true, { behind: true }); else { T.walk(false); T.lock({}); }
           return;
         }
-        if (ev === "mist-exit") { clearTimeout(wait); st = ""; T.clear(); T.walk(false); run.floor = run.d.floors; setTimeout(stoneOut, 1200); return; }
+        if (ev === "mist-exit") { clearTimeout(wait); st = ""; T.clear(); T.walk(false); exit(); return; }
         // 1回目
         if (st === "a1" && ev === "attack") { show("a2", "atk"); return; }
         if ((st === "a2" || st === "a3") && ev === "attack") {
@@ -210,6 +211,8 @@ BD.scenes = BD.scenes || {};
       });
     });
   }
+
+  BD.teachBasic = teach;
 
   // 導きの石から出る。0 は次の階へ続けて進み、いちばん奥で霧の神殿へ（試作は1つの階しかないので、同じ部屋を読みなおす）
   function stoneOut() {

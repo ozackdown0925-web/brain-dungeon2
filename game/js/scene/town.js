@@ -106,9 +106,11 @@ BD.scenes = BD.scenes || {};
         else BD.say(chat(s));
       }, "it");
       list.appendChild(tb);
-      ["道具屋", "武器屋", "鍛冶屋", "訓練所"].forEach(function (n) {
+      ["道具屋", "武器屋", "鍛冶屋"].forEach(function (n) {
         list.appendChild(BD.btn(n, function () { BD.note(n + "（未実装）"); }, "it off"));
       });
+      if (BD.Train && BD.Train.opened(s))   // 訓練所は 1-1 の主をたおすと開く（talk-region1.md のフラグ4）
+        list.appendChild(BD.btn("訓練所" + (BD.Train.isNew(s) ? "<span class='new'>NEW</span>" : ""), function () { BD.go("train"); }, "it"));
       list.appendChild(BD.el("div", "sp"));
       list.appendChild(BD.btn("メニュー", function () { BD.openMenu("フェルン村"); }, "it"));
       list.appendChild(BD.btn("霧の神殿へ", function () { BD.go("temple"); }, "it"));

@@ -11,7 +11,7 @@ BD.scenes = BD.scenes || {};
   // 場面へ行く。arg は場面にわたす物（えらんだダンジョンなど）
   // 村・神殿・地図・ダンジョンのあいだを移るときは、曲を止めて（フェードアウト）→ Tips のロード画面 →
   // 次の場所の曲と中身の準備ができてから、ロード画面を消して曲を流す（12-27 保護者の案。前作 js/game/loading.js 10-18 の版の形）
-  var PLACE = { town: 1, temple: 1, map: 1, dungeon: 1 };
+  var PLACE = { town: 1, temple: 1, map: 1, dungeon: 1, lesson: 1 };
   var load = null;   // ロードのあいだ：{ music: 次の曲, waits: [準備の Promise], after: [ロードのあとにすること] }
   BD.go = function (name, arg) {
     var sc = BD.scenes[name];
