@@ -183,7 +183,7 @@ put("wg-draw", "      var g = ghosts[k]; ctx.save(); ctx.globalAlpha = 0.4 * (1 
   "      var g = ghosts[k]; if (g.tint === \"water\") { waterGhost(g, big); continue; } ctx.save(); ctx.globalAlpha = 0.4 * (1 - g.t / g.max);");
 put("ws-dot", "c3 = dep > wq - 1.5 && wq > 3 ? CP : CW;",
   "if (e.water) { var wb = 1.6 * (0.5 + 0.5 * Math.sin(an * 11 + e.t * 50)); if (dep < wb && q > 0.15) continue; var wr2 = dep / Math.max(1, wq); c3 = wr2 < 0.3 ? CW : wr2 < 0.55 ? WS1 : wr2 < 0.8 ? WS2 : WS3; if (((x * 7 + y * 13 + Math.floor(e.t * 40)) % 23) === 0) c3 = CW; } else   /* 12-31 水流剣：水の斬撃（外は白い波のふち→水色→こい青。ふちが波うつ） */\n      c3 = dep > wq - 1.5 && wq > 3 ? CP : CW;");
-put("ws-col", "function dotSlash(e, sA, sB, TW, col, p) {", "var WS1 = [166, 230, 255], WS2 = [92, 188, 244], WS3 = [42, 98, 200];\n  function dotSlash(e, sA, sB, TW, col, p) {");
+put("ws-col", "  function dotSlash(e, sA, sB, TW, col, p, rv) {", "  var WS1 = [166, 230, 255], WS2 = [92, 188, 244], WS3 = [42, 98, 200];\n  function dotSlash(e, sA, sB, TW, col, p, rv) {");
 put("fb-sets", "staffA: [FWALL, FIREJ, HEAL], staffB: [AID, null, null]", "staffA: [FBOMB, FWALL, FIREJ], staffB: [HEAL, AID, null]");
 put("fb-tint", "|| d.fx === \"fwall\") return", "|| d.fx === \"fwall\" || d.fx === \"fbomb\") return");
 
