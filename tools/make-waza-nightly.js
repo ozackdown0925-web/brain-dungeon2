@@ -30,7 +30,7 @@ put("fz-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
   "  var FWALL = { g: [20, 30, 40], name: \"フレイムウォール\", lap: 0.6, max: 3, cd: [8, 8, 8], fx: \"fwall\", mv: 0, mp: 5, ps: 0.4, el: \"fire\", spell: true };   // 12-30 保護者：フレイムウェーブをやめて、前作のフレイムウォール（その場に残る炎の壁。中にいる敵に何回も当たる）に\n" +
   "  var FWALL_TICK = [4, 6, 8], FWALL_DUR = [3, 4, 5], FWALL_SPAN = [90, 180, 360], FWALL_R = [64, 80, 96], FWALL_SZ = [5, 6, 7];   // 12-30 保護者：円状に。Lv1 90度・Lv2 半円・Lv3 まわり全部。何回も当たるので1回はファイア（24/36/53）より小さく：0.25秒ごと 4/6/8（12-30 保護者：火のところだけ当たる・間をみじかく・1体あたりファイアの6割くらい）・残る秒 3/4/5・円の半径（自分から広がる）・炎の大きさ\n" +
   "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
-put("fz-lvl", "var FUJIN = FUJIN0", "var FUJIN = " + (APPLY ? "-1" : "0"));
+put("fz-lvl", "var FUJIN = FUJIN0", "var FUJIN = 0");   // 12-31 保護者 OK：本番の試作でも Lv1 で効いている（設定で なし/Lv1〜3）
 put("fz-shoot", "      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV]",
   "      if (!melee0 && fzReady(lv)) { var fzd = Math.max(1, Math.round(s.dmg * ATKPOW * FUJIN_MUL[FUJIN])); arrows.push({ x: c.x + P.ax * 10, y: c.y + P.ay * 10, vx: P.ax * 230, vy: P.ay * 230, dist: 0, max: FUJIN_LEN[FUJIN], dmg: fzd, lv: lv, pierce: FUJIN === 2, hit: FZHIT.slice(), el: \"wind\", kind: \"slash\", fz: FUJIN + 1 }); } FZHIT = [];   // 12-30 風神剣：HP 満タンなら風の刃が飛ぶ（つらぬく）。近くで斬った敵には当てない＝近くも遠くも1回だけ\n" +
   "      if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV]");
@@ -93,7 +93,8 @@ put("sr-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
   "  var FBOMB = { g: [30, 40, 50], name: \"フレアボム\", lap: 1.0, max: 3, cd: [10, 10, 10], fx: \"fbomb\", mv: 0, mp: 9, ps: 0.5, tg: \"enemy\", el: \"fire\", spell: true };   // 12-31 火の中級の術（毎晩の術）。敵のまわりに爆発がつづき、最後にまん中で大きな爆発\n" +
   "  var FBOMB_DMG = [36, 53, 72], FBOMB_R = [30, 36, 42], FBOMB_N = [3, 4, 5];   // 倍率 1.5/2.2/3（シート）・まん中の爆発の範囲（中）・まわりの小さな爆発の数（Lv で大きく＝12-29 の決まり）\n" +
   "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
-put("sr-sets", "swordA: [IAI, SKILLS.sword[3], SKILLS.sword[5]]", "swordA: [SUIRYU, IAI, SKILLS.sword[3]]");
+if (APPLY) put("sr-sets", "swordA: [IAI, SKILLS.sword[3], SKILLS.sword[5]], swordB: [SKILLS.sword[0], SKILLS.sword[1], AID],", "swordA: [SUIRYU, IAI, SKILLS.sword[3]], swordB: [SKILLS.sword[5], SKILLS.sword[1], AID],   /* 12-31 水流剣を足したので、とびかかりをはずしパリィを B へ */");
+else put("sr-sets", "swordA: [IAI, SKILLS.sword[3], SKILLS.sword[5]]", "swordA: [SUIRYU, IAI, SKILLS.sword[3]]");
 put("sr-start", "    } else if (fx === \"spin\") {",
   "    } else if (fx === \"suiryu\") {   // 12-31 水流剣\n" +
   "      M = { k: \"suiryu\", n: SUIRYU_N[L], i: 0, seg: 0.13, max: SUIRYU_N[L] * 0.13 + 0.2, wt: 0 };\n" +
