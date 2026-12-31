@@ -106,26 +106,26 @@ put("sr-update", "    } else if (M.k === \"spin\") {",
   "          var sd = ang + (M.i % 2 ? -0.55 : 0.55), last = M.i === M.n - 1; M.sd = sd; c = pcenter();\n" +
   "          startSwing(P, sd + (M.i % 2 ? 0.4 : -0.4), 160, 0.12, 2.5);\n" +
   "          effects.push({ type: \"slash\", x: c.x, y: c.y, ang: sd, r: last ? 32 : 28, arc: 160, t: 0, max: 0.2, lv: L, water: true });\n" +
-  "          var shit = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - c.x, dy = q.y - c.y, dd = Math.sqrt(dx * dx + dy * dy); if (dd > (last ? 36 : 32) + 6) return; var da = Math.abs(Math.atan2(dy, dx) - sd); if (da > Math.PI) da = Math.PI * 2 - da; if (da * 180 / Math.PI <= 90) { if (hitTarget(t, SUIRYU_DMG[L], L, \"water\", \"slash\", sd)) shit = true; } });\n" +
+  "          var shit = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - c.x, dy = q.y - c.y, dd = Math.sqrt(dx * dx + dy * dy); if (dd > (last ? 42 : 38) + 6) return; var da = Math.abs(Math.atan2(dy, dx) - sd); if (da > Math.PI) da = Math.PI * 2 - da; if (dd < 22 || da * 180 / Math.PI <= 115) { if (hitTarget(t, SUIRYU_DMG[L], L, \"water\", \"slash\", sd)) shit = true; } });\n" +
   "          if (shit) { freeze = last ? STOPS[L] + 1 : 2; if (last && L === 2) shake = 0.15; }\n" +
   "          M.i++;\n" +
   "        }\n" +
   "      }\n" +
   "      if (M.t < M.n * M.seg) {   // すべる（ゆれの向きへ）\n" +
   "        var mv = SUIRYU_STEP[L] / M.seg * dt, md = M.sd != null ? M.sd : ang; P.leanX = Math.round(Math.cos(md) * 2);\n" +
-  "        var snx = P.x + Math.cos(md) * mv, sny = P.y + Math.sin(md) * mv; if (!iaiSolid(snx, sny)) { P.x = snx; P.y = sny; P.fx = P.x; P.fy = P.y; }   /* 敵の体は通りぬける（壁では止まる） */\n" +
+  "        var snx = P.x + Math.cos(md) * mv, sny = P.y + Math.sin(md) * mv, scc = pcenter(), snear = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), qx = q.x - scc.x, qy = q.y - scc.y; if (qx * qx + qy * qy < 14 * 14) snear = true; });   /* 12-31 敵のまん中まで来たらそれより先へはすべらない（全部の振りが当たるように） */ if (!snear && !iaiSolid(snx, sny)) { P.x = snx; P.y = sny; P.fx = P.x; P.fy = P.y; }   /* 敵の体は通りぬける（壁では止まる） */\n" +
   "        M.wt += dt; if (M.wt >= 0.03) { M.wt = 0; ghost(0.34 + L * 0.04, \"water\"); }   /* 12-31 保護者：水のドット絵はやめ、水の色の残像で */\n" +
-  "      } else P.leanX = 0;\n" +
+  "      } else { P.leanX = 0; if (!M.out) { M.out = true; P.x = Math.round(P.x); P.y = Math.round(P.y); if (blocked(P.x, P.y)) { var ox0 = P.x, oy0 = P.y, ok = false; for (var orr = 2; orr <= 32 && !ok; orr += 2) for (var oa = 0; oa < 16 && !ok; oa++) { var oxx = Math.round(ox0 + Math.cos(oa / 16 * 6.283) * orr), oyy = Math.round(oy0 + Math.sin(oa / 16 * 6.283) * orr); if (!blocked(oxx, oyy)) { P.x = oxx; P.y = oyy; ok = true; } } } P.fx = P.x; P.fy = P.y; } }   /* 12-31 保護者「水流剣のあと動きがおかしい」：敵の体の中で止まると動けなくなるので、いちばん近いあいた所へ出す */\n" +
   "    } else if (M.k === \"spin\") {");
 put("fb-do", "    } else if (d.fx === \"fire\") {",
   "    } else if (d.fx === \"fbomb\") {   // 12-31 フレアボム：相手のまわりに小さな爆発がつづき、最後にまん中で大きな爆発（そこでダメージ）\n" +
   "      var bt = et || (typeof defaultEnemy === \"function\" ? defaultEnemy() : null), bq = bt ? tcenter(bt) : { x: c.x + P.ax * 60, y: c.y + P.ay * 60 };\n" +
-  "      effects.push({ type: \"fbomb\", x: bq.x, y: bq.y, lv: L, n: FBOMB_N[L], r: FBOMB_R[L], dmg: FBOMB_DMG[L], t: 0, max: 0.95, hitAt: 0.12 + FBOMB_N[L] * 0.07, a0: Math.random() * 6.28 });\n" +
+  "      effects.push({ type: \"fbomb\", x: bq.x, y: bq.y, lv: L, n: FBOMB_N[L], r: FBOMB_R[L], dmg: FBOMB_DMG[L], t: 0, max: 0.95 + L * 0.15, hitAt: 0.12 + FBOMB_N[L] * 0.07, a0: Math.random() * 6.28 });\n" +
   "    } else if (d.fx === \"fire\") {");
 put("fb-tick", "  function fwallTick(dt) {",
   "  function fbombTick() { effects.forEach(function (e) { if (e.type !== \"fbomb\" || e.hit || e.t < e.hitAt) return; e.hit = true; var any = false;   // 12-31 フレアボム：まん中の爆発の範囲にいる敵ぜんぶに1回\n" +
   "    TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - e.x, dy = (q.y - e.y) / 0.78; if (dx * dx + dy * dy <= (e.r + 6) * (e.r + 6)) { if (hitTarget(t, e.dmg, e.lv, \"fire\", \"magic\", Math.atan2(dy, dx))) any = true; } });\n" +
-  "    if (any) { freeze = Math.max(freeze, 3 + e.lv * 2); shake = Math.max(shake, 0.12 + e.lv * 0.06); } }); }\n" +
+  "    if (any) { freeze = Math.max(freeze, 3 + e.lv * 3); shake = Math.max(shake, 0.12 + e.lv * 0.1); } }); }\n" +
   "  function fbRing(x, y, r, col, a) { if (r < 1) return; fxc.save(); fxc.globalAlpha = a; fxc.fillStyle = col; var n = Math.max(12, Math.round(r * 6.3)); for (var i = 0; i < n; i++) { var an = i / n * 6.2832; fxc.fillRect(Math.round(x + Math.cos(an) * r), Math.round(y + Math.sin(an) * r * 0.78), 1, 1); } fxc.restore(); }   // 12-31 1ドットの輪（よこ長）\n" +
   "  function fbFlash(x, y, r, p, big) {   // 12-31 光の爆発：白い芯→黄→だいだいのふちの丸がふくらんで消える＋1ドットの輪＋光のすじ（火の絵は使わない）\n" +
   "    var R = Math.round(r * (0.35 + 0.65 * Math.min(1, p * 2.2))), fa = p < 0.5 ? 1 : 1 - (p - 0.5) * 2;\n" +
@@ -138,16 +138,23 @@ put("fb-tick", "  function fwallTick(dt) {",
   "    fxc.restore();\n" +
   "    fbRing(x, y, r * (0.5 + p * 0.8), \"#ffffff\", 0.9 * fa);\n" +
   "  }\n" +
+  "  function fbSparks(e, cp, n, sp) { fxc.save(); fxc.globalCompositeOperation = \"lighter\"; for (var k = 0; k < n; k++) { var an = e.a0 * 3 + k * 2.399, v = sp * (0.55 + ((k * 53) % 10) / 20), d = v * cp, sx = e.x + Math.cos(an) * d, sy = e.y + Math.sin(an) * d * 0.78 - 10 * cp + 26 * cp * cp; fxc.globalAlpha = 1 - cp; fxc.fillStyle = k % 3 ? \"#ffe890\" : \"#ffffff\"; fxc.fillRect(Math.round(sx), Math.round(sy), k % 2 ? 2 : 1, k % 2 ? 2 : 1); } fxc.restore(); }   // 12-31 光の粒が外へ飛ぶ\n" +
   "  function fbombDraw(e, p) {\n" +
-  "    var t = e.t, gp = Math.min(1, t / Math.max(0.05, e.hitAt)), fa = t < e.hitAt ? 1 : Math.max(0, 1 - (t - e.hitAt) / (e.max - e.hitAt));\n" +
+  "    var t = e.t, L = e.lv, gp = Math.min(1, t / Math.max(0.05, e.hitAt)), fa = t < e.hitAt ? 1 : Math.max(0, 1 - (t - e.hitAt) / (e.max - e.hitAt));\n" +
   "    fbRing(e.x, e.y, e.r * (0.25 + 0.75 * Math.sqrt(gp)), \"#ffffff\", 0.95 * fa);   // 白い輪が広がる（範囲）\n" +
   "    fbRing(e.x, e.y, e.r * (0.25 + 0.75 * Math.sqrt(gp)) - 2, \"#ffd0a0\", 0.45 * fa);\n" +
-  "    for (var bi = 0; bi < e.n; bi++) { var b0 = 0.05 + bi * 0.07, bp = (t - b0) / 0.28; if (bp < 0 || bp >= 1) continue; var ba = e.a0 + bi / e.n * 6.283 + bi * 0.7, bd = e.r * (0.35 + 0.3 * ((bi * 37) % 10) / 10); fbFlash(e.x + Math.cos(ba) * bd, e.y + Math.sin(ba) * bd * 0.78, 7 + e.lv * 2, bp, false); }   // 輪の中で小爆発\n" +
-  "    var cp = (t - e.hitAt) / (e.max - e.hitAt); if (cp >= 0 && cp < 1) {\n" +
-  "      if (cp < 0.12) { fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 0.5 * (1 - cp / 0.12); fxc.fillStyle = \"#ffffff\"; dotDisk(e.x, e.y, e.r + 4, 0); fxc.restore(); }   // まん中の大爆発：いっしゅん白く光る\n" +
-  "      fbFlash(e.x, e.y, e.r * 0.9, cp, true);\n" +
-  "      fbRing(e.x, e.y, e.r * (1 + cp * 0.6), \"#ffffff\", 1 - cp);   // 輪が外へぬける\n" +
-  "      if (e.lv === 2) { fbRing(e.x, e.y, e.r * (1 + cp * 1.1), \"#ffe6a0\", 0.8 * (1 - cp)); fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 0.85 * (1 - cp); fxc.fillStyle = \"#ffffff\"; for (var k = 0; k < 8; k++) { var an = k / 8 * 6.2832 + 0.2; for (var q = 0; q < 10; q++) { var d = e.r * (0.3 + cp * 0.7) + q * 3; fxc.fillRect(Math.round(e.x + Math.cos(an) * d), Math.round(e.y + Math.sin(an) * d * 0.78), q < 3 ? 2 : 1, 1); } } fxc.restore(); }   // Lv3：光のすじと2つ目の輪\n" +
+  "    if (L >= 1 && t < e.hitAt) fbRing(e.x, e.y, e.r * (0.25 + 0.75 * Math.sqrt(gp)) + 2, \"#fff0c0\", 0.5);\n" +
+  "    for (var bi = 0; bi < e.n; bi++) { var b0 = 0.05 + bi * 0.07, bp = (t - b0) / 0.28; if (bp < 0 || bp >= 1) continue; var ba = e.a0 + bi / e.n * 6.283 + bi * 0.7, bd = e.r * (0.35 + 0.3 * ((bi * 37) % 10) / 10); fbFlash(e.x + Math.cos(ba) * bd, e.y + Math.sin(ba) * bd * 0.78, [8, 11, 14][L], bp, L === 2); }   // 輪の中で小爆発（Lv で大きく）\n" +
+  "    var cp = (t - e.hitAt) / (e.max - e.hitAt); if (cp < 0 || cp >= 1) return;\n" +
+  "    if (L === 2 && cp < 0.14) { fxc.save(); fxc.globalAlpha = 0.45 * (1 - cp / 0.14); fxc.fillStyle = \"#ffffff\"; fxc.fillRect(e.x - 900, e.y - 900, 1800, 1800); fxc.restore(); }   // Lv3：画面ぜんたいが白く光る\n" +
+  "    if (cp < 0.12) { fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 0.5 * (1 - cp / 0.12); fxc.fillStyle = \"#ffffff\"; dotDisk(e.x, e.y, e.r + 4 + L * 4, 0); fxc.restore(); }   // まん中の大爆発：いっしゅん白く光る\n" +
+  "    fbFlash(e.x, e.y, e.r * [0.9, 1.05, 1.25][L], cp, true);\n" +
+  "    fbRing(e.x, e.y, e.r * (1 + cp * 0.6), \"#ffffff\", 1 - cp);   // 輪が外へぬける\n" +
+  "    if (L >= 1) { fbRing(e.x, e.y, e.r * (1 + cp * 1.1), \"#ffe6a0\", 0.8 * (1 - cp)); fbSparks(e, cp, L === 2 ? 30 : 16, e.r * (L === 2 ? 2.2 : 1.6)); }   // Lv2 から：2つ目の輪と光の粒\n" +
+  "    if (L >= 1) { var NRY = L === 2 ? 16 : 8, RL = L === 2 ? 18 : 10; fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 0.85 * (1 - cp); fxc.fillStyle = \"#ffffff\"; for (var k = 0; k < NRY; k++) { var an = k / NRY * 6.2832 + 0.2; for (var q = 0; q < RL; q++) { var d = e.r * (0.3 + cp * 0.8) + q * 3; fxc.fillRect(Math.round(e.x + Math.cos(an) * d), Math.round(e.y + Math.sin(an) * d * 0.78), q < 3 ? 2 : 1, 1); } } fxc.restore(); }   // 光のすじ\n" +
+  "    if (L === 2) {   // Lv3：3つ目の輪と、まん中の十字の光\n" +
+  "      fbRing(e.x, e.y, e.r * (1 + cp * 1.7), \"#ffffff\", 0.7 * (1 - cp));\n" +
+  "      if (cp < 0.5) { var fl = Math.round(e.r * 2.4 * (1 - cp * 1.6)), fw = cp < 0.25 ? 2 : 1; fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 1 - cp * 2; fxc.fillStyle = \"#ffffff\"; fxc.fillRect(Math.round(e.x - fl), Math.round(e.y) - (fw >> 1), fl * 2, fw); fxc.fillRect(Math.round(e.x) - (fw >> 1), Math.round(e.y - fl * 0.6), fw, Math.round(fl * 1.2)); fxc.restore(); }\n" +
   "    }\n" +
   "  }\n" +
   "  function fwallTick(dt) { fbombTick();");
