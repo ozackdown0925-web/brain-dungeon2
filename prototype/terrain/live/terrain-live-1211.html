@@ -389,6 +389,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       <div class="grp">
         <div class="lbl">技の Lv（12-19 見比べ）：えらぶ＝技ボタンで時間が止まり Lv をえらぶ ／ えらばない＝技ボタンですぐ、★の数の Lv でためはじめる（仲間への命令も同じ）</div>
         <button data-lvs="pick">えらぶ（いまの形）</button><button data-lvs="auto">えらばない（★の Lv で出る）</button>
+        <br>風神剣（剣術4・パッシブ。HP 90%以上でため100%の攻撃のとき、風の刃が飛ぶ）：<button data-fzj="-1">なし</button><button data-fzj="0">Lv1</button><button data-fzj="1">Lv2</button><button data-fzj="2">Lv3</button> <button data-fzhp="1">操作キャラの HP を半分に</button>
         <br><button data-lvt="1">えらばないときのため：Lv で長くならない（1周）</button><button data-lvt="0">Lv の数だけ長い（いまと同じ長さ）</button>
       </div>
       <div class="grp">
@@ -1932,8 +1933,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         var tc = tcenter(t), dx = tc.x - c.x, dy = tc.y - c.y, dist = Math.sqrt(dx * dx + dy * dy);
         if (dist > s.r + 6) return;
         var da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
-        if (s.arc >= 360 || da * 180 / Math.PI <= s.arc / 2 + 10) { if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, null, "slash", ang)) hit = true; }
+        if (s.arc >= 360 || da * 180 / Math.PI <= s.arc / 2 + 10) { var fzOn = !melee0 && fzReady(lv); if (fzOn) FZHIT.push(TARGETS.indexOf(t)); if (hitTarget(t, Math.max(1, Math.round(s.dmg * ATKPOW)), lv, fzOn ? "wind" : null, "slash", ang)) hit = true;   /* 12-30 風神剣：近くの斬撃も 斬＋風 */ }
       });
+      if (!melee0 && fzReady(lv)) { var fzd = Math.max(1, Math.round(s.dmg * ATKPOW * FUJIN_MUL[FUJIN])); arrows.push({ x: c.x + P.ax * 10, y: c.y + P.ay * 10, vx: P.ax * 230, vy: P.ay * 230, dist: 0, max: FUJIN_LEN[FUJIN], dmg: fzd, lv: lv, pierce: FUJIN === 2, hit: FZHIT.slice(), el: "wind", kind: "slash", fz: FUJIN + 1 }); } FZHIT = [];   // 12-30 風神剣：HP 満タンなら風の刃が飛ぶ（つらぬく）。近くで斬った敵には当てない＝近くも遠くも1回だけ
       if (hit) { freeze = ATKLV >= 0 ? [2, 4, 4][ATKLV] /* 12-28 保護者：100% の止まりを7→4コマに（重く感じる）。ゆれは残す */ : ATKPOW < 1 ? 1 : s.stop; if (lv === 2 || ATKLV === 2) shake = 0.2; }
     } else {
       var b = BOW[lv];
@@ -2012,7 +2014,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   function updateEffects() {
     var dt = 1 / 60, i;
     if (shake > 0) shake -= dt;
-    for (i = effects.length - 1; i >= 0; i--) { effects[i].t += dt; if (effects[i].t >= effects[i].max) effects.splice(i, 1); }
+    fwallTick(dt); for (i = effects.length - 1; i >= 0; i--) { effects[i].t += dt; if (effects[i].t >= effects[i].max) effects.splice(i, 1); }
     for (i = pops.length - 1; i >= 0; i--) { pops[i].t += dt; if (pops[i].t > (typeof pops[i].val === "string" && pops[i].wk == null ? 2 : 0.7)) pops.splice(i, 1); }
     TARGETS.forEach(function (t) {
       if (t.flash > 0) t.flash -= dt;
@@ -2027,7 +2029,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           var t = TARGETS[j], tc = tcenter(t);
           if (a.hit.indexOf(j) >= 0 || inactive(t)) continue;
           if (Math.abs(a.x - tc.x) <= 7 && Math.abs(a.y - tc.y) <= 10) {
-            a.hit.push(j); HITBY = a.by != null ? a.by : -1; LIM_NOW = !!a.lim; hitTarget(t, a.dmg, a.lv, a.el || (a.fire ? "fire" : null), a.fire || a.el ? "magic" : "pierce", Math.atan2(a.vy, a.vx)); freeze = 2 + a.lv * 2;
+            a.hit.push(j); HITBY = a.by != null ? a.by : -1; LIM_NOW = !!a.lim; hitTarget(t, a.fz ? Math.max(1, Math.round(a.dmg * (a.dist < 50 ? 0.75 : 0.5))) : a.dmg, a.lv, a.el || (a.fire ? "fire" : null), a.kind || (a.fire || a.el ? "magic" : "pierce"), Math.atan2(a.vy, a.vx)); freeze = 2 + a.lv * 2;
             HITBY = -1; LIM_NOW = false;
             effects.push({ type: "spark", x: a.x, y: a.y, t: 0, max: 0.15, lv: a.lv });
             if (a.fj) { effects.push({ type: "fboom", x: a.x, y: a.y, r: FIREJ_R[a.fj - 1], big: a.fj === 3, t: 0, max: a.fj === 3 ? 0.62 : 0.24 }); if (a.fj === 3) { shake = Math.max(shake, 0.22); freeze = Math.max(freeze, 5); } }
@@ -2086,6 +2088,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   // 12-19 ドット風の斬撃：まわりの1ドットずつを調べ、三日月の中なら色をぬる。外の縁＝段階の色、中＝白、内がわの縁＝うすい色。消えるときも すけ方は3段
   var DSC = document.createElement("canvas"), DSX = DSC.getContext("2d");
   function hexRGB(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  var WS1 = [166, 230, 255], WS2 = [92, 188, 244], WS3 = [42, 98, 200];
   function dotSlash(e, sA, sB, TW, col, p, rv) {   // rv＝回る向き（12-31 左向きは反対）
     var len = Math.abs(sB - sA); if (len < 0.01) return;
     var a = p < 0.55 ? 1 : p < 0.85 ? 0.7 : 0.35;
@@ -2098,6 +2101,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       an = Math.atan2(y + 0.5, x + 0.5);
       rel = (rv != null ? rv : e.rev) ? sA - an : an - sA; rel = ((rel % TWO) + TWO) % TWO; if (rel > len) continue;
       q = rel / len; wq = TW * Math.pow(q, 0.7); dep = e.r - d; if (dep > wq) continue;
+      if (e.water) { var wb = 1.6 * (0.5 + 0.5 * Math.sin(an * 11 + e.t * 50)); if (dep < wb && q > 0.15) continue; var wr2 = dep / Math.max(1, wq); c3 = wr2 < 0.3 ? CW : wr2 < 0.55 ? WS1 : wr2 < 0.8 ? WS2 : WS3; if (((x * 7 + y * 13 + Math.floor(e.t * 40)) % 23) === 0) c3 = CW; } else   /* 12-31 水流剣：水の斬撃（外は白い波のふち→水色→こい青。ふちが波うつ） */
       c3 = dep > wq - 1.5 && wq > 3 ? CP : CW;   // 12-19 ユーザー「縁に色がついているのは変」：白だけ。内がわの縁だけ少し灰色
       k = ((y + R) * S + (x + R)) * 4; px[k] = c3[0]; px[k + 1] = c3[1]; px[k + 2] = c3[2]; px[k + 3] = 255;
     }
@@ -2845,6 +2849,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           if (sp3 < 0.3) { var gs3 = Math.round(3 + sp3 * 10); fxc.fillRect(Math.round(e.x) - gs3, Math.round(e.y), gs3 * 2 + 1, 1); fxc.fillRect(Math.round(e.x), Math.round(e.y) - gs3, 1, gs3 * 2 + 1); } fxc.restore(); }
       } else if (e.type === "fboom") {   // 12-29 ファイア：当たると炎がはじける（火炎の玉と同じ描き方の炎の輪＋はじめの光＋火の粉＋けむり）
         if (e.big) flameNova(e.x, e.y, e.r, p); else flameBurst(e.x, e.y, e.r, p, false);
+      } else if (e.type === "fwall") {   // 12-30 フレイムウォール
+        flameWall(e);
+      } else if (e.type === "fbomb") {   // 12-31 フレアボム（12-31 保護者：火の絵の使い回しはやめる）：白い輪が広がり、その中で光の小爆発がつづき、最後にまん中が大きく光る
+        fbombDraw(e, p);
       } else if (e.type === "parring") {   // 12-19 パリィ：中心から白い輪が広がる
         fxRing(e.x, e.y, e.r * (0.3 + 0.7 * Math.min(1, p * 1.6)), 1, "#ffffff", null, false, { track: false, a: 1 - p, w: 2.4 });
       } else if (e.type === "healring") {
@@ -2884,6 +2892,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     flushRings();
     for (i = 0; i < arrows.length; i++) {
       var ar = arrows[i], an = Math.atan2(ar.vy, ar.vx), len = 7 + ar.lv * 2;
+      if (ar.fz) { windBlade(ar.x, ar.y, an, ar.fz, ar.dist / ar.max); continue; }   // 12-30 風神剣：風の刃
       if (ar.fj) { flameBall(ar.x, ar.y, Math.cos(an), Math.sin(an), FIREJ_SZ[ar.fj - 1], ar.dist); continue; }   // 12-29 ファイア：火炎の玉
       if (ar.fire) {
         var fl = Math.floor(ar.dist / 4) % 2;
@@ -2944,6 +2953,13 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var IAI_DMG = [24, 36, 53], IAI_REACH = [90, 110, 130];   // 倍率 1.0/1.5/2.2（連続斬りの 1.0＝24 にそろえる）・とどく長さ（ドット）
   var FIREJ = { g: [15, 25, 35], name: "ファイア", lap: 0.5, max: 3, cd: [3, 3, 3], fx: "fireJ", mv: 0, mp: 4, ps: 0.3, tg: "enemy", el: "fire", spell: true };   // 12-29 火の初級の術（毎晩の術）
   var FIREJ_DMG = [24, 36, 53], FIREJ_R = [28, 40, 54], FIREJ_SZ = [8, 12, 16];   // 12-29 保護者：Lv1＝前の Lv3 の大きさ、Lv2・Lv3 はもっと大きく（ほかの術も同じ考えで）   // 倍率 1.0/1.5/2.2（シート）・当たったときの火の輪の大きさ（見た目だけ。範囲は単体）
+  var FUJIN = 0, FUJIN_MUL = [1, 1, 1], FUJIN_LEN = [80, 120, 160], FZHIT = [];   // 12-30 風神剣（パッシブ）：-1＝なし。刃の威力（ふつうの攻撃そのまま。当たったとき 中くらいの距離は75%・遠くは50%＝12-30 保護者。12-30 保護者：遠くは威力を落とす・HP 90%以上かつ ため100%のときだけ・つらぬくのは Lv3 だけ）・飛ぶ長さ（ドット）
+  var FWALL = { g: [20, 30, 40], name: "フレイムウォール", lap: 0.6, max: 3, cd: [8, 8, 8], fx: "fwall", mv: 0, mp: 5, ps: 0.4, el: "fire", spell: true };   // 12-30 保護者：フレイムウェーブをやめて、前作のフレイムウォール（その場に残る炎の壁。中にいる敵に何回も当たる）に
+  var FWALL_TICK = [4, 6, 8], FWALL_DUR = [3, 4, 5], FWALL_SPAN = [90, 180, 360], FWALL_R = [64, 80, 96], FWALL_SZ = [5, 6, 7];   // 12-30 保護者：円状に。Lv1 90度・Lv2 半円・Lv3 まわり全部。何回も当たるので1回はファイア（24/36/53）より小さく：0.25秒ごと 4/6/8（12-30 保護者：火のところだけ当たる・間をみじかく・1体あたりファイアの6割くらい）・残る秒 3/4/5・円の半径（自分から広がる）・炎の大きさ
+  var SUIRYU = { g: [15, 25, 35], name: "水流剣", lap: 0.35, max: 3, cd: [8, 8, 8], fx: "suiryu", mv: 0, mp: 4, ps: 0.4, el: "water" };   // 12-31 剣術5（毎晩の技）
+  var SUIRYU_N = [2, 3, 4], SUIRYU_DMG = [12, 12, 13], SUIRYU_STEP = [16, 16, 16];   // 振る回数・1回のダメージ（倍率 0.5/0.5/0.55＝合計 1/1.5/2.2）・1回ですべる長さ（ドット）
+  var FBOMB = { g: [30, 40, 50], name: "フレアボム", lap: 1.0, max: 3, cd: [10, 10, 10], fx: "fbomb", mv: 0, mp: 9, ps: 0.5, tg: "enemy", el: "fire", spell: true };   // 12-31 火の中級の術（毎晩の術）。敵のまわりに爆発がつづき、最後にまん中で大きな爆発
+  var FBOMB_DMG = [36, 53, 72], FBOMB_R = [30, 36, 42], FBOMB_N = [3, 4, 5];   // 倍率 1.5/2.2/3（シート）・まん中の爆発の範囲（中）・まわりの小さな爆発の数（Lv で大きく＝12-29 の決まり）
   var FIRE = { g: [15, 25, 35], name: "火の玉", lap: 0.5, max: 3, cd: [2.5, 3, 3.5], fx: "fire", mv: 0, mp: 6, tg: "enemy" };
   // 12-27 ユーザー案：種族・装備に関係なく Lv で使える技。Lv1＝応急処置（自分の HP を少し回復）。技のセット6つの1つに入れる
   var AID = { g: [10], name: "応急処置", lap: 0.4, max: 1, cd: [8], fx: "aid", mv: 0, mp: 3, tg: "self" };
@@ -2992,9 +3008,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var MPC = { "とびかかり": 4, "旋風撃": 6, "突進斬り": 4, "連続斬り": 3, "円舞斬": 12, "パリィ": 2, "三本矢": 4, "矢の雨": 6, "貫通矢": 5 };
   ["sword", "bow"].forEach(function (w) { SKILLS[w].forEach(function (d) { d.mp = MPC[d.name]; }); });
   SKILLS = {
-    swordA: [IAI, SKILLS.sword[3], SKILLS.sword[5]], swordB: [SKILLS.sword[0], SKILLS.sword[1], AID],   /* 12-29 応急処置は Lv1 でだれでも使う技なのでのこす（突進斬りのかわり） */   /* 毎晩の試し：A＝その夜の技・決まった技 */   /* 12-27 6つの枠がうまっているので、試作ではパリィのかわりに応急処置 */
+    swordA: [SUIRYU, IAI, SKILLS.sword[3]], swordB: [SKILLS.sword[5], SKILLS.sword[1], AID],   /* 12-31 水流剣を足したので、とびかかりをはずしパリィを B へ */   /* 12-29 応急処置は Lv1 でだれでも使う技なのでのこす（突進斬りのかわり） */   /* 毎晩の試し：A＝その夜の技・決まった技 */   /* 12-27 6つの枠がうまっているので、試作ではパリィのかわりに応急処置 */
     bowA: SKILLS.bow, bowB: [SKILLS.bow[2], AID, null],
-    staffA: [FIREJ, HEAL, null], staffB: [AID, null, null]
+    staffA: [FBOMB, FWALL, FIREJ], staffB: [HEAL, AID, null]
   };
   var WNAME = { sword: "剣", bow: "弓", staff: "杖" };
   var WITEM = { sword: "鋼の剣", bow: "狩人の弓", staff: "樫の杖" };   // 12-25 試作の仮の武器の名前（技の札の上の段）
@@ -3369,6 +3385,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     } else if (d.fx === "fireJ") {   // 12-29 ファイア
       var jmax = 220; if (et) { var jq = tcenter(et), jdx = jq.x - c.x, jdy = jq.y - c.y; jmax = Math.max(220, Math.sqrt(jdx * jdx + jdy * jdy) + 30); }
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * 290, vy: P.ay * 290, dist: 0, max: jmax, dmg: FIREJ_DMG[L], lv: L, pierce: false, hit: [], fire: true, el: "fire", fj: L + 1 });
+    } else if (d.fx === "fwall") {   // 12-30 フレイムウォール：自分のまわりに円の炎の壁を立てる
+      var wq = pcenter(); effects.push({ type: "fwall", x: wq.x, y: wq.y + 4, ang: Math.atan2(P.ay, P.ax), span: FWALL_SPAN[L] * Math.PI / 180, r: FWALL_R[L], lv: L, dmg: FWALL_TICK[L], tick: 0.1, t: 0, max: FWALL_DUR[L] });   // 自分を中心に、向いている方へ円の炎（Lv3 はまわり全部）
+      shake = Math.max(shake, 0.05 + L * 0.03);
+    } else if (d.fx === "fbomb") {   // 12-31 フレアボム：相手のまわりに小さな爆発がつづき、最後にまん中で大きな爆発（そこでダメージ）
+      var bt = et || (typeof defaultEnemy === "function" ? defaultEnemy() : null), bq = bt ? tcenter(bt) : { x: c.x + P.ax * 60, y: c.y + P.ay * 60 };
+      effects.push({ type: "fbomb", x: bq.x, y: bq.y, lv: L, n: FBOMB_N[L], r: FBOMB_R[L], dmg: FBOMB_DMG[L], t: 0, max: 0.95 + L * 0.15, hitAt: 0.12 + FBOMB_N[L] * 0.07, a0: Math.random() * 6.28 });
     } else if (d.fx === "fire") {
       var fmax = 200; if (et) { var tq = tcenter(et), fdx = tq.x - c.x, fdy = tq.y - c.y; fmax = Math.max(200, Math.sqrt(fdx * fdx + fdy * fdy) + 30); }   // えらんだ敵が遠くても とどく
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * 170, vy: P.ay * 170, dist: 0, max: fmax, dmg: [16, 26, 40][L], lv: L, pierce: false, hit: [], fire: true });
@@ -3406,7 +3428,22 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var ghosts = [], FACES = ["down", "left", "up", "right"];
   P.lift = 0; P.leanX = 0; P.leanY = 0; P.mot = null;
   function faceOf(a) { var x = Math.cos(a), y = Math.sin(a); return Math.abs(x) > Math.abs(y) ? (x > 0 ? "right" : "left") : (y > 0 ? "down" : "up"); }
-  function ghost(mx) { ghosts.push({ x: P.x + P.leanX, y: P.y + P.leanY, lift: P.lift, face: P.mot && P.mot.face ? P.mot.face : P.face, t: 0, max: mx || 0.22 }); }
+  function ghost(mx, tint) { ghosts.push({ x: P.x + P.leanX, y: P.y + P.leanY, lift: P.lift, face: P.mot && P.mot.face ? P.mot.face : P.face, t: 0, max: mx || 0.22, tint: tint }); }
+  var WGC = document.createElement("canvas"), WGX; WGC.width = 96; WGC.height = 96; WGX = WGC.getContext("2d");
+  function waterGhost(g, big) {   // 12-31 水流剣の残像：体の形を水の色（上は明るい水色→下はこい青）にそめ、横にゆらゆらゆらして描く
+    var gx = Math.round(g.x), gy = Math.round(g.y - g.lift), rc = ctx, pp = g.t / g.max, y, w;
+    WGX.setTransform(1, 0, 0, 1, 0, 0); WGX.globalCompositeOperation = "source-over"; WGX.globalAlpha = 1; WGX.clearRect(0, 0, 96, 96); WGX.setTransform(1, 0, 0, 1, 40 - gx, 48 - gy);
+    ctx = WGX; P.x = gx; P.y = gy; try { if (big) drawBig(0, 0, g.face); else drawSmall(0, 0, g.face); } finally { ctx = rc; }
+    WGX.setTransform(1, 0, 0, 1, 0, 0); WGX.globalCompositeOperation = "source-atop";
+    var bands = ["#e8fbff", "#a6e6ff", "#5cbcf4", "#3a8ee6", "#2a62c8"];
+    for (y = 0; y < 96; y += 2) { var bi = Math.max(0, Math.min(4, Math.floor((y - 28 + pp * 10) / 7))); WGX.fillStyle = bands[bi]; WGX.fillRect(0, y, 96, 2); }
+    WGX.fillStyle = "#ffffff"; for (y = 0; y < 96; y += 6) { var hx = Math.round(30 + ((y * 13 + g.t * 90) % 36)); WGX.fillRect(hx, y + (y % 12 ? 1 : 0), 3, 1); }   // 水のきらめき
+    WGX.globalCompositeOperation = "source-over";
+    ctx.save(); ctx.globalAlpha = 0.6 * (1 - pp);
+    for (y = 0; y < 96; y += 2) { w = Math.round(Math.sin(y * 0.45 + g.t * 26) * (1 + pp * 3)); ctx.drawImage(WGC, 0, y, 96, 2, gx - 40 + w, gy - 48 + y, 96, 2); }
+    ctx.restore();
+  }
+
   function tickGhosts(dt) { for (var i = ghosts.length - 1; i >= 0; i--) { ghosts[i].t += dt; if (ghosts[i].t >= ghosts[i].max) ghosts.splice(i, 1); } }
   // 1ドットずつ動かす（壁は通らない）。ok=false なら壁でも止まらずに置く（円舞斬の回りこみ）
   function moveBy(M, vx, vy) {
@@ -3485,6 +3522,61 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (p > 0.5) { var sp2 = (p - 0.5) / 0.5; fxc.globalAlpha = 0.45 * (1 - sp2); fxc.fillStyle = "#5a4c4a"; for (k = 0; k < 7; k++) { var sa3 = k * 0.9 + 0.3; dotDisk(cx + Math.cos(sa3) * r * 0.6, cy + Math.sin(sa3) * r * 0.4 - sp2 * r * 0.6, Math.max(2, Math.round(r * 0.1 * (1 + sp2))), 0); } }   /* けむり */
     fxc.restore();
   }
+  function fzReady(lv) { var C = CHARS[ctrl]; return FUJIN >= 0 && !!C && C.hp >= C.hpMax * 0.9 && (ATKLV === 2 || (ATKLV < 0 && lv === 2)); }   // 12-30 風神剣が出る条件：HP 90%以上・ため100%
+  function windBlade(x, y, an, lv, p) {   // 12-30 風神剣の刃：進む向きにふくらんだ三日月（白・うす緑・緑の3段）＋うしろに風の筋
+    var R = 10 + lv * 4, th = lv + 1, cx = Math.round(x), cy = Math.round(y), k, w, al = p > 0.75 ? 1 - (p - 0.75) / 0.25 : 1, COL = ["#3fa86a", "#9be8b0", "#ffffff"];
+    fxc.save(); fxc.globalAlpha = al;
+    for (k = -14; k <= 14; k++) { var a2 = an + k / 14 * 1.1, tw = Math.max(1, Math.round(th * (1 - Math.abs(k) / 16))); for (w = 0; w < tw + 1; w++) { var rr = R - 6 - w; fxc.fillStyle = COL[w === 0 ? 2 : w === tw ? 0 : 1]; fxc.fillRect(Math.round(cx - Math.cos(an) * 6 + Math.cos(a2) * rr), Math.round(cy - Math.sin(an) * 6 + Math.sin(a2) * rr), 1, 1); } }
+    fxc.fillStyle = "#9be8b0"; for (k = 0; k < 3; k++) { var off = (k - 1) * (R * 0.5), sl = 6 + lv * 2 + (k === 1 ? 4 : 0); for (w = 0; w < sl; w += 2) fxc.fillRect(Math.round(cx - Math.cos(an) * (8 + w) - Math.sin(an) * off), Math.round(cy - Math.sin(an) * (8 + w) + Math.cos(an) * off), 1, 1); }
+    fxc.restore();
+  }
+  function fwR(e) { var q = Math.min(1, e.t / (e.max * 0.85)); return 10 + (e.r - 10) * (1 - (1 - q) * (1 - q) * 0.6 - 0.4 * (1 - q)); }   // 12-30 保護者：残っているあいだずっと、ゆっくり外へ広がる。円の中にいる敵はぜんぶ当たる
+  function fbombTick() { effects.forEach(function (e) { if (e.type !== "fbomb" || e.hit || e.t < e.hitAt) return; e.hit = true; var any = false;   // 12-31 フレアボム：まん中の爆発の範囲にいる敵ぜんぶに1回
+    TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - e.x, dy = (q.y - e.y) / 0.78; if (dx * dx + dy * dy <= (e.r + 6) * (e.r + 6)) { if (hitTarget(t, e.dmg, e.lv, "fire", "magic", Math.atan2(dy, dx))) any = true; } });
+    if (any) { freeze = Math.max(freeze, 3 + e.lv * 3); shake = Math.max(shake, 0.12 + e.lv * 0.1); } }); }
+  function fbRing(x, y, r, col, a) { if (r < 1) return; fxc.save(); fxc.globalAlpha = a; fxc.fillStyle = col; var n = Math.max(12, Math.round(r * 6.3)); for (var i = 0; i < n; i++) { var an = i / n * 6.2832; fxc.fillRect(Math.round(x + Math.cos(an) * r), Math.round(y + Math.sin(an) * r * 0.78), 1, 1); } fxc.restore(); }   // 12-31 1ドットの輪（よこ長）
+  function fbFlash(x, y, r, p, big) {   // 12-31 光の爆発：白い芯→黄→だいだいのふちの丸がふくらんで消える＋1ドットの輪＋光のすじ（火の絵は使わない）
+    var R = Math.round(r * (0.35 + 0.65 * Math.min(1, p * 2.2))), fa = p < 0.5 ? 1 : 1 - (p - 0.5) * 2;
+    fxc.save(); fxc.globalCompositeOperation = "lighter";
+    fxc.globalAlpha = 0.22 * fa; fxc.fillStyle = "#ff8a3a"; dotDisk(x, y, R, 1);
+    fxc.globalAlpha = 0.5 * fa; fxc.fillStyle = "#ffd860"; dotDisk(x, y, Math.max(1, Math.round(R * 0.6)), 1);
+    if (p < 0.55) { fxc.globalAlpha = 1 - p * 1.5; fxc.fillStyle = "#ffffff"; dotDisk(x, y, Math.max(1, Math.round(R * 0.42 * (1 - p))), 0); }
+    var NR = big ? 12 : 6, rl = r * (0.6 + p * 0.9); fxc.globalAlpha = 0.9 * fa; fxc.fillStyle = "#fff4c0";
+    for (var k = 0; k < NR; k++) { var an = k / NR * 6.2832 + (big ? 0.13 : 0.4); for (var q = 0; q < 4; q++) { var d = rl * (0.55 + q * 0.13); fxc.fillRect(Math.round(x + Math.cos(an) * d), Math.round(y + Math.sin(an) * d * 0.78), 1, 1); } }
+    fxc.restore();
+    fbRing(x, y, r * (0.5 + p * 0.8), "#ffffff", 0.9 * fa);
+  }
+  function fbSparks(e, cp, n, sp) { fxc.save(); fxc.globalCompositeOperation = "lighter"; for (var k = 0; k < n; k++) { var an = e.a0 * 3 + k * 2.399, v = sp * (0.55 + ((k * 53) % 10) / 20), d = v * cp, sx = e.x + Math.cos(an) * d, sy = e.y + Math.sin(an) * d * 0.78 - 10 * cp + 26 * cp * cp; fxc.globalAlpha = 1 - cp; fxc.fillStyle = k % 3 ? "#ffe890" : "#ffffff"; fxc.fillRect(Math.round(sx), Math.round(sy), k % 2 ? 2 : 1, k % 2 ? 2 : 1); } fxc.restore(); }   // 12-31 光の粒が外へ飛ぶ
+  function fbombDraw(e, p) {
+    var t = e.t, L = e.lv, gp = Math.min(1, t / Math.max(0.05, e.hitAt)), fa = t < e.hitAt ? 1 : Math.max(0, 1 - (t - e.hitAt) / (e.max - e.hitAt));
+    fbRing(e.x, e.y, e.r * (0.25 + 0.75 * Math.sqrt(gp)), "#ffffff", 0.95 * fa);   // 白い輪が広がる（範囲）
+    fbRing(e.x, e.y, e.r * (0.25 + 0.75 * Math.sqrt(gp)) - 2, "#ffd0a0", 0.45 * fa);
+    if (L >= 1 && t < e.hitAt) fbRing(e.x, e.y, e.r * (0.25 + 0.75 * Math.sqrt(gp)) + 2, "#fff0c0", 0.5);
+    for (var bi = 0; bi < e.n; bi++) { var b0 = 0.05 + bi * 0.07, bp = (t - b0) / 0.28; if (bp < 0 || bp >= 1) continue; var ba = e.a0 + bi / e.n * 6.283 + bi * 0.7, bd = e.r * (0.35 + 0.3 * ((bi * 37) % 10) / 10); fbFlash(e.x + Math.cos(ba) * bd, e.y + Math.sin(ba) * bd * 0.78, [8, 11, 14][L], bp, L === 2); }   // 輪の中で小爆発（Lv で大きく）
+    var cp = (t - e.hitAt) / (e.max - e.hitAt); if (cp < 0 || cp >= 1) return;
+    if (L === 2 && cp < 0.14) { fxc.save(); fxc.globalAlpha = 0.45 * (1 - cp / 0.14); fxc.fillStyle = "#ffffff"; fxc.fillRect(e.x - 900, e.y - 900, 1800, 1800); fxc.restore(); }   // Lv3：画面ぜんたいが白く光る
+    if (cp < 0.12) { fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = 0.5 * (1 - cp / 0.12); fxc.fillStyle = "#ffffff"; dotDisk(e.x, e.y, e.r + 4 + L * 4, 0); fxc.restore(); }   // まん中の大爆発：いっしゅん白く光る
+    fbFlash(e.x, e.y, e.r * [0.9, 1.05, 1.25][L], cp, true);
+    fbRing(e.x, e.y, e.r * (1 + cp * 0.6), "#ffffff", 1 - cp);   // 輪が外へぬける
+    if (L >= 1) { fbRing(e.x, e.y, e.r * (1 + cp * 1.1), "#ffe6a0", 0.8 * (1 - cp)); fbSparks(e, cp, L === 2 ? 30 : 16, e.r * (L === 2 ? 2.2 : 1.6)); }   // Lv2 から：2つ目の輪と光の粒
+    if (L >= 1) { var NRY = L === 2 ? 16 : 8, RL = L === 2 ? 18 : 10; fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = 0.85 * (1 - cp); fxc.fillStyle = "#ffffff"; for (var k = 0; k < NRY; k++) { var an = k / NRY * 6.2832 + 0.2; for (var q = 0; q < RL; q++) { var d = e.r * (0.3 + cp * 0.8) + q * 3; fxc.fillRect(Math.round(e.x + Math.cos(an) * d), Math.round(e.y + Math.sin(an) * d * 0.78), q < 3 ? 2 : 1, 1); } } fxc.restore(); }   // 光のすじ
+    if (L === 2) {   // Lv3：3つ目の輪と、まん中の十字の光
+      fbRing(e.x, e.y, e.r * (1 + cp * 1.7), "#ffffff", 0.7 * (1 - cp));
+      if (cp < 0.5) { var fl = Math.round(e.r * 2.4 * (1 - cp * 1.6)), fw = cp < 0.25 ? 2 : 1; fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = 1 - cp * 2; fxc.fillStyle = "#ffffff"; fxc.fillRect(Math.round(e.x - fl), Math.round(e.y) - (fw >> 1), fl * 2, fw); fxc.fillRect(Math.round(e.x) - (fw >> 1), Math.round(e.y - fl * 0.6), fw, Math.round(fl * 1.2)); fxc.restore(); }
+    }
+  }
+  function fwallTick(dt) { fbombTick();   // 12-30 フレイムウォール：0.5秒ごとに、壁にふれている敵に火のダメージ（はじめの1回はすぐ）
+    effects.forEach(function (e) { if (e.type !== "fwall") return; e.tick -= dt; if (e.tick > 0) return; e.tick = 0.25; var ux = Math.cos(e.ang), uy = Math.sin(e.ang);
+      TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - e.x, dy = (q.y - e.y) / 0.78, d = Math.sqrt(dx * dx + dy * dy), da = Math.abs(Math.atan2(dy, dx) - e.ang); if (da > Math.PI) da = Math.PI * 2 - da; if (Math.abs(d - fwR(e)) <= 12 && (e.span >= 6.2 || da <= e.span / 2 + 0.15)) hitTarget(t, e.dmg, e.lv, "fire", "magic", Math.atan2(dy, dx)); }); });
+  }
+  function flameWall(e) {   // 12-30 炎の壁（円）：円の上に炎の舌がならび、ゆらめく（火炎の玉と同じ描き方）。出るときは下から立ちのぼり、消えるときは小さくなる
+    var R = FWALL_SZ[e.lv], er = fwR(e), arcL = er * e.span, n = Math.max(3, Math.round(arcL / (R * 1.25))), full = e.span >= 6.2, tq = Math.floor(performance.now() / 60), i, life = Math.min(1, e.t / 0.18, (e.max - e.t) / 0.4), pts = [];
+    for (i = 0; i < (full ? n : n + 1); i++) { var aa = full ? e.ang + i / n * Math.PI * 2 : e.ang - e.span / 2 + i / n * e.span; pts.push({ x: e.x + Math.cos(aa) * er, y: e.y + Math.sin(aa) * er * 0.78, k: i, edge: full ? 1 : Math.min(1, Math.min(i, n - i) / 1.5 + 0.4) }); }
+    fxc.save(); fxc.globalAlpha = 0.18 * life; fxc.fillStyle = "#ff7a2a"; for (var gy = -er; gy <= er; gy += 2) for (var gx = -er; gx <= er; gx += 2) { if ((gx + gy) % 4) continue; var gd = Math.sqrt(gx * gx + gy * gy), ga = Math.abs(Math.atan2(gy, gx) - e.ang); if (ga > Math.PI) ga = Math.PI * 2 - ga; if (gd <= er && (full || ga <= e.span / 2)) fxc.fillRect(Math.round(e.x + gx), Math.round(e.y + gy * 0.78), 2, 2); } fxc.globalAlpha = 0.25 * life; pts.forEach(function (q) { dotDisk(q.x, q.y + 2, Math.round(R * 0.9), 0); }); fxc.restore();   /* 中の地面が焼けて光る（ここにいると当たる）＋ふちの照りかえし */
+    pts.sort(function (a, b) { return a.y - b.y; });   /* 奥から描く */
+    pts.forEach(function (q) { var fl = 0.78 + 0.22 * Math.sin(q.k * 2.3 + tq * 0.8), rr = Math.max(1, Math.round(R * fl * q.edge * life)); flameBall(q.x, q.y, 0, 1, rr, q.k * 31); });
+    if (life > 0.5) { fxc.save(); for (i = 0; i < 6 + e.lv * 4; i++) { var ph = ((performance.now() / 900) + i * 0.137) % 1, q1 = pts[(i * 7) % pts.length]; fxc.globalAlpha = 1 - ph; fxc.fillStyle = i % 2 ? "#ffd050" : "#ff8a2a"; fxc.fillRect(Math.round(q1.x + Math.sin(i * 5 + ph * 6) * 2), Math.round(q1.y - R * 2 - ph * 16), 1, 1); } fxc.restore(); }   /* のぼる火の粉 */
+  }
   function dotDisk(x, y, r, w) { x = Math.round(x); y = Math.round(y); for (var dy = -r; dy <= r; dy++) { var hw = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)) + (w && dy % 2 ? 0.5 : 0)); fxc.fillRect(x - hw, y + dy, hw * 2, 1); } }   // 12-29 ドットの丸（術の玉）
   function iaiSolid(x, y) { var x0 = Math.floor((x + 2) / T), x1 = Math.floor((x + 13) / T), y0 = Math.floor((y + 4) / T), y1 = Math.floor((y + 15) / T); for (var r = y0; r <= y1; r++) for (var cc = x0; cc <= x1; cc++) if (solidTile(cc, r)) return true; return false; }
   function startMotion(fx, L, ang, et0) {
@@ -3497,6 +3589,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var it = et0 && !inactive(et0) ? et0 : (typeof defaultEnemy === "function" ? defaultEnemy() : null), ireach = IAI_REACH[L], idist = ireach;
       if (it) { var iq = tcenter(it), idx = iq.x - c.x, idy = iq.y - c.y, idd = Math.sqrt(idx * idx + idy * idy); if (idd > 1) { ang = Math.atan2(idy, idx); idist = Math.min(ireach, idd + 28); } }
       M = { k: "iai", max: 9, tg: it, dist: idist, x0: c.x, y0: c.y, passed: [], moved: 0 };
+    } else if (fx === "suiryu") {   // 12-31 水流剣
+      M = { k: "suiryu", n: SUIRYU_N[L], i: 0, seg: 0.13, max: SUIRYU_N[L] * 0.13 + 0.2, wt: 0 };
     } else if (fx === "spin") {
       M = { k: "spin", max: [0.45, 0.6, 0.8][L], next: 0, r: [30, 38, 46][L] };
       startSwing(P, ang, 360 * [2, 3, 4][L], M.max, 1);
@@ -3575,6 +3669,23 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         if (ihit) { freeze = STOPS[L] + 3; shake = 0.1 + L * 0.06; }
         M.max = M.t + 0.2;
       } else if (M.cut) P.leanX = 0;
+    } else if (M.k === "suiryu") {   // 12-31 水流剣：左右へゆれながら前へすべり、ゆれが変わるたびにひと振り
+      if (M.i < M.n) {
+        var si = Math.floor(M.t / M.seg); if (si > M.i) si = M.i;
+        if (M.t >= M.i * M.seg) {   // ひと振り
+          var sd = ang + (M.i % 2 ? -0.55 : 0.55), last = M.i === M.n - 1; M.sd = sd; c = pcenter();
+          startSwing(P, sd + (M.i % 2 ? 0.4 : -0.4), 160, 0.12, 2.5);
+          effects.push({ type: "slash", x: c.x, y: c.y, ang: sd, r: last ? 32 : 28, arc: 160, t: 0, max: 0.2, lv: L, water: true });
+          var shit = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - c.x, dy = q.y - c.y, dd = Math.sqrt(dx * dx + dy * dy); if (dd > (last ? 42 : 38) + 6) return; var da = Math.abs(Math.atan2(dy, dx) - sd); if (da > Math.PI) da = Math.PI * 2 - da; if (dd < 22 || da * 180 / Math.PI <= 115) { if (hitTarget(t, SUIRYU_DMG[L], L, "water", "slash", sd)) shit = true; } });
+          if (shit) { freeze = last ? STOPS[L] + 1 : 2; if (last && L === 2) shake = 0.15; }
+          M.i++;
+        }
+      }
+      if (M.t < M.n * M.seg) {   // すべる（ゆれの向きへ）
+        var mv = SUIRYU_STEP[L] / M.seg * dt, md = M.sd != null ? M.sd : ang; P.leanX = Math.round(Math.cos(md) * 2);
+        var snx = P.x + Math.cos(md) * mv, sny = P.y + Math.sin(md) * mv, scc = pcenter(), snear = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), qx = q.x - scc.x, qy = q.y - scc.y; if (qx * qx + qy * qy < 14 * 14) snear = true; });   /* 12-31 敵のまん中まで来たらそれより先へはすべらない（全部の振りが当たるように） */ if (!snear && !iaiSolid(snx, sny)) { P.x = snx; P.y = sny; P.fx = P.x; P.fy = P.y; }   /* 敵の体は通りぬける（壁では止まる） */
+        M.wt += dt; if (M.wt >= 0.03) { M.wt = 0; ghost(0.34 + L * 0.04, "water"); }   /* 12-31 保護者：水のドット絵はやめ、水の色の残像で */
+      } else { P.leanX = 0; if (!M.out) { M.out = true; P.x = Math.round(P.x); P.y = Math.round(P.y); if (blocked(P.x, P.y)) { var ox0 = P.x, oy0 = P.y, ok = false; for (var orr = 2; orr <= 32 && !ok; orr += 2) for (var oa = 0; oa < 16 && !ok; oa++) { var oxx = Math.round(ox0 + Math.cos(oa / 16 * 6.283) * orr), oyy = Math.round(oy0 + Math.sin(oa / 16 * 6.283) * orr); if (!blocked(oxx, oyy)) { P.x = oxx; P.y = oyy; ok = true; } } } P.fx = P.x; P.fy = P.y; } }   /* 12-31 保護者「水流剣のあと動きがおかしい」：敵の体の中で止まると動けなくなるので、いちばん近いあいた所へ出す */
     } else if (M.k === "spin") {
       // 向き（下→左→上→右）を速く切りかえる＋武器が回る。0.15秒ごとに まわりの敵に当たる
       M.face = FACES[Math.floor(M.t / 0.06) % 4];
@@ -3758,7 +3869,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var BTNF = true;
   function hx3(h) { return parseInt(h.substr(1, 2), 16) + "," + parseInt(h.substr(3, 2), 16) + "," + parseInt(h.substr(5, 2), 16); }
   function skTint(d) {
-    if (d.fx === "fire" || d.fx === "fireJ") return ["255,170,110", "150,50,20"];
+    if (d.fx === "fire" || d.fx === "fireJ" || d.fx === "fwall" || d.fx === "fbomb") return ["255,170,110", "150,50,20"];
     if (d.fx === "heal") return ["150,240,180", "30,120,70"];
     var w = curSet.replace(/[AB]$/, "");
     if (w === "bow") return ["190,230,130", "70,110,30"];
@@ -8071,7 +8182,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!bob && !P.mot) bob = lowBob(ctrl, moving);   // 12-27 息切れ：肩で息をする
     // 残像（12-04）：同じ絵をうすく
     for (k = 0; k < ghosts.length; k++) {
-      var g = ghosts[k]; ctx.save(); ctx.globalAlpha = 0.4 * (1 - g.t / g.max);
+      var g = ghosts[k]; if (g.tint === "water") { waterGhost(g, big); continue; } ctx.save(); ctx.globalAlpha = 0.4 * (1 - g.t / g.max);
       P.x = Math.round(g.x); P.y = Math.round(g.y - g.lift);
       if (big) drawBig(0, 0, g.face); else drawSmall(0, 0, g.face);
       ctx.restore();
@@ -8627,6 +8738,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-af") === "1") === autoFire ? "on" : "";
     syncWpn();
   }
+  function fzMark() { var bs = document.querySelectorAll("button[data-fzj]"); for (var i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-fzj") === FUJIN ? "on" : ""; }
+  setTimeout(function () { fzMark(); bindAll("button[data-fzj]", function () { FUJIN = +this.getAttribute("data-fzj"); fzMark(); this.blur(); }); bindAll("button[data-fzhp]", function () { var C3 = CHARS[ctrl]; C3.hp = Math.ceil(C3.hpMax / 2); refreshCards(); this.blur(); }); }, 0);   // 12-30 風神剣の切りかえ
   function bindAll(sel, fn) {
     var bs = document.querySelectorAll(sel);
     for (var i = 0; i < bs.length; i++) bs[i].addEventListener("click", fn);
