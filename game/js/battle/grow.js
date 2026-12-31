@@ -22,13 +22,16 @@ BD.Grow = (function () {
   function cost(r) { return 20 + 15 * r; }
   // ランク r になるまでの合計
   function total(r) { var t = 0; for (var i = 0; i < r; i++) t += cost(i); return t; }
-  // HP・SP の伸び（12-31 保護者「FF式の伸びに直す」。ダメージは9999まで・FF式（12-30）に合わせる）。
-  // Lv1 の数（はじめの HP・SP）から、Lv60（魔王のころ）で HP 3000＋体力×375・SP 200＋知力×40 になるように曲線でのばす。
-  // Lv60 で アレン HP 約6000・SP 約400、ミラ 約5250・約560。装備や実の上乗せで 9999・999 まで。数は仮（バランス担当が決めなおす）
+  // HP・SP の伸び（12-31 保護者「FF式の伸びに直す」→「抑える」。ダメージは9999まで・FF式（12-30）に合わせる）。
+  // レベルだけなら Lv60（魔王のころ）で HP 2000＋体力×250（アレン約4000）・SP 130＋知力×27、Lv99 でその 1.75倍（アレン約7000）。
+  // そこから実・装備・覚醒の石盤で 9999・999 まで。Lv60 までは曲線、そのあとはまっすぐ。数は仮（バランス担当が決めなおす）
   var HP1 = { "アレン": 64, "ミラ": 52, "ソラ": 58 }, SP1 = { "アレン": 16, "ミラ": 30, "ソラ": 20 };
-  function curve(a, b, lv) { var t = Math.max(0, lv - 1) / 59; return Math.round(a + (b - a) * Math.pow(t, 1.7)); }
-  function hpAt(c, lv) { var a = c.hp1 || HP1[c.name] || 60; return Math.min(9999, curve(a, 3000 + (c.base ? c.base[1] : 7) * 375, lv)); }
-  function spAt(c, lv) { var a = c.sp1 || SP1[c.name] || 20; return Math.min(999, curve(a, 200 + (c.base ? c.base[3] : 6) * 40, lv)); }
+  function curve(a, b, lv) {
+    if (lv <= 60) return Math.round(a + (b - a) * Math.pow(Math.max(0, lv - 1) / 59, 1.7));
+    return Math.round(b + b * 0.75 * (lv - 60) / 39);
+  }
+  function hpAt(c, lv) { var a = c.hp1 || HP1[c.name] || 60; return Math.min(9999, curve(a, 2000 + (c.base ? c.base[1] : 7) * 250, lv)); }
+  function spAt(c, lv) { var a = c.sp1 || SP1[c.name] || 20; return Math.min(999, curve(a, 130 + (c.base ? c.base[3] : 6) * 27, lv)); }
   // レベルを変える：上乗せ（実・装備で足した分）はそのまま残す
   function setLv(c, lv) {
     lv = Math.max(1, Math.min(99, lv));
