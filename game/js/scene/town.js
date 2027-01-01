@@ -148,9 +148,10 @@ BD.scenes = BD.scenes || {};
       BD.root().appendChild(orbs);
       list.appendChild(BD.el("div", "lh", "霧の神殿"));
       BD.music("temple");
-      // 光の祭壇：R2-1 で前作の知恵の試練につなぐ。いまは教科ごとの正解率を選ぶだけの仮（加護の段とオーブの色が決まる）
+      // 光の祭壇：前作の知恵の試練（game/ui/trial.html。2027-01-01 R2-1）。つながっていないとき（試しのページ）は、教科ごとの正解率を選ぶ仮
       list.appendChild(BD.btn("光の祭壇", function () {
         if (s.orbs.length >= BD.State.ORB_MAX) { BD.note("オーブはこれ以上持てない（" + BD.State.ORB_MAX + "こまで）"); return; }
+        if (BD.Net.ready()) { BD.Altar.open(s, function () { orbs.innerHTML = orbText(s); }); return; }
         var lv = [3, 3, 3, 3];
         var ov = BD.el("div", "ov"), box = BD.el("div", "box glass detail");
         ov.appendChild(box); BD.root().appendChild(ov);
@@ -316,6 +317,41 @@ BD.scenes = BD.scenes || {};
       showQ();
     });
   }
+  // 光の祭壇の知恵の試練（前作の試練を枠で開く。結果は game/ui/trial.html が BD.Altar.done で返す）
+  // 加護の段＝教科ごとの小問の正解：全部 3・半分以上 2・1つ以上 1・0 は 0（祭壇の仮と同じ段）
+  BD.Altar = (function () {
+    var ov = null, cur = null, after = null;
+    function close() { if (ov && ov.parentNode) ov.parentNode.removeChild(ov); ov = null; BD.music("temple"); }
+    function open(s, onOrb) {
+      if (ov) return;
+      cur = s; after = onOrb;
+      ov = BD.el("div", "menuov trialov");
+      var fr = document.createElement("iframe");
+      fr.src = "game/ui/trial.html?v=0101";
+      BD.Frame.fixText(fr);
+      ov.appendChild(fr); document.body.appendChild(ov);
+      BD.music("trial");
+    }
+    function level(list) {
+      if (!list || !list.length) return 0;
+      var n = list.filter(function (x) { return x; }).length;
+      return n === list.length ? 3 : n * 2 >= list.length ? 2 : n > 0 ? 1 : 0;
+    }
+    function done(res) {
+      var s = cur; close();
+      if (!res || !s) return;   // 急いだ問いが多かった：オーブはなし
+      var keys = ["math", "japanese", "science", "social"], got = res.got || {};
+      var o = BD.State.makeOrb(keys.map(function (k) { return level(got[k]); }));
+      s.orbs.push(o); BD.Save.write();
+      if (after) after();
+      var ov2 = BD.el("div", "ov"), box = BD.el("div", "box glass");
+      box.appendChild(BD.el("h2", "", "光の祭壇"));
+      box.appendChild(BD.el("div", "", orbCard(o)));
+      box.appendChild(BD.btn("受け取る", function () { ov2.parentNode.removeChild(ov2); BD.note(ORB[o.c].name + "を入手"); }, "gold"));
+      ov2.appendChild(box); BD.root().appendChild(ov2);
+    }
+    return { open: open, done: done, close: close, level: level };
+  })();
   function firstGem(s, done) {
     (function () {
       var ov = BD.el("div", "ov"), box = BD.el("div", "box glass picker gems");
