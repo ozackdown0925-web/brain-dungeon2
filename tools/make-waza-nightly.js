@@ -65,20 +65,32 @@ put("bn-do", "    } else if (d.fx === \"fire\") {",
   "    } else if (d.fx === \"fire\") {");
 
 put("bn-tick", "  function fwallTick(dt) { fbombTick();",
+  "  function bstreakDraw(e, p) {   // 1-1 火の筋：円柱の面を、ななめ上へのびていく線（頭は黄→だいだい→赤の尾）\n" +
+  "    var m = null, pl = partyList(), i; for (i = 0; i < pl.length; i++) if (pl[i].ci === e.ci) m = pl[i]; if (!m) return;\n" +
+  "    var cx = m.x + 8, by = m.y + 16, N = 14, COL = [\"#fff0a0\", \"#ffd040\", \"#ffa020\", \"#ff7010\", \"#e84010\", \"#b82008\", \"#801204\"], pts = [];\n" +
+  "    for (i = 0; i < N; i++) { var q = p * 1.15 - i * 0.03; if (q < 0 || q > 1) continue; var an = e.a0 + q * 1.3, sn = Math.sin(an); pts.push({ x: cx + Math.cos(an) * e.R * (1 - q * 0.3), y: by - q * e.h + sn * e.R * 0.4, b: sn < 0, i: i }); }\n" +
+  "    fxc.save();\n" +
+  "    for (i = pts.length - 1; i > 0; i--) { var a = pts[i - 1], b = pts[i], ci = Math.min(COL.length - 1, Math.floor(a.i * COL.length / N)), dx = b.x - a.x, dy = b.y - a.y, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2)), k;\n" +
+  "      fxc.globalAlpha = (a.b ? 0.45 : 1) * Math.min(1, (1 - p) * 2.5); fxc.fillStyle = COL[ci];\n" +
+  "      for (k = 0; k <= n; k++) { var w = a.i < 3 ? 1.5 : 1; fxc.fillRect(Math.round((a.x + dx * k / n) * 2) / 2, Math.round((a.y + dy * k / n) * 2) / 2, w, w); } }\n" +
+  "    fxc.restore();\n" +
+  "  }\n" +
   "  function burnTick(dt) {   // 1/1 バーニング：まとっている人のまわりの敵に当てる＋光の粒\n" +
   "    partyList().forEach(function (m) { var C = CHARS[m.ci]; if (!(C.burn > 0)) return; C.burn -= dt; var L = C.burnLv || 0, cx = m.x + 8, cy = m.y + 8, k;\n" +
   "      for (k in C.bh) if (C.bh[k] > 0) C.bh[k] -= dt;\n" +
-  "      C.bfx = (C.bfx || 0) + dt; if (C.bfx >= 0.025) { C.bfx = 0; for (var en = 0; en < 2 + L; en++) { var ex0 = (Math.random() - 0.5) * (18 + L * 4), ey0 = 8 - Math.random() * 18; effects.push({ type: \"ember\", x: cx + ex0, y: cy + ey0, vx: ex0 * 0.4, t: 0, max: 0.4 + Math.random() * 0.3, lv: L }); } if (Math.random() < 0.35) effects.push({ type: \"burnRing\", x: cx, y: cy + 7, r: 9 + L * 2, t: 0, max: 0.3 }); }\n" +
+  "      C.bfx = (C.bfx || 0) + dt; if (C.bfx >= [0.08, 0.06, 0.045][L]) { C.bfx = 0; effects.push({ type: \"bstreak\", ci: m.ci, a0: Math.random() * 6.283, R: 9 + L * 2 + Math.random() * 2, h: 26 + L * 5 + Math.random() * 6, t: 0, max: 0.55 + Math.random() * 0.15, lv: L });   /* 1-1 保護者：円柱のまわりを火の筋がななめに立ちのぼる */ if (Math.random() < 0.35) effects.push({ type: \"burnRing\", x: cx, y: cy + 7, r: 9 + L * 2, t: 0, max: 0.3 }); }\n" +
   "      TARGETS.forEach(function (t, j) { if (inactive(t) || (C.bh[j] || 0) > 0) return; var q = tcenter(t), dx = q.x - cx, dy = (q.y - cy) / 0.8; if (dx * dx + dy * dy > BURN_R[L] * BURN_R[L]) return; C.bh[j] = BURN_GAP; HITBY = m.me ? -1 : m.ci; if (hitTarget(t, BURN_DMG[L], L, \"fire\", \"magic\", Math.atan2(dy, dx))) effects.push({ type: \"burnHit\", x: (q.x + cx) / 2, y: (q.y + cy) / 2, lv: L, t: 0, max: 0.3 }); HITBY = -1; });\n" +
   "      if (C.burn <= 0) C.burn = 0; });\n" +
   "  }\n" +
   "  function fwallTick(dt) { fbombTick(); burnTick(dt);");
 
 put("bn-draw", "      } else if (e.type === \"parring\") {",
+  "      } else if (e.type === \"bstreak\") {   // 1-1 バーニング：円柱のまわりを、ななめ（らせん）に立ちのぼる火の筋。頭は黄、うしろはだいだい→赤。うしろ側はうすく\n" +
+  "        bstreakDraw(e, p);\n" +
   "      } else if (e.type === \"ember\") {   // 1/1 バーニング：上へのぼる光の粒（白→黄→だいだい→赤）\n" +
   "        var ey = e.y - p * (18 + e.lv * 6), ex = e.x + e.vx * p + Math.sin(e.t * 18 + e.x) * 1.2; fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 1 - p * 0.7; fxc.fillStyle = p < 0.2 ? \"#ffffff\" : p < 0.45 ? \"#ffe070\" : p < 0.75 ? \"#ff9a3a\" : \"#e0442a\"; var es = p < 0.55 ? 2 : 1; fxc.fillRect(Math.round(ex), Math.round(ey), es, es); fxc.restore();\n" +
   "      } else if (e.type === \"burnRing\") {   // 足もとの熱の輪\n" +
-  "        fbRing(e.x, e.y, e.r + p * 4, p < 0.4 ? \"#ffd070\" : \"#ff7a3a\", 0.7 * (1 - p));\n" +
+  "        fbRing(e.x, e.y, e.r + p * 4, p < 0.4 ? \"#ffa030\" : \"#e0401a\", 0.8 * (1 - p)); fbRing(e.x, e.y, e.r - 2 + p * 3, \"#ff6a10\", 0.4 * (1 - p));\n" +
   "      } else if (e.type === \"burnOn\") {   // まとう瞬間：足もとから輪が広がり、光がはじける\n" +
   "        fbFlash(e.x, e.y, 12 + e.lv * 3, Math.min(0.99, p * 1.4), e.lv === 2); fbRing(e.x, e.y + 6, (10 + e.lv * 3) * (0.4 + p), \"#ffffff\", 1 - p);\n" +
   "      } else if (e.type === \"burnHit\") {   // ふれた敵に当たったときの小さな光\n" +
