@@ -2881,6 +2881,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         flameWall(e);
       } else if (e.type === "ankoku") {   // 1/2 暗黒剣
         ankokuDraw(e);
+      } else if (e.type === "akArc") {
+        akArcDraw(e, p);
       } else if (e.type === "akOn" || e.type === "akHit") {   // 1/2 暗黒剣：使ったとき・当たったとき
         akRingDraw(e, p);
       } else if (e.type === "prom") {   // 1/2 プロミネンス
@@ -3011,9 +3013,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var AUTOP = 0, AUTOP_P = [0.1, 0.15, 0.2], AUTOP_CD = 2, AP_TEST = false;   // 1/1 オートパリィ（パッシブ）：-1＝なし。受けたときの確率 10/15/20%・1回出たら次まで2秒（数字は Claude の案）。AP_TEST＝試しで100%
   function apRoll(C) { var w = C.wpns ? C.wpns[C.w || 0] : ""; if (AUTOP < 0 || w !== "sword" || (C.apcd || 0) > 0) return false; if (!(AP_TEST || Math.random() < AUTOP_P[AUTOP])) return false; C.apcd = AUTOP_CD; return true; }
   var ANKOKU = { g: [15, 25, 35], name: "暗黒剣", lap: 0.35, max: 3, cd: [8, 8, 8], fx: "ankoku", mv: 0, mp: 4, ps: 0.4, el: "dark" };   // 1/2 剣術6（毎晩の技）：前へ黒の斬撃
-  var ANKOKU_DMG = [24, 36, 53], ANKOKU_LEN = [70, 90, 110], ANKOKU_W = [14, 18, 24], ANKOKU_STEP = 13;   // 倍率 1/1.5/2.2（シート）・進む長さ・三日月のはば（半分）・1コマ（0.05秒）で進むドット
+  var ANKOKU_DMG = [24, 36, 53], ANKOKU_LEN = [110, 140, 170], ANKOKU_W = [16, 20, 26], ANKOKU_SPD = 240;   // 倍率 1/1.5/2.2（シート）・進む長さ（1-2 保護者「もうちょっと飛んでも」）・三日月のはば（半分）・1秒に進むドット（1-2 保護者「カクついて見える」：風神剣と同じになめらかに進む）
   var PROM = { g: [35, 45, 55], name: "プロミネンス", lap: 1.8, max: 3, cd: [14, 14, 14], fx: "prom", mv: 0, mp: 16, ps: 0.6, el: "fire", spell: true };   // 1/2 火の上級の術（毎晩の術）：前に巨大な火の柱
-  var PROM_DMG = [53, 72, 96], PROM_R = [36, 42, 48], PROM_DIST = 56, PROM_HGT = [96, 116, 136], PROM_BRN = [0.3, 0.4, 0.5], PROM_HIT = 0.45, BRN_DUR = 6, BRN_GAP = 2, PROM_TEST = false;   // 倍率 2.2/3/4（シート）・範囲（大）・前へのきょり・柱の高さ・やけどの確率・柱が立つまでの秒。やけど＝2秒ごとに最大HPの3%（シート「状態異常」）を6秒
+  var PROM_DMG = [53, 72, 96], PROM_N = [4, 5, 6], PROM_GAP = 24, PROM_R = [18, 20, 22], PROM_HGT = [70, 82, 96], PROM_BRN = [0.3, 0.4, 0.5], PROM_HIT = 0.3, PROM_IV = 0.1, BRN_DUR = 6, BRN_GAP = 2, PROM_TEST = false;   // 1-2 保護者「前作のように直線上に火柱が立っていく・前作より派手に」：倍率 2.2/3/4（1体に1回）・柱の数・柱のあいだ・1本の範囲・柱の高さ（最後の1本は大きい）・やけどの確率・光の線が走る秒・柱の間の秒。やけど＝2秒ごとに最大HPの3%（シート「状態異常」）を6秒
   var FIRE = { g: [15, 25, 35], name: "火の玉", lap: 0.5, max: 3, cd: [2.5, 3, 3.5], fx: "fire", mv: 0, mp: 6, tg: "enemy" };
   // 12-27 ユーザー案：種族・装備に関係なく Lv で使える技。Lv1＝応急処置（自分の HP を少し回復）。技のセット6つの1つに入れる
   var AID = { g: [10], name: "応急処置", lap: 0.4, max: 1, cd: [8], fx: "aid", mv: 0, mp: 3, tg: "self" };
@@ -3446,11 +3448,12 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       effects.push({ type: "fbomb", x: bq.x, y: bq.y, lv: L, n: FBOMB_N[L], r: FBOMB_R[L], dmg: FBOMB_DMG[L], t: 0, max: 0.95 + L * 0.15, hitAt: 0.12 + FBOMB_N[L] * 0.07, a0: Math.random() * 6.28 });
     } else if (d.fx === "ankoku") {   // 1/2 暗黒剣：黒い三日月の斬撃が前へ進む
       startSwing(P, ang, 140, 0.22); effects.push({ type: "akOn", x: c.x, y: c.y + 6, lv: L, t: 0, max: 0.3 });
-      effects.push({ type: "ankoku", x: c.x + Math.cos(ang) * 6, y: c.y + Math.sin(ang) * 6, ang: ang, lv: L, len: ANKOKU_LEN[L], w: ANKOKU_W[L], dmg: ANKOKU_DMG[L], d: 0, stop: -1, hit: [], t: 0, max: Math.ceil(ANKOKU_LEN[L] / ANKOKU_STEP) * 0.05 + 0.3 });
+      effects.push({ type: "ankoku", x: c.x + Math.cos(ang) * 6, y: c.y + Math.sin(ang) * 6, ang: ang, lv: L, len: ANKOKU_LEN[L], w: ANKOKU_W[L], dmg: ANKOKU_DMG[L], d: 0, stop: -1, hit: [], t: 0, max: ANKOKU_LEN[L] / ANKOKU_SPD + 0.3 });
+      effects.push({ type: "akArc", x: c.x, y: c.y, ang: ang, lv: L, t: 0, max: 0.18 });
       shake = Math.max(shake, 0.04 + L * 0.03);
     } else if (d.fx === "prom") {   // 1/2 プロミネンス：前の地面から光の柱
-      var pmx = Math.round(c.x + Math.cos(ang) * PROM_DIST), pmy = Math.round(c.y + 6 + Math.sin(ang) * PROM_DIST * 0.8);
-      effects.push({ type: "prom", x: pmx, y: pmy, lv: L, r: PROM_R[L], hgt: PROM_HGT[L], dmg: PROM_DMG[L], ang: ang, t: 0, max: PROM_HIT + 1.0 + L * 0.15 });
+      var pts = [], ux0 = Math.cos(ang), uy0 = Math.sin(ang); for (var pi0 = 0; pi0 < PROM_N[L]; pi0++) { var ppx = Math.round(c.x + ux0 * (22 + PROM_GAP * pi0)), ppy = Math.round(c.y + 6 + uy0 * (22 + PROM_GAP * pi0)); if (solidTile(Math.floor(ppx / T), Math.floor((ppy - 2) / T))) break; pts.push({ x: ppx, y: ppy, big: pi0 === PROM_N[L] - 1 }); }   // 前へ一直線に柱の場所（岩・柱の所で止まる）
+      effects.push({ type: "prom", x0: c.x, y0: c.y + 6, pts: pts, lv: L, dmg: PROM_DMG[L], ang: ang, hitS: [], done: 0, t: 0, max: PROM_HIT + PROM_N[L] * PROM_IV + 0.9 });
       effects.push({ type: "akOn", x: c.x, y: c.y + 6, lv: L, t: 0, max: 0.3, fire: true });
     } else if (d.fx === "burn") {   // 1/1 バーニング：自分に炎をまとう
       var BC = CHARS[ctrl]; BC.burn = BURN_DUR[L]; BC.burnLv = L; BC.bh = {}; BC.bfx = 0; effects.push({ type: "baura", ci: ctrl, lv: L, t: 0, max: BURN_DUR[L] });
@@ -3631,36 +3634,40 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     }
   }
   function akU(e) { return { x: Math.cos(e.ang), y: Math.sin(e.ang) }; }
-  function ankokuTick() { effects.forEach(function (e) { if (e.type !== "ankoku") return;   // 1/2 暗黒剣：コマ送りで進み（なめらかにしない）、通った所の敵に1回ずつ
-    var u = akU(e), fr = Math.floor(e.t / 0.05), dd = Math.min(e.len, fr * ANKOKU_STEP);
-    if (e.stop < 0) { var hx = e.x + u.x * dd, hy = e.y + u.y * dd; if (solidTile(Math.floor(hx / T), Math.floor((hy + 4) / T))) e.stop = Math.max(0, dd - ANKOKU_STEP); }   // 岩・柱で止まる
-    e.d = e.stop >= 0 ? Math.min(dd, e.stop) : dd; if (e.d >= e.len || e.stop >= 0) e.done = true;
+  function ankokuTick() { effects.forEach(function (e) { if (e.type !== "ankoku") return;   // 1/2 暗黒剣：まっすぐなめらかに進み、通った所の敵に1回ずつ
+    var u = akU(e), dd = Math.min(e.len, e.t * ANKOKU_SPD);
+    if (e.stop < 0) { var hx = e.x + u.x * dd, hy = e.y + u.y * dd; if (solidTile(Math.floor(hx / T), Math.floor((hy + 4) / T))) e.stop = Math.max(0, dd - 6); }   // 岩・柱で止まる
+    e.d = e.stop >= 0 ? Math.min(dd, e.stop) : dd; if (!e.done && (e.d >= e.len || e.stop >= 0)) { e.done = true; e.tEnd = e.t; }
     TARGETS.forEach(function (t, j) { if (inactive(t) || e.hit.indexOf(j) >= 0) return; var q = tcenter(t), rx = q.x - e.x, ry = q.y - e.y, al = rx * u.x + ry * u.y, pp = Math.abs(rx * u.y - ry * u.x); if (al < -6 || al > e.d + 8 || pp > e.w + 6) return;
-      e.hit.push(j); if (hitTarget(t, e.dmg, e.lv, "dark", "slash", e.ang)) { effects.push({ type: "akHit", x: q.x, y: q.y, lv: e.lv, t: 0, max: 0.3, inw: true }); freeze = Math.max(freeze, 2 + e.lv * 2); } }); }); }
-  function akCres(cx, cy, ang, R, th, a) {   // 三日月：外のふち＝うすむらさきの光、中＝こいむらさき、芯＝黒
-    var COL = ["#e0c8ff", "#9a5ae0", "#5a2a98", "#1c0c2c"], k, w; fxc.save(); fxc.globalAlpha = a;
-    for (k = -16; k <= 16; k++) { var a2 = ang + k / 16 * 1.2, tw = Math.max(1, Math.round(th * (1 - Math.abs(k) / 18))); for (w = tw; w >= 0; w--) { var rr = R - w; fxc.fillStyle = COL[w === 0 ? 0 : w === 1 ? 1 : w >= tw - 1 ? 3 : 2]; fxc.fillRect(Math.round(cx - Math.cos(ang) * R * 0.55 + Math.cos(a2) * rr), Math.round(cy - Math.sin(ang) * R * 0.55 + Math.sin(a2) * rr), 1, 1); } }
+      e.hit.push(j); if (hitTarget(t, e.dmg, e.lv, "dark", "slash", e.ang)) { effects.push({ type: "akHit", x: q.x, y: q.y, lv: e.lv, ang: e.ang, t: 0, max: 0.32, inw: true }); freeze = Math.max(freeze, 3 + e.lv * 2); shake = Math.max(shake, 0.06 + e.lv * 0.03); } }); }); }
+  function akCres(cx, cy, ang, R, th, a, lite) {   // 三日月（進む向きにふくらむ）：前のふち＝白→うすむらさき→むらさき→こいむらさき→うしろは黒。lite＝影用（むらさきだけ）
+    var COL = lite ? ["#9a5ae0", "#6a3aa8", "#3a1a60"] : ["#ffffff", "#e0c8ff", "#b07af0", "#7a3ac0", "#3a1a60", "#12061e"], k, w, N = 20; cx = Math.round(cx); cy = Math.round(cy); fxc.save(); fxc.globalAlpha = a;
+    for (k = -N; k <= N; k++) { var a2 = ang + k / N * 1.25, tw = Math.max(1, Math.round(th * (1 - Math.pow(Math.abs(k) / (N + 1), 1.6)))); for (w = 0; w <= tw; w++) { var rr = R - w; fxc.fillStyle = COL[Math.min(COL.length - 1, Math.floor(w / Math.max(1, tw) * (COL.length - 1) + (w === 0 ? 0 : 0.5)))]; fxc.fillRect(Math.round(cx - Math.cos(ang) * R * 0.6 + Math.cos(a2) * rr), Math.round(cy - Math.sin(ang) * R * 0.6 + Math.sin(a2) * rr), 1, 1); } }
     fxc.restore(); }
   function ankokuDraw(e) {
-    var u = akU(e), fr = Math.floor(e.t / 0.05), L = e.lv, th = 4 + L, endT = Math.ceil(e.len / ANKOKU_STEP) * 0.05, fa = e.done ? Math.max(0, 1 - Math.floor((e.t - endT) / 0.06) * 0.25) : 1, k;
-    if (fa <= 0) return;
-    for (k = 3; k >= 1; k--) { var bd = e.d - k * ANKOKU_STEP; if (bd < 0) continue; akCres(Math.round(e.x + u.x * bd), Math.round(e.y + u.y * bd), e.ang, e.w, Math.max(1, th - k - 1), (0.5 - k * 0.12) * fa); }   // うしろに残る影（コマごとの形）
-    var cx = Math.round(e.x + u.x * e.d), cy = Math.round(e.y + u.y * e.d);
-    akCres(cx, cy, e.ang, e.w, th, fa);
-    if (L === 2) akCres(cx - Math.round(u.x * 7), cy - Math.round(u.y * 7), e.ang, e.w - 5, 2, 0.7 * fa);   // Lv3：内がわにもう1本
-    fxc.save(); fxc.globalAlpha = fa; for (k = 0; k < 6 + L * 3; k++) { var s = (fr * 3 + k * 7) % 11, pa = e.ang + Math.PI + ((k * 41) % 13 - 6) * 0.12, pd = 4 + s * 2, px0 = Math.round(cx + Math.cos(pa) * pd + (k % 3 - 1) * e.w * 0.5 * -u.y), py0 = Math.round(cy + Math.sin(pa) * pd + (k % 3 - 1) * e.w * 0.5 * u.x); fxc.fillStyle = s < 4 ? "#c8a0ff" : s < 8 ? "#6a3aa8" : "#2a1440"; fxc.fillRect(px0, py0, 1, 1); }   // むらさきの粒がうしろへ散る
+    var u = akU(e), L = e.lv, th = 6 + L * 2, fa = e.done ? Math.max(0, 1 - (e.t - e.tEnd) / 0.25) : 1, k, cx = e.x + u.x * e.d, cy = e.y + u.y * e.d;
+    if (fa > 0) {
+      for (k = 4; k >= 1; k--) { var bd = e.d - k * 7; if (bd < 0) continue; akCres(e.x + u.x * bd, e.y + u.y * bd, e.ang, e.w - k, Math.max(2, th - k), (0.55 - k * 0.11) * fa, true); }   // うしろに残るむらさきの影
+      akCres(cx, cy, e.ang, e.w, th, fa, false);
+      if (L >= 1) akCres(cx - u.x * 6, cy - u.y * 6, e.ang, e.w - 6, 2 + L, 0.8 * fa, false);   // Lv2 から：内がわにもう1本
+      fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = 0.35 * fa; fxc.fillStyle = "#7a3ac0"; for (k = -e.w; k <= e.w; k += 2) { var gl = Math.round(10 + L * 4 - Math.abs(k) * 0.4); for (var g2 = 2; g2 < gl; g2 += 2) fxc.fillRect(Math.round(cx - u.x * g2 - u.y * k), Math.round(cy - u.y * g2 + u.x * k), 1, 1); } fxc.restore();   // うしろのむらさきの光の筋
+    }
+    fxc.save(); var pf = Math.floor(e.t / 0.03); for (k = 0; k < 10 + L * 6; k++) { var age = ((pf + k * 5) % 14) / 14, side = k % 2 ? 1 : -1, sx = e.x + u.x * (e.d - age * 24) - u.y * side * e.w * (0.75 + age * 0.5), sy = e.y + u.y * (e.d - age * 24) + u.x * side * e.w * (0.75 + age * 0.5); if (e.done) { sx += (sx - cx) * (e.t - e.tEnd) * 3; sy += (sy - cy) * (e.t - e.tEnd) * 3; } fxc.globalAlpha = (1 - age) * (e.done ? fa : 1); fxc.fillStyle = k % 3 === 0 ? "#ffffff" : k % 3 === 1 ? "#c8a0ff" : "#5a2a98"; fxc.fillRect(Math.round(sx), Math.round(sy), 1, 1); }   // 三日月の両はしから光の粒が散る（消えるときは外へはじける）
     fxc.restore(); }
+  function akArcDraw(e, p) {   // 剣をふったところに、黒とむらさきの大きな弧がいっしゅん
+    var R = 20 + e.lv * 4; fxc.save(); fxc.globalAlpha = 1 - p; for (var k = -16; k <= 16; k++) { var a2 = e.ang + k / 16 * 1.4, tw = Math.round(4 * (1 - Math.abs(k) / 17)) + 1; for (var w = 0; w < tw; w++) { fxc.fillStyle = w === 0 ? "#e0c8ff" : w === 1 ? "#7a3ac0" : "#1c0c2c"; fxc.fillRect(Math.round(e.x + Math.cos(a2) * (R - w)), Math.round(e.y + Math.sin(a2) * (R - w)), 1, 1); } } fxc.restore(); }
   function akRingDraw(e, p) {   // 使ったとき：足もとから黒とむらさきの輪が広がる／当たったとき：むらさきの光が内へすいこまれて、最後に白い点
     var st = Math.min(3, Math.floor(p * 4)), i, r = e.inw ? Math.round((10 + e.lv * 3) * (1 - st / 4)) : Math.round(6 + st * (4 + e.lv)), n = Math.max(10, r * 5);
     fxc.save(); for (i = 0; i < n; i++) { var an = i / n * 6.2832; fxc.fillStyle = e.fire ? (i % 2 ? "#ffb040" : "#fff0c0") : i % 2 ? "#9a5ae0" : (e.inw ? "#e0c8ff" : "#1c0c2c");   /* プロミネンスは火の色 */ fxc.fillRect(Math.round(e.x + Math.cos(an) * r), Math.round(e.y + Math.sin(an) * r * (e.inw ? 1 : 0.5)), 1, 1); }
     if (e.inw && st === 3) { fxc.fillStyle = "#ffffff"; fxc.fillRect(Math.round(e.x) - 1, Math.round(e.y) - 1, 3, 3); }
+    if (e.inw && e.ang != null && st < 2) { var sl2 = 12 + e.lv * 4, pa2 = e.ang + 1.2; for (i = -sl2; i <= sl2; i++) { fxc.fillStyle = Math.abs(i) < sl2 * 0.4 ? "#ffffff" : "#b07af0"; fxc.fillRect(Math.round(e.x + Math.cos(pa2) * i), Math.round(e.y + Math.sin(pa2) * i), 1, st === 0 ? 2 : 1); } }   // 当たった敵をななめに斬る光の線
     fxc.restore(); }
   function promTick(dt) {   // 1/2 プロミネンス：柱が立った瞬間に範囲の敵へ1回、確率でやけど。やけどは2秒ごと
-    effects.forEach(function (e) { if (e.type !== "prom" || e.hit || e.t < PROM_HIT) return; e.hit = true; var any = false;
-      TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - e.x, dy = (q.y - e.y) / 0.6; if (dx * dx + dy * dy > (e.r + 6) * (e.r + 6)) return;
-        if (!hitTarget(t, e.dmg, e.lv, "fire", "magic", Math.atan2(dy, dx))) return; any = true;
+    effects.forEach(function (e) { if (e.type !== "prom") return; while (e.done < e.pts.length && e.t >= PROM_HIT + e.done * PROM_IV) { var pt = e.pts[e.done], rr = PROM_R[e.lv] * (pt.big ? 1.4 : 1), any = false; e.done++;
+      TARGETS.forEach(function (t, j) { if (inactive(t) || e.hitS.indexOf(j) >= 0) return; var q = tcenter(t), dx = q.x - pt.x, dy = (q.y + 6 - pt.y) / 0.6; if (dx * dx + dy * dy > (rr + 8) * (rr + 8)) return; e.hitS.push(j);   // 1体に1回（いちばんはじめに届いた柱で）
+        if (!hitTarget(t, e.dmg, e.lv, "fire", "magic", e.ang)) return; any = true;
         if (PROM_TEST || Math.random() < PROM_BRN[e.lv]) { if (!(t.brn > 0)) effects.push({ type: "brnMk", tg: t, t: 0, max: 60 }); t.brn = BRN_DUR; t.brnT = BRN_GAP; ekTxt(q.x, q.y - 26, "やけど", "#ffa060"); } });
-      if (any) freeze = Math.max(freeze, 4 + e.lv * 3); shake = Math.max(shake, 0.18 + e.lv * 0.08); });
+      if (any) freeze = Math.max(freeze, 3 + e.lv * 2); shake = Math.max(shake, pt.big ? 0.2 + e.lv * 0.08 : 0.08 + e.lv * 0.03); } });
     TARGETS.forEach(function (t) { if (!(t.brn > 0)) return; if (inactive(t)) { t.brn = 0; return; } t.brn -= dt; t.brnT -= dt;
       if (t.brnT <= 0 && t.brn > -0.05) { t.brnT = BRN_GAP; hitTarget(t, Math.max(1, Math.round((t.dummy ? 100 : t.max) * 0.03)), 0, null, "magic", null); }   // 訓練場の像は最大HPを100とみなす
       if (t.brn <= 0) t.brn = 0; }); }
@@ -3673,21 +3680,24 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (yy = 0; yy < hg; yy++) { var band = Math.floor((yy + fr * 4) / 6) % 2, top = yy > hg - 8 ? (yy - (hg - 8)) / 8 : 0, hw = Math.max(1, Math.round(wd / 2 * (1 - top * 0.6) + ((yy + fr * 3) % 10 < 5 ? 0 : 1)));
       for (xx = -hw; xx <= hw; xx++) { var q = Math.abs(xx) / hw; fxc.fillStyle = PAL[band][q < 0.25 ? 0 : q < 0.5 ? 1 : q < 0.8 ? 2 : 3]; fxc.fillRect(x + xx, y - yy, 1, 1); } }
     fxc.restore(); }
-  function promDraw(e) {
-    var t = e.t, L = e.lv, fr = Math.floor(t / 0.06), k, i;
-    if (t < PROM_HIT) {   // ため：地面が光り、輪が外から中へすぼまり、光のひびがのびる
-      var gp = Math.floor(t / PROM_HIT * 4) / 4; fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = 0.12 + gp * 0.3; fxc.fillStyle = "#ff6a20";
-      for (i = -e.r; i <= e.r; i++) { var hw0 = Math.round(Math.sqrt(Math.max(0, e.r * e.r - i * i)) * 0.5); if (i % 2 === 0) fxc.fillRect(e.x + i, e.y - hw0, 1, hw0 * 2); } fxc.restore();
-      for (k = 0; k < 3; k++) pmRing(e.x, e.y, e.r * (1 - ((Math.floor(t / 0.07) * 0.25 + k / 3) % 1)), k ? "#ffb040" : "#fff0c0", 0.9);
-      fxc.save(); fxc.fillStyle = "#fff0a0"; for (k = 0; k < 6 + L * 2; k++) { var ca = k / (6 + L * 2) * 6.2832 + 0.3, cl = Math.round(e.r * gp); for (i = 0; i < cl; i += 2) fxc.fillRect(Math.round(e.x + Math.cos(ca) * i), Math.round(e.y + Math.sin(ca) * i * 0.5), 1, 1); } fxc.restore();
-      return; }
-    var q2 = (t - PROM_HIT) / (e.max - PROM_HIT), up = Math.min(1, Math.floor((t - PROM_HIT) / 0.04) / 3), wd = Math.round(e.r * 0.9 * (q2 < 0.6 ? 1 : Math.max(0, 1 - (q2 - 0.6) / 0.4))), hg = Math.round(e.hgt * up), fa = q2 < 0.8 ? 1 : 1 - (q2 - 0.8) / 0.2;
-    if (q2 < 0.1) { fxc.save(); fxc.globalAlpha = (L === 2 ? 0.4 : 0.22) * (1 - q2 / 0.1); fxc.fillStyle = L === 2 ? "#ffe0a0" : "#ffffff"; fxc.fillRect(e.x - 900, e.y - 900, 1800, 1800); fxc.restore(); }   // 立った瞬間に画面が光る
-    pmColumn(e.x, e.y, wd, hg, fr, 0.9 * fa);
-    if (L === 2 && q2 > 0.08) { var sh = Math.round(e.hgt * 0.55 * Math.min(1, Math.floor((q2 - 0.08) * 20) / 3)); pmColumn(e.x - Math.round(e.r * 0.85), e.y + 2, Math.round(wd * 0.35), sh, fr + 2, 0.75 * fa); pmColumn(e.x + Math.round(e.r * 0.85), e.y + 2, Math.round(wd * 0.35), sh, fr + 4, 0.75 * fa); }   // Lv3：両わきにも細い柱
-    for (k = 0; k < 2 + L; k++) { var rq = (Math.floor(q2 / 0.06) * 0.2 + k / (2 + L)) % 1; pmRing(e.x, e.y, e.r * (0.6 + rq * 0.9), k % 2 ? "#ffb040" : "#ffffff", (1 - rq) * fa); }   // 足もとの輪が外へ
-    fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = fa; for (k = 0; k < 10 + L * 6; k++) { var pyk = (fr * 7 + k * 23) % (hg + 24), pxk = ((k * 37) % (wd + 16)) - ((wd + 16) >> 1); fxc.fillStyle = k % 3 ? "#ffd060" : "#ffffff"; fxc.fillRect(e.x + pxk, e.y - pyk, 1, pyk % 3 ? 1 : 2); } fxc.restore();   // 光の粒がのぼる
-  }
+  function promDraw(e) {   // 1-2：まず地面に光の線が前へ走り、その上に光の柱が手前から順にふき上がる。最後の1本は大きい（Lv3 は画面が光る）
+    var t = e.t, L = e.lv, fr = Math.floor(t / 0.06), k, i, n = e.pts.length; if (!n) return;
+    var last = e.pts[n - 1], lp = Math.min(1, Math.floor(t / PROM_HIT * 5) / 5), lx = e.x0 + (last.x - e.x0) * lp, ly = e.y0 + (last.y - e.y0) * lp, lfa = Math.max(0, 1 - Math.max(0, t - (PROM_HIT + n * PROM_IV)) / 0.4);
+    fxc.save(); fxc.globalCompositeOperation = "lighter"; var ll = Math.round(Math.sqrt((lx - e.x0) * (lx - e.x0) + (ly - e.y0) * (ly - e.y0))), ux = Math.cos(e.ang), uy = Math.sin(e.ang);
+    for (i = 0; i < ll; i++) { var jg = ((i * 7 + fr) % 5) - 2, gx = Math.round(e.x0 + ux * i - uy * jg * 0.6), gy = Math.round(e.y0 + uy * i + ux * jg * 0.6); fxc.globalAlpha = lfa * (i > ll - 6 ? 1 : 0.7); fxc.fillStyle = i > ll - 6 ? "#ffffff" : (i + fr) % 3 ? "#ffb040" : "#fff0a0"; fxc.fillRect(gx, gy, 1, 1); if (i % 3 === 0) { fxc.globalAlpha = 0.25 * lfa; fxc.fillStyle = "#ff6a20"; fxc.fillRect(gx - 1, gy - 1, 3, 3); } }   // 地面を走る光のひび
+    fxc.restore();
+    for (k = 0; k < n; k++) { var pt = e.pts[k], t0 = PROM_HIT + k * PROM_IV, life = pt.big ? 0.8 : 0.6, r = PROM_R[L] * (pt.big ? 1.4 : 1), hgt = Math.round(PROM_HGT[L] * (pt.big ? 1.45 : 1) * (0.85 + k * 0.05));
+      if (t < t0 - 0.12) continue;
+      if (t < t0) { var gq = (t - (t0 - 0.12)) / 0.12; pmRing(pt.x, pt.y, r * (1.2 - gq * 0.8), "#fff0c0", 0.9); pmRing(pt.x, pt.y, r * 0.5, "#ff8a28", gq); continue; }   // 立つ前：輪がすぼまる
+      var q = (t - t0) / life; if (q >= 1) continue;
+      var up = Math.min(1, (t - t0) / 0.06), wd = Math.round(r * 1.15 * (q < 0.55 ? 1 : Math.max(0, 1 - (q - 0.55) / 0.45))), hg = Math.round(hgt * up * (q < 0.7 ? 1 : 1 - (q - 0.7) / 0.6)), fa = q < 0.75 ? 1 : 1 - (q - 0.75) / 0.25;
+      if (q < 0.12) { fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = 0.6 * (1 - q / 0.12); fxc.fillStyle = "#ffffff"; for (i = -r - 4; i <= r + 4; i++) { var hw1 = Math.round(Math.sqrt(Math.max(0, (r + 4) * (r + 4) - i * i)) * 0.55); fxc.fillRect(pt.x + i, pt.y - hw1, 1, hw1 * 2); } fxc.restore(); }   // 立った瞬間の白い光
+      if (pt.big && q < 0.1) { fxc.save(); fxc.globalAlpha = (L === 2 ? 0.45 : 0.25) * (1 - q / 0.1); fxc.fillStyle = L === 2 ? "#ffe0a0" : "#ffffff"; fxc.fillRect(pt.x - 900, pt.y - 900, 1800, 1800); fxc.restore(); }   // 最後の1本：画面が光る
+      pmColumn(pt.x, pt.y, wd, hg, fr + k * 2, 0.92 * fa);
+      if (q < 0.5) { fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = 1 - q * 2; fxc.fillStyle = "#fff8d8"; var fw2 = Math.round(wd * (1.2 + q * 2)); for (i = -fw2; i <= fw2; i++) if ((i + fr) % 2 === 0) fxc.fillRect(pt.x + i, pt.y - hg - 1 - Math.round(Math.abs(i) * 0.3), 1, 1); fxc.restore(); }   // 柱のてっぺんが横に開く
+      for (i = 0; i < (pt.big ? 3 : 2); i++) { var rq = (q * 1.6 + i * 0.3) % 1; pmRing(pt.x, pt.y, r * (0.7 + rq * 1.1), i % 2 ? "#ffb040" : "#ffffff", (1 - rq) * fa); }   // 足もとの輪が外へ
+      fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = fa; for (i = 0; i < (pt.big ? 18 : 10) + L * 4; i++) { var pyk = (fr * 7 + i * 23 + k * 11) % (hg + 20), pxk = ((i * 37) % (wd * 2 + 14)) - wd - 7; fxc.fillStyle = i % 3 ? "#ffd060" : "#ffffff"; fxc.fillRect(pt.x + pxk, pt.y - pyk, 1, pyk % 3 ? 1 : 2); } fxc.restore();   // 光の粒がのぼる
+    } }
   function bauraDraw(e) {   // 1-1 保護者「ドットなのになめらかすぎる」：火の筋がらせんの形のまま、コマ送り（0.14秒ごと。1-1 保護者「半分くらいのスピードで」）で立ちのぼる。位置は1ドットにそろえる
     var m = null, pl = partyList(), i, k; for (i = 0; i < pl.length; i++) if (pl[i].ci === e.ci) m = pl[i]; if (!m) return;
     var L = e.lv, K = [3, 4, 5][L], fr = Math.floor(e.t / 0.14), cx = m.x + 8, by = m.y + 16, R = 9 + L * 2, H = 26 + L * 5, COL = ["#fff0a0", "#ffd040", "#ffa020", "#ff7010", "#e84010", "#b82008"], fa = Math.min(1, (e.max - e.t) / 0.4, e.t / 0.15);
