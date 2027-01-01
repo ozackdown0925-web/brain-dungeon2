@@ -6883,6 +6883,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   // ---- 仲間の技のため：技ボタンを押しているあいだ時間が動き、仲間がためる。はなすと出る（自分の技と同じ）----
   var allyCh = null, ACYC = 0.6;
+  function oCyc(o) { return o && o.sk && o.sk.lap ? o.sk.lap : ACYC; }   /* 1-2 保護者「指示で出すとすぐ Lv3 が出る」：命じた技のためも、操作したときと同じ技ごとの長さ（lap）に。前はどの技も 0.6 秒だった */
   function allyLv() { var t = allyCh.t; return t >= ACYC * 3 ? 3 : t >= ACYC * 2 ? 2 : t >= ACYC ? 1 : 0; }
   function popRestore() {
     if (document.documentElement.className !== "pop") return;
@@ -6897,9 +6898,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var o = a.order, C = CHARS[a.ci];
     if (!inBattle) { C.mp += lvMp(o.sk, o.lv); a.order = null; refreshCards(); return; }
     o.t += dt;
-    var lvNow = o.flat ? (o.t >= ACYC ? o.lv : 0) : Math.min(o.lv, Math.floor(o.t / ACYC)), done = o.t >= (o.flat ? ACYC : o.lv * ACYC);
+    var OC = oCyc(o), lvNow = o.flat ? (o.t >= OC ? o.lv : 0) : Math.min(o.lv, Math.floor(o.t / OC)), done = o.t >= (o.flat ? OC : o.lv * OC);
     if (lvNow > (o.shown || 0)) { o.shown = lvNow; }
-    var inReach = true, fireT2 = o.flat ? ACYC : o.lv * ACYC; o.fireT = fireT2;
+    var inReach = true, fireT2 = o.flat ? OC : o.lv * OC; o.fireT = fireT2;
     if (!selfSk(o.sk)) {
       var tgt = o.et && !inactive(o.et) ? o.et : nearestTarget(a.x + 8, a.y + 8, 999, { x: a.x + 8, y: a.y + 8 }, a);   // 12-19 えらんだ敵がいればその敵へ
       if (tgt) {
@@ -6924,8 +6925,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function drawAllyCharge(a) {
     var o = a.order; if (!o) return;
-    var lv = o.flat ? (o.t >= ACYC ? o.lv : 0) : Math.min(o.lv, Math.floor(o.t / ACYC)), prog = lv >= o.lv ? 1 : (o.t - lv * ACYC) / ACYC, c = { x: a.x + 8, y: a.y + 10 }, R = big ? 15 : 12;
-    fxRing(c.x, c.y, R, Math.min(1, o.t / (o.flat ? ACYC : ACYC * o.lv)), SKCOL[o.lv - 1], null, lv >= o.lv && Math.floor(o.t * 10) % 2 === 0);   // えらんだ Lv の色1つで1周
+    var OC = oCyc(o), lv = o.flat ? (o.t >= OC ? o.lv : 0) : Math.min(o.lv, Math.floor(o.t / OC)), prog = lv >= o.lv ? 1 : (o.t - lv * OC) / OC, c = { x: a.x + 8, y: a.y + 10 }, R = big ? 15 : 12;
+    fxRing(c.x, c.y, R, Math.min(1, o.t / (o.flat ? OC : OC * o.lv)), SKCOL[o.lv - 1], null, lv >= o.lv && Math.floor(o.t * 10) % 2 === 0);   // えらんだ Lv の色1つで1周
     var lab = o.sk.name + " Lv" + o.lv;
     ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#1a1420"; ctx.fillText(lab, c.x + 1, a.y - (big ? 17 : 9)); ctx.fillStyle = "#a8f0b0"; ctx.fillText(lab, c.x, a.y - (big ? 18 : 10));
   }
