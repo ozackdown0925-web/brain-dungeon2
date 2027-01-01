@@ -2919,6 +2919,16 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         flameWall(e);
       } else if (e.type === "fbomb") {   // 12-31 フレアボム（12-31 保護者：火の絵の使い回しはやめる）：白い輪が広がり、その中で光の小爆発がつづき、最後にまん中が大きく光る
         fbombDraw(e, p);
+      } else if (e.type === "baura") {   // 1-1 バーニング：円柱のまわりを、ななめ（らせん）に立ちのぼる火の筋。頭は黄、うしろはだいだい→赤。うしろ側はうすく
+        if (CHARS[e.ci] && CHARS[e.ci].burn > 0) bauraDraw(e);
+      } else if (e.type === "ember") {   // 1/1 バーニング：上へのぼる光の粒（白→黄→だいだい→赤）
+        var ey = e.y - p * (18 + e.lv * 6), ex = e.x + e.vx * p + Math.sin(e.t * 18 + e.x) * 1.2; fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = 1 - p * 0.7; fxc.fillStyle = p < 0.2 ? "#ffffff" : p < 0.45 ? "#ffe070" : p < 0.75 ? "#ff9a3a" : "#e0442a"; var es = p < 0.55 ? 2 : 1; fxc.fillRect(Math.round(ex), Math.round(ey), es, es); fxc.restore();
+      } else if (e.type === "burnRing") {   // 足もとの熱の輪
+        fbRing(e.x, e.y, e.r + p * 4, p < 0.4 ? "#ffa030" : "#e0401a", 0.8 * (1 - p)); fbRing(e.x, e.y, e.r - 2 + p * 3, "#ff6a10", 0.4 * (1 - p));
+      } else if (e.type === "burnOn") {   // まとう瞬間：足もとから輪が広がり、光がはじける
+        fbFlash(e.x, e.y, 12 + e.lv * 3, Math.min(0.99, p * 1.4), e.lv === 2); fbRing(e.x, e.y + 6, (10 + e.lv * 3) * (0.4 + p), "#ffffff", 1 - p);
+      } else if (e.type === "burnHit") {   // ふれた敵に当たったときの小さな光
+        fbFlash(e.x, e.y, 7 + e.lv * 2, Math.min(0.99, p), false);
       } else if (e.type === "parring") {   // 12-19 パリィ：中心から白い輪が広がる
         fxRing(e.x, e.y, e.r * (0.3 + 0.7 * Math.min(1, p * 1.6)), 1, "#ffffff", null, false, { track: false, a: 1 - p, w: 2.4 });
       } else if (e.type === "healring") {
@@ -3026,6 +3036,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var SUIRYU_N = [2, 3, 4], SUIRYU_DMG = [12, 12, 13], SUIRYU_STEP = [16, 16, 16];   // 振る回数・1回のダメージ（倍率 0.5/0.5/0.55＝合計 1/1.5/2.2）・1回ですべる長さ（ドット）
   var FBOMB = { g: [30, 40, 50], name: "フレアボム", lap: 1.0, max: 3, cd: [10, 10, 10], fx: "fbomb", mv: 0, mp: 9, ps: 0.5, tg: "enemy", el: "fire", spell: true };   // 12-31 火の中級の術（毎晩の術）。敵のまわりに爆発がつづき、最後にまん中で大きな爆発
   var FBOMB_DMG = [36, 53, 72], FBOMB_R = [30, 36, 42], FBOMB_N = [3, 4, 5];   // 倍率 1.5/2.2/3（シート）・まん中の爆発の範囲（中）・まわりの小さな爆発の数（Lv で大きく＝12-29 の決まり）
+  var BURN = { g: [25, 35, 45], name: "バーニング", lap: 0.8, max: 3, cd: [12, 12, 12], fx: "burn", mv: 0, mp: 8, ps: 0.4, tg: "self", el: "fire", spell: true };   // 1/1 火の中級の術（毎晩の術）：炎をまとってふれた敵にダメージ（12-27 保護者「触れたときにダメージ」）
+  var BURN_DUR = [6, 8, 10], BURN_DMG = [4, 5, 7], BURN_R = [20, 22, 24], BURN_GAP = 1.0;   // まとう秒・1回のダメージ（1-1 保護者「ずっと当たると強すぎ」：まとっているあいだずっとふれて合計 24/40/70＝フレアボムくらいまで）・ふれる長さ（ドット）・同じ敵にまた当たるまでの秒
   var FIRE = { g: [15, 25, 35], name: "火の玉", lap: 0.5, max: 3, cd: [2.5, 3, 3.5], fx: "fire", mv: 0, mp: 6, tg: "enemy" };
   // 12-27 ユーザー案：種族・装備に関係なく Lv で使える技。Lv1＝応急処置（自分の HP を少し回復）。技のセット6つの1つに入れる
   var AID = { g: [10], name: "応急処置", lap: 0.4, max: 1, cd: [8], fx: "aid", mv: 0, mp: 3, tg: "self" };
@@ -3076,7 +3088,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   SKILLS = {
     swordA: [SUIRYU, IAI, SKILLS.sword[3]], swordB: [SKILLS.sword[5], SKILLS.sword[1], AID],   /* 12-31 水流剣を足したので、とびかかりをはずしパリィを B へ */   /* 12-29 応急処置は Lv1 でだれでも使う技なのでのこす（突進斬りのかわり） */   /* 毎晩の試し：A＝その夜の技・決まった技 */   /* 12-27 6つの枠がうまっているので、試作ではパリィのかわりに応急処置 */
     bowA: SKILLS.bow, bowB: [SKILLS.bow[2], AID, null],
-    staffA: [FBOMB, FWALL, FIREJ], staffB: [HEAL, AID, null]
+    staffA: [BURN, FBOMB, FIREJ], staffB: [FWALL, HEAL, AID]
   };
   var WNAME = { sword: "剣", bow: "弓", staff: "杖" };
   var WITEM = { sword: "鋼の剣", bow: "狩人の弓", staff: "樫の杖" };   // 12-25 試作の仮の武器の名前（技の札の上の段）
@@ -3457,6 +3469,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     } else if (d.fx === "fbomb") {   // 12-31 フレアボム：相手のまわりに小さな爆発がつづき、最後にまん中で大きな爆発（そこでダメージ）
       var bt = et || (typeof defaultEnemy === "function" ? defaultEnemy() : null), bq = bt ? tcenter(bt) : { x: c.x + P.ax * 60, y: c.y + P.ay * 60 };
       effects.push({ type: "fbomb", x: bq.x, y: bq.y, lv: L, n: FBOMB_N[L], r: FBOMB_R[L], dmg: FBOMB_DMG[L], t: 0, max: 0.95 + L * 0.15, hitAt: 0.12 + FBOMB_N[L] * 0.07, a0: Math.random() * 6.28 });
+    } else if (d.fx === "burn") {   // 1/1 バーニング：自分に炎をまとう
+      var BC = CHARS[ctrl]; BC.burn = BURN_DUR[L]; BC.burnLv = L; BC.bh = {}; BC.bfx = 0; effects.push({ type: "baura", ci: ctrl, lv: L, t: 0, max: BURN_DUR[L] });
+      var bc0 = pcenter(); effects.push({ type: "burnOn", x: bc0.x, y: bc0.y + 2, lv: L, t: 0, max: 0.5 });
+      shake = Math.max(shake, 0.06 + L * 0.03);
     } else if (d.fx === "fire") {
       var fmax = 200; if (et) { var tq = tcenter(et), fdx = tq.x - c.x, fdy = tq.y - c.y; fmax = Math.max(200, Math.sqrt(fdx * fdx + fdy * fdy) + 30); }   // えらんだ敵が遠くても とどく
       arrows.push({ x: c.x + P.ax * 8, y: c.y + P.ay * 8, vx: P.ax * 170, vy: P.ay * 170, dist: 0, max: fmax, dmg: [16, 26, 40][L], lv: L, pierce: false, hit: [], fire: true });
@@ -3631,7 +3647,24 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (cp < 0.5) { var fl = Math.round(e.r * 2.4 * (1 - cp * 1.6)), fw = cp < 0.25 ? 2 : 1; fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = 1 - cp * 2; fxc.fillStyle = "#ffffff"; fxc.fillRect(Math.round(e.x - fl), Math.round(e.y) - (fw >> 1), fl * 2, fw); fxc.fillRect(Math.round(e.x) - (fw >> 1), Math.round(e.y - fl * 0.6), fw, Math.round(fl * 1.2)); fxc.restore(); }
     }
   }
-  function fwallTick(dt) { fbombTick();   // 12-30 フレイムウォール：0.5秒ごとに、壁にふれている敵に火のダメージ（はじめの1回はすぐ）
+  function bauraDraw(e) {   // 1-1 保護者「ドットなのになめらかすぎる」：火の筋がらせんの形のまま、コマ送り（0.14秒ごと。1-1 保護者「半分くらいのスピードで」）で立ちのぼる。位置は1ドットにそろえる
+    var m = null, pl = partyList(), i, k; for (i = 0; i < pl.length; i++) if (pl[i].ci === e.ci) m = pl[i]; if (!m) return;
+    var L = e.lv, K = [3, 4, 5][L], fr = Math.floor(e.t / 0.14), cx = m.x + 8, by = m.y + 16, R = 9 + L * 2, H = 26 + L * 5, COL = ["#fff0a0", "#ffd040", "#ffa020", "#ff7010", "#e84010", "#b82008"], fa = Math.min(1, (e.max - e.t) / 0.4, e.t / 0.15);
+    fxc.save();
+    for (k = 0; k < K; k++) {
+      var st = (fr + Math.round(k * 7 / K)) % 7, hq = st / 6 * 1.3, a0 = k / K * 6.2832 + fr * 0.22, lastX = null, lastY = null;
+      for (var s2 = 0; s2 <= 26; s2++) { var q = hq - s2 * 0.02; if (q < 0 || q > 1) continue; var an = a0 + q * 2.2, sn = Math.sin(an), x = Math.round(cx + Math.cos(an) * R * (1 - q * 0.3)), y = Math.round(by - q * H + sn * R * 0.4); if (x === lastX && y === lastY) continue; lastX = x; lastY = y; fxc.globalAlpha = (sn < 0 ? 0.45 : 1) * fa; fxc.fillStyle = COL[Math.min(COL.length - 1, Math.floor(s2 / 4.5))]; fxc.fillRect(x, y, s2 < 18 ? 2 : 1, s2 < 5 ? 2 : 1); }
+    }
+    fxc.restore();
+  }
+  function burnTick(dt) {   // 1/1 バーニング：まとっている人のまわりの敵に当てる＋光の粒
+    partyList().forEach(function (m) { var C = CHARS[m.ci]; if (!(C.burn > 0)) return; C.burn -= dt; var L = C.burnLv || 0, cx = m.x + 8, cy = m.y + 8, k;
+      for (k in C.bh) if (C.bh[k] > 0) C.bh[k] -= dt;
+      C.bfx = (C.bfx || 0) + dt; if (C.bfx >= 0.08) { C.bfx = 0;   /* 1-1 保護者：円柱のまわりを火の筋がななめに立ちのぼる */ if (Math.random() < 0.35) effects.push({ type: "burnRing", x: cx, y: cy + 7, r: 9 + L * 2, t: 0, max: 0.3 }); }
+      TARGETS.forEach(function (t, j) { if (inactive(t) || (C.bh[j] || 0) > 0) return; var q = tcenter(t), dx = q.x - cx, dy = (q.y - cy) / 0.8; if (dx * dx + dy * dy > BURN_R[L] * BURN_R[L]) return; C.bh[j] = BURN_GAP; HITBY = m.me ? -1 : m.ci; if (hitTarget(t, BURN_DMG[L], L, "fire", "magic", Math.atan2(dy, dx))) effects.push({ type: "burnHit", x: (q.x + cx) / 2, y: (q.y + cy) / 2, lv: L, t: 0, max: 0.3 }); HITBY = -1; });
+      if (C.burn <= 0) C.burn = 0; });
+  }
+  function fwallTick(dt) { fbombTick(); burnTick(dt);   // 12-30 フレイムウォール：0.5秒ごとに、壁にふれている敵に火のダメージ（はじめの1回はすぐ）
     effects.forEach(function (e) { if (e.type !== "fwall") return; e.tick -= dt; if (e.tick > 0) return; e.tick = 0.25; var ux = Math.cos(e.ang), uy = Math.sin(e.ang);
       TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - e.x, dy = (q.y - e.y) / 0.78, d = Math.sqrt(dx * dx + dy * dy), da = Math.abs(Math.atan2(dy, dx) - e.ang); if (da > Math.PI) da = Math.PI * 2 - da; if (Math.abs(d - fwR(e)) <= 12 && (e.span >= 6.2 || da <= e.span / 2 + 0.15)) hitTarget(t, e.dmg, e.lv, "fire", "magic", Math.atan2(dy, dx)); }); });
   }
@@ -3749,9 +3782,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       }
       if (M.t < M.n * M.seg) {   // すべる（ゆれの向きへ）
         var mv = SUIRYU_STEP[L] / M.seg * dt, md = M.sd != null ? M.sd : ang; P.leanX = Math.round(Math.cos(md) * 2);
-        var snx = P.x + Math.cos(md) * mv, sny = P.y + Math.sin(md) * mv, scc = pcenter(), snear = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), qx = q.x - scc.x, qy = q.y - scc.y; if (qx * qx + qy * qy < 14 * 14) snear = true; });   /* 12-31 敵のまん中まで来たらそれより先へはすべらない（全部の振りが当たるように） */ if (!snear && !iaiSolid(snx, sny)) { P.x = snx; P.y = sny; P.fx = P.x; P.fy = P.y; }   /* 敵の体は通りぬける（壁では止まる） */
+        var snx = P.x + Math.cos(md) * mv, sny = P.y + Math.sin(md) * mv, scc = pcenter(), snear = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), qx = q.x - scc.x, qy = q.y - scc.y; if (qx * qx + qy * qy < 14 * 14) snear = true; });   /* 12-31 敵のまん中まで来たらそれより先へはすべらない（全部の振りが当たるように） */ if (!snear && !iaiSolid(snx, sny) && !blocked(Math.round(snx), Math.round(sny)))   /* 1-1 保護者「終わったあと別の場所にワープ」：敵の体のマスには入らない */ { P.x = snx; P.y = sny; P.fx = P.x; P.fy = P.y; }   /* 敵の体は通りぬける（壁では止まる） */
         M.wt += dt; if (M.wt >= 0.03) { M.wt = 0; ghost(0.34 + L * 0.04, "water"); }   /* 12-31 保護者：水のドット絵はやめ、水の色の残像で */
-      } else { P.leanX = 0; if (!M.out) { M.out = true; P.x = Math.round(P.x); P.y = Math.round(P.y); if (blocked(P.x, P.y)) { var ox0 = P.x, oy0 = P.y, ok = false; for (var orr = 2; orr <= 32 && !ok; orr += 2) for (var oa = 0; oa < 16 && !ok; oa++) { var oxx = Math.round(ox0 + Math.cos(oa / 16 * 6.283) * orr), oyy = Math.round(oy0 + Math.sin(oa / 16 * 6.283) * orr); if (!blocked(oxx, oyy)) { P.x = oxx; P.y = oyy; ok = true; } } } P.fx = P.x; P.fy = P.y; } }   /* 12-31 保護者「水流剣のあと動きがおかしい」：敵の体の中で止まると動けなくなるので、いちばん近いあいた所へ出す */
+      } else { P.leanX = 0; if (!M.out) { M.out = true; P.x = Math.round(P.x); P.y = Math.round(P.y); var obk = 0, obx = -Math.cos(M.sd != null ? M.sd : ang), oby = -Math.sin(M.sd != null ? M.sd : ang); while (blocked(P.x, P.y) && obk++ < 8) { P.x = Math.round(P.x + obx * 2); P.y = Math.round(P.y + oby * 2); }   /* それでも体の中なら、来た方へ少しずつもどす（遠くへ飛ばさない） */ P.fx = P.x; P.fy = P.y; } }   /* 12-31 保護者「水流剣のあと動きがおかしい」：敵の体の中で止まると動けなくなるので、いちばん近いあいた所へ出す */
     } else if (M.k === "spin") {
       // 向き（下→左→上→右）を速く切りかえる＋武器が回る。0.15秒ごとに まわりの敵に当たる
       M.face = FACES[Math.floor(M.t / 0.06) % 4];
@@ -3935,7 +3968,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var BTNF = true;
   function hx3(h) { return parseInt(h.substr(1, 2), 16) + "," + parseInt(h.substr(3, 2), 16) + "," + parseInt(h.substr(5, 2), 16); }
   function skTint(d) {
-    if (d.fx === "fire" || d.fx === "fireJ" || d.fx === "fwall" || d.fx === "fbomb") return ["255,170,110", "150,50,20"];
+    if (d.fx === "fire" || d.fx === "fireJ" || d.fx === "fwall" || d.fx === "fbomb" || d.fx === "burn") return ["255,170,110", "150,50,20"];
     if (d.fx === "heal") return ["150,240,180", "30,120,70"];
     var w = curSet.replace(/[AB]$/, "");
     if (w === "bow") return ["190,230,130", "70,110,30"];
@@ -7777,7 +7810,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (NP && NP.k === "itT") NP = { k: "it", pg: NP.pg || 0 };
     else if (NP && NP.k === "oT") NP = { k: "sk", ci: NP.ci };
     else if (NP) NP = null;
-    else if (armWait()) { setArm(null); NP = { k: "sk" }; }
+    else if (armWait()) { setArm(null); NP = { k: "sk", ci: ctrl }; }   /* 1-1 保護者「技をえらんで もどると止まる」：ci がないと仲間の一覧を作るところで毎コマ止まっていた */
     nKey = ""; atkShown = "x"; refreshCards();
   }
   function nPickSk(k) {
