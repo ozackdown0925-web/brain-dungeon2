@@ -2998,10 +2998,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var SUIRYU_N = [2, 3, 4], SUIRYU_DMG = [12, 12, 13], SUIRYU_STEP = [16, 16, 16];   // 振る回数・1回のダメージ（倍率 0.5/0.5/0.55＝合計 1/1.5/2.2）・1回ですべる長さ（ドット）
   var FBOMB = { g: [30, 40, 50], name: "フレアボム", lap: 1.0, max: 3, cd: [10, 10, 10], fx: "fbomb", mv: 0, mp: 9, ps: 0.5, tg: "enemy", el: "fire", spell: true };   // 12-31 火の中級の術（毎晩の術）。敵のまわりに爆発がつづき、最後にまん中で大きな爆発
   var FBOMB_DMG = [36, 53, 72], FBOMB_R = [30, 36, 42], FBOMB_N = [3, 4, 5];   // 倍率 1.5/2.2/3（シート）・まん中の爆発の範囲（中）・まわりの小さな爆発の数（Lv で大きく＝12-29 の決まり）
-  var AUTOP = 0, AUTOP_P = [0.1, 0.15, 0.2], AUTOP_CD = 2, AP_TEST = false;   // 1/1 オートパリィ（パッシブ）：-1＝なし。受けたときの確率 10/15/20%・1回出たら次まで2秒（数字は Claude の案）。AP_TEST＝試しで100%
-  function apRoll(C) { var w = C.wpns ? C.wpns[C.w || 0] : ""; if (AUTOP < 0 || w !== "sword" || (C.apcd || 0) > 0) return false; if (!(AP_TEST || Math.random() < AUTOP_P[AUTOP])) return false; C.apcd = AUTOP_CD; return true; }
   var BURN = { g: [25, 35, 45], name: "バーニング", lap: 0.8, max: 3, cd: [12, 12, 12], fx: "burn", mv: 0, mp: 8, ps: 0.4, tg: "self", el: "fire", spell: true };   // 1/1 火の中級の術（毎晩の術）：炎をまとってふれた敵にダメージ（12-27 保護者「触れたときにダメージ」）
   var BURN_DUR = [6, 8, 10], BURN_DMG = [4, 5, 7], BURN_R = [20, 22, 24], BURN_GAP = 1.0;   // まとう秒・1回のダメージ（1-1 保護者「ずっと当たると強すぎ」：まとっているあいだずっとふれて合計 24/40/70＝フレアボムくらいまで）・ふれる長さ（ドット）・同じ敵にまた当たるまでの秒
+  var AUTOP = 0, AUTOP_P = [0.1, 0.15, 0.2], AUTOP_CD = 2, AP_TEST = false;   // 1/1 オートパリィ（パッシブ）：-1＝なし。受けたときの確率 10/15/20%・1回出たら次まで2秒（数字は Claude の案）。AP_TEST＝試しで100%
+  function apRoll(C) { var w = C.wpns ? C.wpns[C.w || 0] : ""; if (AUTOP < 0 || w !== "sword" || (C.apcd || 0) > 0) return false; if (!(AP_TEST || Math.random() < AUTOP_P[AUTOP])) return false; C.apcd = AUTOP_CD; return true; }
   var FIRE = { g: [15, 25, 35], name: "火の玉", lap: 0.5, max: 3, cd: [2.5, 3, 3.5], fx: "fire", mv: 0, mp: 6, tg: "enemy" };
   // 12-27 ユーザー案：種族・装備に関係なく Lv で使える技。Lv1＝応急処置（自分の HP を少し回復）。技のセット6つの1つに入れる
   var AID = { g: [10], name: "応急処置", lap: 0.4, max: 1, cd: [8], fx: "aid", mv: 0, mp: 3, tg: "self" };
@@ -3745,9 +3745,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       }
       if (M.t < M.n * M.seg) {   // すべる（ゆれの向きへ）
         var mv = SUIRYU_STEP[L] / M.seg * dt, md = M.sd != null ? M.sd : ang; P.leanX = Math.round(Math.cos(md) * 2);
-        var snx = P.x + Math.cos(md) * mv, sny = P.y + Math.sin(md) * mv, scc = pcenter(), snear = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), qx = q.x - scc.x, qy = q.y - scc.y; if (qx * qx + qy * qy < 14 * 14) snear = true; });   /* 12-31 敵のまん中まで来たらそれより先へはすべらない（全部の振りが当たるように） */ if (!snear && !iaiSolid(snx, sny)) { P.x = snx; P.y = sny; P.fx = P.x; P.fy = P.y; }   /* 敵の体は通りぬける（壁では止まる） */
+        var snx = P.x + Math.cos(md) * mv, sny = P.y + Math.sin(md) * mv, scc = pcenter(), snear = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), qx = q.x - scc.x, qy = q.y - scc.y; if (qx * qx + qy * qy < 14 * 14) snear = true; });   /* 12-31 敵のまん中まで来たらそれより先へはすべらない（全部の振りが当たるように） */ if (!snear && !iaiSolid(snx, sny) && !blocked(Math.round(snx), Math.round(sny)))   /* 1-1 保護者「終わったあと別の場所にワープ」：敵の体のマスには入らない */ { P.x = snx; P.y = sny; P.fx = P.x; P.fy = P.y; }   /* 敵の体は通りぬける（壁では止まる） */
         M.wt += dt; if (M.wt >= 0.03) { M.wt = 0; ghost(0.34 + L * 0.04, "water"); }   /* 12-31 保護者：水のドット絵はやめ、水の色の残像で */
-      } else { P.leanX = 0; if (!M.out) { M.out = true; P.x = Math.round(P.x); P.y = Math.round(P.y); if (blocked(P.x, P.y)) { var ox0 = P.x, oy0 = P.y, ok = false; for (var orr = 2; orr <= 32 && !ok; orr += 2) for (var oa = 0; oa < 16 && !ok; oa++) { var oxx = Math.round(ox0 + Math.cos(oa / 16 * 6.283) * orr), oyy = Math.round(oy0 + Math.sin(oa / 16 * 6.283) * orr); if (!blocked(oxx, oyy)) { P.x = oxx; P.y = oyy; ok = true; } } } P.fx = P.x; P.fy = P.y; } }   /* 12-31 保護者「水流剣のあと動きがおかしい」：敵の体の中で止まると動けなくなるので、いちばん近いあいた所へ出す */
+      } else { P.leanX = 0; if (!M.out) { M.out = true; P.x = Math.round(P.x); P.y = Math.round(P.y); var obk = 0, obx = -Math.cos(M.sd != null ? M.sd : ang), oby = -Math.sin(M.sd != null ? M.sd : ang); while (blocked(P.x, P.y) && obk++ < 8) { P.x = Math.round(P.x + obx * 2); P.y = Math.round(P.y + oby * 2); }   /* それでも体の中なら、来た方へ少しずつもどす（遠くへ飛ばさない） */ P.fx = P.x; P.fy = P.y; } }   /* 12-31 保護者「水流剣のあと動きがおかしい」：敵の体の中で止まると動けなくなるので、いちばん近いあいた所へ出す */
     } else if (M.k === "spin") {
       // 向き（下→左→上→右）を速く切りかえる＋武器が回る。0.15秒ごとに まわりの敵に当たる
       M.face = FACES[Math.floor(M.t / 0.06) % 4];
@@ -7727,7 +7727,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (NP && NP.k === "itT") NP = { k: "it", pg: NP.pg || 0 };
     else if (NP && NP.k === "oT") NP = { k: "sk", ci: NP.ci };
     else if (NP) NP = null;
-    else if (armWait()) { setArm(null); NP = { k: "sk" }; }
+    else if (armWait()) { setArm(null); NP = { k: "sk", ci: ctrl }; }   /* 1-1 保護者「技をえらんで もどると止まる」：ci がないと仲間の一覧を作るところで毎コマ止まっていた */
     nKey = ""; atkShown = "x"; refreshCards();
   }
   function nPickSk(k) {
