@@ -8,93 +8,89 @@
 html{-webkit-text-size-adjust:100%}
 *{box-sizing:border-box}
 html,body{height:100%;overflow:hidden}
-body{display:flex;align-items:center;margin:0;background:#12141c;color:#e8e6df;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;font-size:14px;-webkit-user-select:none;user-select:none}
-button{font-family:inherit}
-.app{display:grid;grid-template-columns:96px 1fr 190px;grid-template-rows:34px 1fr;grid-template-areas:"ch top side" "ch slots side";gap:6px;padding:6px;height:100%;width:100%;max-width:1100px;max-height:560px;margin:0 auto}
-.panel{background:rgba(40,44,60,.82);border:1px solid #5a6080;border-radius:8px;padding:6px}
-.ch{grid-area:ch;display:flex;flex-direction:column;gap:5px}
-.topb{grid-area:top;display:flex;gap:6px;align-items:center}
-.slots{grid-area:slots;display:flex;flex-direction:column;gap:5px;min-height:0}
-.side{grid-area:side;align-self:start;display:flex;flex-direction:column;gap:5px;min-height:0}
-.tab{padding:0 12px;height:32px;line-height:30px;border:1px solid #5a6080;border-radius:6px;background:#1c2030;color:#cfcbbf;cursor:pointer;text-align:center;white-space:nowrap}
+body{margin:0;display:flex;align-items:center;background:#12141c;color:#e8e6df;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;font-size:14px;-webkit-user-select:none;user-select:none}
+button{font-family:inherit;font-size:inherit;color:inherit}
+.app{display:grid;grid-template-columns:168px 1fr;grid-template-rows:auto 1fr;gap:6px;padding:6px;width:100%;height:100%;max-width:1000px;max-height:480px;margin:0 auto}
+.top{grid-column:1 / 3;display:flex;gap:5px;align-items:center}
+.tab{height:32px;padding:0 10px;border:1px solid #5a6080;border-radius:6px;background:#1c2030;color:#cfcbbf;cursor:pointer;white-space:nowrap}
 .tab.on{background:#3a4366;color:#fff;border-color:#c9a94a}
-.ch .tab{flex:0 0 auto;height:44px;line-height:42px}
-.mode{margin-left:auto;color:#9aa0b8;font-size:13px;white-space:nowrap}
-.mode b{color:#f0d890;font-weight:normal}
-.try{height:32px;padding:0 12px;border:1px solid #6a78a8;border-radius:6px;background:#2c3450;color:#ddd;cursor:pointer}
-.lb{font-size:11.5px;color:#f0d890;margin:2px 0 0}
-.bt{flex:1 1 0;min-height:0;max-height:52px;padding:0 8px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;color:#ddd;cursor:pointer;text-align:left;font-size:13.5px;white-space:nowrap}
+.tab.chr{width:calc(8em + 22px);padding:0 10px}
+.sp{flex:1}
+.try{background:#2c3450;border-color:#6a78a8}
+.left{display:flex;flex-direction:column;gap:4px;background:rgba(40,44,60,.82);border:1px solid #5a6080;border-radius:8px;padding:6px;min-height:0}
+.lb{display:flex;justify-content:space-between;font-size:11.5px;color:#f0d890;line-height:16px}
+.lb span{color:#9aa0b8}
+.bt{flex:1 1 30px;max-height:40px;min-height:26px;padding:0 8px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;text-align:left;white-space:nowrap}
 .bt.on{border-color:#e6c25a;background:#3a3a28;color:#fff}
 .bt.rec{text-align:center;background:#2c3450;border-color:#6a78a8}
-.saves{display:flex;gap:4px;flex:1 1 0;max-height:52px}
-.saves .bt{text-align:center;padding:0 2px;font-size:12.5px;max-height:none}
+.saves{display:flex;gap:4px;flex:1 1 30px;max-height:40px;min-height:26px}
+.saves .bt{text-align:center;padding:0;max-height:none;font-size:12.5px}
 .saves .bt.empty{color:#6a7090}
-.slot{flex:1 1 0;min-height:0;max-height:72px;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:6px;background:#1c2030;border:1px solid #333a52;cursor:pointer}
-.slot.sel{border-color:#8fb7ff}
+.slots{display:flex;flex-direction:column;gap:4px;min-height:0}
+.slot{flex:1 1 0;min-height:0;max-height:64px;display:flex;align-items:center;gap:5px;padding:3px 5px;border-radius:6px;background:#1c2030;border:1px solid #333a52}
 .slot.hit{border-color:#e6c25a;background:#2a2a1c}
-.slot.dis .c,.slot.dis .a{color:#6a6f88;text-decoration:line-through}
-.slot.emp .c{color:#5a6080}
-.slot.else{cursor:default;background:#181b28}
-.n{width:16px;color:#9aa0b8;font-family:monospace;text-align:center}
-.kw{color:#8fb7ff;font-size:12px;white-space:nowrap}
-.c{flex:1.2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.a{flex:1;min-width:0;color:#d8c8ff;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.note{font-size:11px;color:#c98a4a;white-space:nowrap}
-.mk{width:14px;text-align:center;font-weight:bold;color:#e6c25a}
+.slot.else{background:#181b28}
+.n{width:14px;color:#9aa0b8;font-family:monospace;text-align:center;flex:none}
+.kw{color:#8fb7ff;font-size:12px;white-space:nowrap;flex:none}
+.pk{height:100%;max-height:44px;min-width:0;padding:0 8px;border:1px solid #4a5272;border-radius:5px;background:#252a3e;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk.c{flex:1.15}.pk.a{flex:1;background:#2b2742;border-color:#5a4d88;color:#e2d6ff}
+.pk.ph{color:#5f6688}
+.pk.dis{color:#6a6f88;text-decoration:line-through}
+.mv{width:30px;height:100%;max-height:44px;flex:none;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;padding:0;font-size:11px;color:#aab}
+.mv:disabled{opacity:.25}
+.mk{width:14px;flex:none;text-align:center;font-weight:bold;color:#e6c25a}
 .mk.x{color:#666}.mk.s{color:#c98a4a}
-/* 縦向き（見本を縦で見たとき） */
+.else .a{flex:2.15;padding:0 8px;color:#e2d6ff}
+@media (min-height:500px) and (orientation:landscape){.left{align-self:start}.bt,.saves{flex:none;height:40px}.saves .bt{flex:1 1 0}}
+/* 縦向き */
 @media (orientation:portrait){
-  .app{grid-template-columns:1fr;grid-template-rows:38px 34px 1fr auto;grid-template-areas:"ch" "top" "slots" "side";max-height:none}
-  .ch{flex-direction:row}.ch .tab{flex:1;height:36px;line-height:34px}
-  .side{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-  .side .lb{grid-column:1 / 3}
-  .side .bt{height:38px;max-height:none}
-  .saves{grid-column:1 / 3;height:38px}
-  .side .bt.rec{grid-column:1 / 3}
+  .app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;max-height:560px}
+  .top{grid-column:1;flex-wrap:wrap}
+  .top .chr{flex:1;width:auto}
+  .left{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .left .lb,.left .rec,.left .saves{grid-column:1 / 3}
+  .left .bt,.left .saves{height:34px;max-height:none}
 }
-/* ウィンドウ */
+/* ポップアップ */
 .ov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:6px}
 .ov.open{display:flex}
-.win{background:#262b40;border:1px solid #8a90b8;border-radius:8px;padding:8px;width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;gap:6px}
-.wt{display:flex;align-items:center;gap:8px;color:#f0d890;font-size:13px}
-.wt .pv{flex:1;color:#ddd;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.lists{display:flex;gap:6px;min-height:0;flex:1}
-.list{flex:1;display:grid;grid-auto-rows:1fr;gap:3px;min-height:0}
-.list.two{grid-template-columns:1fr 1fr}
-.opt{padding:0 8px;display:flex;align-items:center;min-height:26px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;color:#ddd;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden}
+.win{background:#262b40;border:1px solid #8a90b8;border-radius:8px;padding:8px;width:min(640px,100%);max-height:100%;display:flex;flex-direction:column;gap:6px}
+.wt{color:#f0d890;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.opt{height:36px;padding:0 8px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
 .opt.cur{border-color:#e6c25a;color:#fff;background:#3a3a28}
 .wb{display:flex;gap:5px}
-.wb button{flex:1;height:34px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;color:#ddd;cursor:pointer;font-size:13px;white-space:nowrap}
+.wb button{flex:1;height:34px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;white-space:nowrap}
 .wb button.ok{background:#3a4366;border-color:#c9a94a;color:#fff}
 .wb button:disabled{opacity:.35}
-.sw{width:min(320px,100%)}
-.sit label{display:flex;align-items:center;justify-content:space-between;padding:3px 0;border-bottom:1px solid #3a4058;gap:6px;font-size:13px}
-.sit input[type=range]{width:110px}
-.sit select{background:#1c2030;color:#eee;border:1px solid #4a5272;border-radius:4px;padding:2px;font-size:13px}
-.chips{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}
+.sw{width:min(300px,100%)}
+.tw{width:min(600px,100%)}
+.cols{display:flex;gap:10px;min-height:0}
+.cols>div{flex:1;min-width:0}
+.sit label{display:flex;align-items:center;justify-content:space-between;height:28px;border-bottom:1px solid #3a4058;gap:6px;font-size:13px}
+.sit input[type=range]{width:100px}
+.sit select{background:#1c2030;color:#eee;border:1px solid #4a5272;border-radius:4px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 4px}
 .chip{padding:3px 6px;border:1px solid #4a5272;border-radius:4px;font-size:12px;cursor:pointer;background:#1c2030;color:#ccc}
 .chip.on{background:#4a3424;border-color:#c98a4a;color:#fff}
-.sub{font-size:12px;color:#9aa0b8;margin-top:3px}
-.tw{width:min(560px,100%)}
-.tw .cols{display:flex;gap:10px;min-height:0;overflow:hidden}
-.tw .cols>div{flex:1;min-width:0}
+.sub{font-size:12px;color:#9aa0b8}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="ch" id="chars"></div>
-  <div class="topb"><div id="wpns" style="display:flex;gap:5px"></div><div class="mode" id="mode"></div><button class="try" id="try">試す</button></div>
-  <div class="slots" id="slots"></div>
-  <div class="panel side">
-    <div class="lb">基本作戦</div>
-    <div id="base" style="display:contents"></div>
+  <div class="top"><span id="chars" style="display:contents"></span><span class="sp"></span><span id="wpns" style="display:contents"></span><button class="tab try" id="try">試す</button></div>
+  <div class="left">
+    <div class="lb">基本作戦<span id="mode"></span></div>
+    <span id="base" style="display:contents"></span>
     <button class="bt rec" id="rec">おすすめ</button>
     <div class="lb">カスタム</div>
     <div class="saves" id="saves"></div>
   </div>
+  <div class="slots" id="slots"></div>
 </div>
+<div class="ov" id="ov"><div class="win" id="win"></div></div>
 <div class="ov" id="tov"><div class="win tw">
-  <div class="wt">試す<span class="pv"></span></div>
+  <div class="wt" id="tres"></div>
   <div class="cols"><div class="sit">
     <label>自分の HP <span><input type="range" id="s_hp" min="0" max="100" value="80"> <span id="v_hp">80%</span></span></label>
     <label>自分の SP <span><input type="range" id="s_sp" min="0" max="100" value="60"> <span id="v_sp">60%</span></span></label>
@@ -108,7 +104,6 @@ button{font-family:inherit}
   </div></div>
   <div class="wb"><button class="ok" data-w="tclose">閉じる</button></div>
 </div></div>
-<div class="ov" id="ov"><div class="win" id="win"></div></div>
 <script>
 (function () {
   var CONDS = [
@@ -117,28 +112,29 @@ button{font-family:inherit}
     ["boss", "ボス戦"], ["big", "敵が大技の構え"], ["sp50", "自分の SP 50% 以上"]
   ];
   var BASES = [["gan", "ガンガンいこう"], ["bal", "バランスよく"], ["inochi", "いのちだいじに"], ["follow", "ついてきて"]];
-  // 技： [名前, SP, 種類]  種類 one=単体 aoe=範囲 big=強い範囲 heal=仲間を回復 aid=自分を回復 guard=受け流し
+  // 技： [SP, 種類]  one=単体 aoe=範囲 big=強い範囲 heal=仲間を回復 aid=自分を回復 guard=受け流し
   var SK = {
     "連続斬り": [10, "one"], "旋風撃": [20, "aoe"], "突進斬り": [15, "one"], "円舞斬": [30, "big"], "パリィ": [10, "guard"],
     "応急処置": [10, "aid"], "三本矢": [15, "aoe"], "貫通矢": [20, "one"], "矢の雨": [30, "big"],
     "ファイア": [15, "one"], "火の玉": [10, "one"], "フレイムウォール": [30, "big"], "いやしの光": [25, "heal"]
   };
   var BASIC = ["ふつうの攻撃", "下がる"];
+  // 名前は8文字まで（3人目は8文字で置いて、収まるかを見る）
   var CH = [
     { name: "アレン", w: [["剣", ["連続斬り", "旋風撃", "突進斬り", "円舞斬", "パリィ", "応急処置"]], ["弓", ["三本矢", "貫通矢", "矢の雨", "応急処置"]]], base: "bal" },
     { name: "ミラ", w: [["杖", ["ファイア", "火の玉", "フレイムウォール", "いやしの光", "応急処置"]], ["剣", ["連続斬り", "旋風撃", "応急処置"]]], base: "inochi" },
-    { name: "ソラ", w: [["弓", ["三本矢", "貫通矢", "矢の雨", "応急処置"]], ["剣", ["連続斬り", "突進斬り", "応急処置"]]], base: "gan" }
+    { name: "シルフィーネリア", w: [["弓", ["三本矢", "貫通矢", "矢の雨", "応急処置"]], ["剣", ["連続斬り", "突進斬り", "応急処置"]]], base: "gan" }
   ];
-  // おすすめ：基本作戦ごとの並び。技の種類で書いておき、持っている技に置きかえる（ない種類はとばす）
+  // おすすめ：基本作戦ごとの並び。技の種類で書き、持っている技に置きかえる（ない種類はとばす）
   var REC = {
     gan:    [["boss", "big"], ["near2", "aoe"], ["near2", "big"], ["sp50", "one"], ["hp25", "aid"]],
     bal:    [["hp25", "aid"], ["ahp50", "heal"], ["boss", "big"], ["near2", "aoe"], ["sp50", "one"]],
     inochi: [["hp50", "aid"], ["ahp50", "heal"], ["big", "下がる"], ["near2", "aoe"], ["sp50", "one"]],
     follow: [["hp50", "aid"], ["ahp50", "heal"]]
   };
-  var W = {};   // 武器ごとの作戦 { base, custom, slots[5], saves[3] }
-  CH.forEach(function (C, ci) { C.w.forEach(function (w, wi) { W[ci + ":" + wi] = { base: C.base, custom: false, slots: [null, null, null, null, null], saves: [null, null, null] }; }); });
-  var ci = 0, wi = 0, selSlot = -1, edit = null, cd = {}, off = {};
+  var W = {};   // 武器ごとの作戦 { base, custom, slots[5] = {c,a}, saves[3] }
+  CH.forEach(function (C, i) { C.w.forEach(function (w, j) { W[i + ":" + j] = { base: C.base, custom: false, slots: [], saves: [null, null, null] }; }); });
+  var ci = 0, wi = 0, pop = null, cd = {}, off = {};
   function $(id) { return document.getElementById(id); }
   function cur() { return W[ci + ":" + wi]; }
   function skills() { return CH[ci].w[wi][1]; }
@@ -146,6 +142,8 @@ button{font-family:inherit}
   function condT(k) { for (var i = 0; i < CONDS.length; i++) if (CONDS[i][0] === k) return CONDS[i][1]; return ""; }
   function baseT(k) { for (var i = 0; i < BASES.length; i++) if (BASES[i][0] === k) return BASES[i][1]; return ""; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function blank() { return [{}, {}, {}, {}, {}]; }
+  function copy(L) { return L.map(function (s) { return { c: s.c, a: s.a }; }); }
   function recSlots(base) {
     var out = [], used = {}, L = skills().filter(inSet);
     REC[base].forEach(function (r) {
@@ -153,112 +151,99 @@ button{font-family:inherit}
       if (BASIC.indexOf(r[1]) >= 0) { out.push({ c: r[0], a: r[1] }); return; }
       for (var i = 0; i < L.length; i++) if (SK[L[i]][1] === r[1] && !used[r[0] + L[i]]) { used[r[0] + L[i]] = 1; out.push({ c: r[0], a: L[i] }); return; }
     });
-    while (out.length < 5) out.push(null);
+    while (out.length < 5) out.push({});
     return out;
   }
   function slotsNow() { var T = cur(); return T.custom ? T.slots : recSlots(T.base); }
+  function toCustom() { var T = cur(); if (!T.custom) { T.slots = recSlots(T.base); T.custom = true; } }
   function sit() { return { hp: +$("s_hp").value, sp: +$("s_sp").value, ahp: +$("s_ahp").value, near: +$("s_near").value, boss: $("s_boss").value === "1", big: $("s_big").value === "1" }; }
   function test(c, S) {
     return c === "always" || (c === "hp50" && S.hp < 50) || (c === "hp25" && S.hp < 25) || (c === "ahp50" && S.ahp < 50) ||
       (c === "near2" && S.near >= 2) || (c === "near0" && S.near === 0) || (c === "boss" && S.boss) || (c === "big" && S.big) || (c === "sp50" && S.sp >= 50);
   }
-  // 上の枠から順に調べ、条件に合って使える最初の枠の行動をとる
+  // 上の枠から順に調べ、条件に合って使える最初の枠の技を使う
   function evalSlots() {
     var L = slotsNow(), S = sit(), res = [], hit = -1;
     for (var i = 0; i < 5; i++) {
       var s = L[i];
-      if (hit >= 0 || !s) { res.push(""); continue; }
-      if (!inSet(s.a)) { res.push(""); continue; }
+      if (hit >= 0 || !s.c || !s.a || !inSet(s.a)) { res.push(""); continue; }
       if (!test(s.c, S)) { res.push("x"); continue; }
-      var sp = SK[s.a] ? SK[s.a][0] : 0;
-      if (cd[ci + ":" + s.a] || sp > S.sp) { res.push("s"); continue; }
+      if (cd[ci + ":" + s.a] || (SK[s.a] ? SK[s.a][0] : 0) > S.sp) { res.push("s"); continue; }
       res.push("o"); hit = i;
     }
     return { res: res, hit: hit, L: L };
   }
   function draw() {
     var T = cur(), C = CH[ci];
-    $("chars").innerHTML = CH.map(function (c, i) { return '<div class="tab' + (i === ci ? " on" : "") + '" data-ch="' + i + '">' + c.name + "</div>"; }).join("");
-    $("wpns").innerHTML = C.w.map(function (w, i) { return '<div class="tab' + (i === wi ? " on" : "") + '" data-wp="' + i + '">' + w[0] + "</div>"; }).join("");
-    $("mode").innerHTML = "<b>" + baseT(T.base) + "</b>　" + (T.custom ? "カスタム" : "おまかせ");
+    $("chars").innerHTML = CH.map(function (c, i) { return '<button class="tab chr' + (i === ci ? " on" : "") + '" data-ch="' + i + '">' + esc(c.name) + "</button>"; }).join("");
+    $("wpns").innerHTML = C.w.map(function (w, i) { return '<button class="tab' + (i === wi ? " on" : "") + '" data-wp="' + i + '">' + w[0] + "</button>"; }).join("");
+    $("mode").textContent = T.custom ? "カスタム" : "おまかせ";
     $("base").innerHTML = BASES.map(function (b) { return '<button class="bt' + (T.base === b[0] ? " on" : "") + '" data-base="' + b[0] + '">' + b[1] + "</button>"; }).join("");
     $("saves").innerHTML = T.saves.map(function (s, i) { return '<button class="bt' + (s ? "" : " empty") + '" data-save="' + i + '">' + (s ? "カスタム" + (i + 1) : "空き") + "</button>"; }).join("");
     var E = evalSlots(), h = "";
     for (var i = 0; i < 5; i++) {
-      var s = E.L[i], r = E.res[i], dis = s && !inSet(s.a);
-      h += '<div class="slot' + (i === selSlot ? " sel" : "") + (r === "o" ? " hit" : "") + (dis ? " dis" : "") + (s ? "" : " emp") + '" data-slot="' + i + '">' +
-        '<span class="n">' + (i + 1) + "</span>" +
-        (s ? '<span class="kw">もし</span><span class="c">' + esc(condT(s.c)) + '</span><span class="kw">→</span><span class="a">' + esc(s.a) + "</span>" + (dis ? '<span class="note">技セットにない</span>' : "")
-           : '<span class="c">－</span>') +
-        '<span class="mk ' + r + '">' + (r === "o" ? "○" : r === "x" ? "×" : r === "s" ? "－" : "") + "</span></div>";
+      var s = E.L[i], r = E.res[i], dis = s.a && !inSet(s.a);
+      h += '<div class="slot' + (r === "o" ? " hit" : "") + '"><span class="n">' + (i + 1) + '</span><span class="kw">もし</span>' +
+        '<button class="pk c' + (s.c ? "" : " ph") + '" data-pc="' + i + '">' + (s.c ? esc(condT(s.c)) : "条件") + '</button><span class="kw">→</span>' +
+        '<button class="pk a' + (s.a ? "" : " ph") + (dis ? " dis" : "") + '" data-pa="' + i + '">' + (s.a ? esc(s.a) : "技") + "</button>" +
+        '<button class="mv" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + '>▲</button><button class="mv" data-dn="' + i + '"' + (i === 4 ? " disabled" : "") + ">▼</button>" + "</div>";
     }
-    h += '<div class="slot else' + (E.hit < 0 ? " hit" : "") + '"><span class="n"></span><span class="kw">それ以外</span><span class="a">' + baseT(T.base) + '</span><span class="mk">' + (E.hit < 0 ? "○" : "") + "</span></div>";
+    h += '<div class="slot else' + (E.hit < 0 ? " hit" : "") + '"><span class="n"></span><span class="kw">それ以外</span><span class="a">' + baseT(T.base) + '</span></div>';
     $("slots").innerHTML = h;
-    document.querySelector("#tov .pv").textContent = C.name + "（" + C.w[wi][0] + "）→ " + (E.hit >= 0 ? E.L[E.hit].a : baseT(T.base) + "の動き");
-    $("cds").innerHTML = skills().map(function (a) { return '<div class="chip' + (cd[ci + ":" + a] ? " on" : "") + '" data-cd="' + esc(a) + '">' + esc(a) + "</div>"; }).join("");
-    $("offs").innerHTML = skills().map(function (a) { return '<div class="chip' + (off[ci + ":" + wi + a] ? " on" : "") + '" data-off="' + esc(a) + '">' + esc(a) + "</div>"; }).join("");
-    drawWin();
+    $("tres").textContent = "試す　" + C.name + "（" + C.w[wi][0] + "）→ " + (E.hit >= 0 ? E.L[E.hit].a : baseT(T.base) + "の動き");
+    $("cds").innerHTML = skills().map(function (a) { return '<span class="chip' + (cd[ci + ":" + a] ? " on" : "") + '" data-cd="' + esc(a) + '">' + esc(a) + "</span>"; }).join("");
+    $("offs").innerHTML = skills().map(function (a) { return '<span class="chip' + (off[ci + ":" + wi + a] ? " on" : "") + '" data-off="' + esc(a) + '">' + esc(a) + "</span>"; }).join("");
+    drawPop();
   }
-  function drawWin() {
-    if (!edit) { $("ov").className = "ov"; return; }
+  function drawPop() {
+    if (!pop) { $("ov").className = "ov"; return; }
     $("ov").className = "ov open";
-    var win = $("win"), h = "";
-    if (edit.kind === "slot") {
-      var e = edit, acts = skills().filter(inSet).concat(BASIC);
-      win.className = "win";
-      h += '<div class="wt">枠 ' + (e.i + 1) + '<span class="pv">' + (e.c ? "もし " + esc(condT(e.c)) : "もし …") + "　→　" + (e.a ? esc(e.a) : "…") + "</span></div>";
-      h += '<div class="lists"><div class="list">' +
-        CONDS.map(function (c) { return '<div class="opt' + (e.c === c[0] ? " cur" : "") + '" data-oc="' + c[0] + '">' + c[1] + "</div>"; }).join("") +
-        '</div><div class="list">' +
-        acts.map(function (a) { return '<div class="opt' + (e.a === a ? " cur" : "") + '" data-oa="' + esc(a) + '">' + esc(a) + "</div>"; }).join("") + "</div></div>";
-      h += '<div class="wb"><button data-w="up"' + (e.i === 0 ? " disabled" : "") + '>優先を上げる</button><button data-w="dn"' + (e.i === 4 ? " disabled" : "") + '>優先を下げる</button>' +
-        '<button data-w="clr">空にする</button><button data-w="close">閉じる</button><button class="ok" data-w="ok"' + (e.c && e.a ? "" : " disabled") + ">決定</button></div>";
+    var win = $("win"), h = "", s = slotsNow()[pop.i] || {};
+    win.className = "win";
+    if (pop.k === "c") {
+      h = '<div class="wt">' + (pop.i + 1) + " の条件</div><div class=\"grid\">" +
+        CONDS.map(function (c) { return '<button class="opt' + (s.c === c[0] ? " cur" : "") + '" data-v="' + c[0] + '">' + c[1] + "</button>"; }).join("") +
+        '</div><div class="wb"><button data-w="clr">枠を空にする</button><button class="ok" data-w="close">閉じる</button></div>';
+    } else if (pop.k === "a") {
+      var acts = skills().filter(inSet).concat(BASIC);
+      h = '<div class="wt">' + (pop.i + 1) + " の技</div><div class=\"grid\">" +
+        acts.map(function (a) { return '<button class="opt' + (s.a === a ? " cur" : "") + '" data-v="' + esc(a) + '">' + esc(a) + "</button>"; }).join("") +
+        '</div><div class="wb"><button data-w="clr">枠を空にする</button><button class="ok" data-w="close">閉じる</button></div>';
     } else {
-      var s = cur().saves[edit.i];
+      var sv = cur().saves[pop.i];
       win.className = "win sw";
-      h += '<div class="wt">カスタム' + (edit.i + 1) + '<span class="pv">' + (s ? baseT(s.base) : "空き") + "</span></div>";
-      h += '<div class="wb" style="flex-direction:column"><button class="ok" data-w="load"' + (s ? "" : " disabled") + '>呼び出す</button><button data-w="save">いまの作戦を保存</button><button data-w="close">閉じる</button></div>';
+      h = '<div class="wt">カスタム' + (pop.i + 1) + "　" + (sv ? baseT(sv.base) : "空き") + '</div><div class="wb" style="flex-direction:column">' +
+        '<button class="ok" data-w="load"' + (sv ? "" : " disabled") + '>呼び出す</button><button data-w="save">いまの作戦を保存</button><button data-w="close">閉じる</button></div>';
     }
     win.innerHTML = h;
   }
-  function toCustom() { var T = cur(); if (!T.custom) { T.slots = recSlots(T.base); T.custom = true; } }
-  function copy(L) { return L.map(function (s) { return s ? { c: s.c, a: s.a } : null; }); }
   document.addEventListener("click", function (ev) {
     var t = ev.target;
     while (t && t !== document.body && !t.id && !(t.dataset && Object.keys(t.dataset).length)) t = t.parentNode;
     if (!t || t === document.body) return;
     var d = t.dataset || {}, T = cur();
-    if (d.ch != null) { ci = +d.ch; wi = 0; selSlot = -1; draw(); return; }
-    if (d.wp != null) { wi = +d.wp; selSlot = -1; draw(); return; }
+    if (d.ch != null) { ci = +d.ch; wi = 0; draw(); return; }
+    if (d.wp != null) { wi = +d.wp; draw(); return; }
     if (d.base) { T.base = d.base; draw(); return; }
+    if (t.id === "rec") { T.custom = false; draw(); return; }
     if (t.id === "try") { $("tov").className = "ov open"; return; }
     if (d.w === "tclose" || t.id === "tov") { $("tov").className = "ov"; return; }
-    if (t.id === "rec") { T.custom = false; selSlot = -1; draw(); return; }
-    if (d.save != null) { edit = { kind: "save", i: +d.save }; draw(); return; }
-    if (d.slot != null) { var i = +d.slot, s = slotsNow()[i]; selSlot = i; edit = { kind: "slot", i: i, c: s ? s.c : null, a: s ? s.a : null }; draw(); return; }
-    if (d.oc) { edit.c = d.oc; drawWin(); return; }
-    if (d.oa) { edit.a = d.oa; drawWin(); return; }
+    if (d.save != null) { pop = { k: "s", i: +d.save }; draw(); return; }
+    if (d.pc != null) { pop = { k: "c", i: +d.pc }; draw(); return; }
+    if (d.pa != null) { pop = { k: "a", i: +d.pa }; draw(); return; }
+    if (d.up != null || d.dn != null) {
+      toCustom(); var i = d.up != null ? +d.up : +d.dn, j = d.up != null ? i - 1 : i + 1, x = T.slots[i]; T.slots[i] = T.slots[j]; T.slots[j] = x; draw(); return;
+    }
+    if (d.v != null && pop) { toCustom(); if (pop.k === "c") T.slots[pop.i].c = d.v; else T.slots[pop.i].a = d.v; pop = null; draw(); return; }
     if (d.cd) { cd[ci + ":" + d.cd] = !cd[ci + ":" + d.cd]; draw(); return; }
     if (d.off) { var k = ci + ":" + wi + d.off; off[k] = !off[k]; draw(); return; }
     if (d.w) {
-      var w = d.w;
-      if (w === "close") { edit = null; draw(); return; }
-      if (edit.kind === "save") {
-        if (w === "save") T.saves[edit.i] = { base: T.base, slots: copy(slotsNow()) };
-        if (w === "load") { var sv = T.saves[edit.i]; T.base = sv.base; T.slots = copy(sv.slots); T.custom = true; }
-        edit = null; draw(); return;
-      }
-      toCustom();
-      var j = edit.i;
-      if (w === "ok") { T.slots[j] = { c: edit.c, a: edit.a }; edit = null; }
-      if (w === "clr") { T.slots[j] = null; edit = null; }
-      if (w === "up" || w === "dn") {
-        var k2 = w === "up" ? j - 1 : j + 1, x = T.slots[j]; T.slots[j] = T.slots[k2]; T.slots[k2] = x;
-        edit.i = selSlot = k2;
-      }
-      draw(); return;
+      if (d.w === "clr") { toCustom(); T.slots[pop.i] = {}; }
+      if (d.w === "save") T.saves[pop.i] = { base: T.base, slots: copy(slotsNow()) };
+      if (d.w === "load") { var sv = T.saves[pop.i]; T.base = sv.base; T.slots = copy(sv.slots); T.custom = true; }
+      pop = null; draw(); return;
     }
-    if (t.id === "ov") { edit = null; draw(); }
+    if (t.id === "ov") { pop = null; draw(); }
   });
   ["s_hp", "s_sp", "s_ahp"].forEach(function (id) { $(id).addEventListener("input", function () { $("v_" + id.slice(2)).textContent = $(id).value + "%"; draw(); }); });
   ["s_near", "s_boss", "s_big"].forEach(function (id) { $(id).addEventListener("change", draw); });
