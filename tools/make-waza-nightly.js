@@ -189,12 +189,12 @@ put("mn-start", "    } else if (fx === \"spin\") {",
 
 put("mn-move", "    } else if (M.k === \"spin\") {",
   "    } else if (M.k === \"maen\") {   // 1/2 魔炎連舞：連続斬りの最後の回転斬りを炎にして、右まわり・左まわりと交互に\n" +
-  "      if (M.spin0 != null && M.t - M.spin0 < MAEN_GAP) { var fi = Math.floor((M.t - M.spin0) / 0.075) % 4; M.face = FACES[M.dir > 0 ? fi : (4 - fi) % 4]; }\n" +
+  "      if (M.spin0 != null && M.t - M.spin0 < MAEN_GAP) { M.wt = (M.wt || 0) + dt; if (M.wt >= 0.03) { M.wt = 0; ghost(0.34 + L * 0.04, \"fire\"); } var fi = Math.floor((M.t - M.spin0) / 0.075) % 4; M.face = FACES[M.dir > 0 ? fi : (4 - fi) % 4]; }\n" +
   "      if (M.i < M.n && M.t >= M.next) { M.i++; M.next += MAEN_GAP; var last3 = M.i === M.n; M.dir = M.i % 2 ? 1 : -1;\n" +
   "        M.spin0 = M.t; moveBy(M, ca * 4, sa * 4); c = pcenter(); ghost(0.2);\n" +
   "        startSwing(P, ang, 360 * M.dir, MAEN_GAP, 1);\n" +
   "        effects.push({ type: \"slash\", x: c.x, y: c.y, ang: ang, r: 36 + (last3 ? 4 : 0), arc: 360, t: 0, max: 0.32, lv: 2, wide: true, fire: true, rev: M.dir < 0 });\n" +
-  "        var mhit = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - c.x, dy = q.y - c.y; if (dx * dx + dy * dy > 44 * 44) return; if (hitTarget(t, MAEN_DMG[L], L, \"fire\", \"slash\", Math.atan2(dy, dx))) { mhit = true; effects.push({ type: \"spark\", x: q.x, y: q.y, t: 0, max: 0.15, lv: L }); } });\n" +
+  "        var mhit = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - c.x, dy = q.y - c.y; if (dx * dx + dy * dy > 44 * 44) return; if (hitTarget(t, MAEN_DMG[L], L, \"fire\", \"slash\", Math.atan2(dy, dx))) { mhit = true; effects.push({ type: \"mnHit\", x: q.x, y: q.y, lv: L, t: 0, max: 0.4 }); } });\n" +
   "        if (mhit) freeze = last3 ? STOPS[2] : 2; P.leanX = 0; P.leanY = 0;\n" +
   "        if (last3) { shake = 0.2; effects.push({ type: \"flash\", t: 0, max: 0.25, lv: 2 }); } else shake = Math.max(shake, 0.06); }\n" +
   "    } else if (M.k === \"spin\") {");
@@ -269,6 +269,25 @@ put("mg-marks", "&& !dark) { drawCtrlMark();", "&& !dark && !megAct()) { drawCtr
 put("mg-draw", "      } else if (e.type === \"fbomb\") {",
   "      } else if (e.type === \"megido\") {   // 1/2 メギドフレイム\n        megidoDraw(e);\n" +
   "      } else if (e.type === \"megHit\") {\n        megHitDraw(e, p);\n" +
+  "      } else if (e.type === \"fbomb\") {");
+
+// 1-2 保護者：メギドフレイムは演出が終わるまで時間を止める／魔炎連舞は斬撃を少しすかし、残像を水流剣のように赤く、当たった敵から円が広がる
+put("mg-pause", "    markSeen();\n    if (dark && dark.show)",
+  "    markSeen();\n    if (megAct()) { updateEffects(); refreshSkillButtons(); return; }   // 1-2 保護者：メギドフレイムの演出が終わるまでは時間が止まる\n    if (dark && dark.show)");
+put("mn-alpha", "    var a = p < 0.55 ? 1 : p < 0.85 ? 0.7 : 0.35;\n",
+  "    var a = p < 0.55 ? 1 : p < 0.85 ? 0.7 : 0.35; if (e.fire) a *= 0.7;   // 1-2 保護者：魔炎連舞の斬撃は少しすかす\n");
+put("mn-ghost", "      var g = ghosts[k]; if (g.tint === \"water\") { waterGhost(g, big); continue; }",
+  "      var g = ghosts[k]; if (g.tint === \"water\" || g.tint === \"fire\") { waterGhost(g, big); continue; }");
+put("mn-gcol", "    var bands = [\"#e8fbff\", \"#a6e6ff\", \"#5cbcf4\", \"#3a8ee6\", \"#2a62c8\"];",
+  "    var bands = g.tint === \"fire\" ? [\"#fff0c0\", \"#ffc060\", \"#ff7a2a\", \"#e04018\", \"#a02008\"] : [\"#e8fbff\", \"#a6e6ff\", \"#5cbcf4\", \"#3a8ee6\", \"#2a62c8\"];   // 1-2 魔炎連舞は赤い残像");
+put("mn-hitfx", "  function bauraDraw(e) {",
+  "  function mnHitDraw(e, p) {   // 1-2 魔炎連舞：当たった敵から炎の色の円が2重に広がる\n" +
+  "    var k, i; fxc.save(); for (k = 0; k < 2; k++) { var q = Math.max(0, p - k * 0.2) / (1 - k * 0.2); if (q <= 0 || q >= 1) continue; var rr = (6 + e.lv * 2) + q * (18 + e.lv * 6), n = Math.round(rr * 6); fxc.globalAlpha = 1 - q;\n" +
+  "      for (i = 0; i < n; i++) { var an = i / n * 6.2832; fxc.fillStyle = k ? \"#ff7a2a\" : (i % 3 ? \"#ffd060\" : \"#ffffff\"); fxc.fillRect(Math.round(e.x + Math.cos(an) * rr), Math.round(e.y + 4 + Math.sin(an) * rr * 0.78), 1, 1); } }\n" +
+  "    fxc.restore(); }\n" +
+  "  function bauraDraw(e) {");
+put("mn-hitdraw", "      } else if (e.type === \"fbomb\") {",
+  "      } else if (e.type === \"mnHit\") {   // 1-2 魔炎連舞が当たった所\n        mnHitDraw(e, p);\n" +
   "      } else if (e.type === \"fbomb\") {");
 
 if (APPLY) { fs.writeFileSync(APPLY, out); console.log(APPLY + " に差しこんだ"); }
