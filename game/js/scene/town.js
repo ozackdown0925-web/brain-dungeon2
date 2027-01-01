@@ -72,10 +72,11 @@ BD.scenes = BD.scenes || {};
           if (s && !sure) { sure = true; nb.innerHTML = "セーブ" + pick + "を消して、はじめから"; return; }
           acts.innerHTML = "";
           acts.appendChild(BD.btn("対戦用ではじめる", function () { begin("play"); }, "gold"));
-          acts.appendChild(BD.btn("デバッグ用ではじめる", function () { begin("debug"); }));
+          if (BD.Save.player() !== "child") acts.appendChild(BD.btn("デバッグ用ではじめる", function () { begin("debug"); }));   // デバッグ用は保護者の鍵だけ（GAS でも確かめる）
           acts.appendChild(BD.btn("戻る", render, "gray"));
         }, s ? "" : "gold");
         acts.appendChild(nb);
+        if (!BD.TRY && !BD.Net.ready()) acts.appendChild(BD.btn("スプレッドシートにつなぐ", connect, "gray"));
         if (/[?&]debug/.test(location.search) || BD.TRY) {   // 作り手用（?debug か claude.ai の試しのページのときだけ）
           acts.appendChild(BD.btn("試し：ささやきの森クリアのあとから", function () {
             BD.Save.use(pick);
@@ -88,8 +89,25 @@ BD.scenes = BD.scenes || {};
         }
       }
       function begin(mode) { BD.Save.use(pick); BD.Save.start(mode); BD.say(T.opening, function () { BD.goHome(); }); }
+      // つなぎ先（GAS の URL とプレイヤー用の鍵）を入れる
+      function connect() {
+        acts.innerHTML = "";
+        var f = BD.el("div", "connect glass", "<label>URL<input type='url' autocomplete='off'></label><label>プレイヤー用の鍵<input type='password' autocomplete='off'></label><p class='cmsg'></p>");
+        var ins = f.querySelectorAll("input"), msg = f.querySelector(".cmsg");
+        acts.appendChild(f);
+        acts.appendChild(BD.btn("つなぐ", function () {
+          var u = String(ins[0].value || "").replace(/\s+/g, ""), k = String(ins[1].value || "").replace(/\s+/g, "");
+          if (!/^https:\/\/\S+$/.test(u) || !k) { msg.textContent = "URL と鍵を入れてください"; return; }
+          msg.textContent = "つないでいます…";
+          BD.Net.connect(u, k).then(function () { return BD.Save.sync(); }).then(render, function (e) {
+            msg.textContent = e && e.kind === "forbidden" ? "鍵がちがいます" : "つながりませんでした";
+          });
+        }, "gold"));
+        acts.appendChild(BD.btn("戻る", render, "gray"));
+      }
       r.appendChild(wrap); r.appendChild(acts);
       render();
+      BD.Save.sync().then(function (ok) { if (ok && BD.sceneName() === "title" && !acts.querySelector(".connect")) render(); });
       BD.music("title");
     }
   };
