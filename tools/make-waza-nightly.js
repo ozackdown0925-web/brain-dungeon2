@@ -159,7 +159,6 @@ put("pm-fn", "  function bauraDraw(e) {",
   "      pmColumn(pt.x, pt.y, wd, hg, fr + k * 2, 0.92 * fa);\n" +
   "      if (q < 0.5) { fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 1 - q * 2; fxc.fillStyle = \"#fff8d8\"; var fw2 = Math.round(wd * (1.2 + q * 2)); for (i = -fw2; i <= fw2; i++) if ((i + fr) % 2 === 0) fxc.fillRect(pt.x + i, pt.y - hg - 1 - Math.round(Math.abs(i) * 0.3), 1, 1); fxc.restore(); }   // 柱のてっぺんが横に開く\n" +
   "      for (i = 0; i < (pt.big ? 3 : 2); i++) { var rq = (q * 1.6 + i * 0.3) % 1; pmRing(pt.x, pt.y, r * (0.7 + rq * 1.1), i % 2 ? \"#ffb040\" : \"#ffffff\", (1 - rq) * fa); }   // 足もとの輪が外へ\n" +
-  "      fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = fa; for (i = 0; i < (pt.big ? 18 : 10) + L * 4; i++) { var pyk = (fr * 7 + i * 23 + k * 11) % (hg + 20), pxk = ((i * 37) % (wd * 2 + 14)) - wd - 7; fxc.fillStyle = i % 3 ? \"#ffd060\" : \"#ffffff\"; fxc.fillRect(pt.x + pxk, pt.y - pyk, 1, pyk % 3 ? 1 : 2); } fxc.restore();   // 光の粒がのぼる\n" +
   "    } }\n" +
   "  function bauraDraw(e) {");
 
