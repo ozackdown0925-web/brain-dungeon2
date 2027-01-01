@@ -7,113 +7,114 @@
 <style>
 html{-webkit-text-size-adjust:100%}
 *{box-sizing:border-box}
-body{margin:0;background:#12141c;color:#e8e6df;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;font-size:14px;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden}
+body{display:flex;align-items:center;margin:0;background:#12141c;color:#e8e6df;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;font-size:14px;-webkit-user-select:none;user-select:none}
 button{font-family:inherit}
-.app{display:flex;flex-direction:column;gap:8px;padding:8px;max-width:1100px;height:100vh;max-height:760px;margin:0 auto}
-.panel{background:rgba(40,44,60,.82);border:1px solid #5a6080;border-radius:8px;padding:8px}
-.top{display:flex;gap:8px;align-items:center}
-.tabs{display:flex;gap:5px}
-.tab{padding:6px 12px;border:1px solid #5a6080;border-radius:6px;background:#1c2030;color:#cfcbbf;cursor:pointer}
+.app{display:grid;grid-template-columns:96px 1fr 190px;grid-template-rows:34px 1fr;grid-template-areas:"ch top side" "ch slots side";gap:6px;padding:6px;height:100%;width:100%;max-width:1100px;max-height:560px;margin:0 auto}
+.panel{background:rgba(40,44,60,.82);border:1px solid #5a6080;border-radius:8px;padding:6px}
+.ch{grid-area:ch;display:flex;flex-direction:column;gap:5px}
+.topb{grid-area:top;display:flex;gap:6px;align-items:center}
+.slots{grid-area:slots;display:flex;flex-direction:column;gap:5px;min-height:0}
+.side{grid-area:side;align-self:start;display:flex;flex-direction:column;gap:5px;min-height:0}
+.tab{padding:0 12px;height:32px;line-height:30px;border:1px solid #5a6080;border-radius:6px;background:#1c2030;color:#cfcbbf;cursor:pointer;text-align:center;white-space:nowrap}
 .tab.on{background:#3a4366;color:#fff;border-color:#c9a94a}
-.sep{width:1px;height:26px;background:#444a66;margin:0 4px}
-.mode{margin-left:auto;color:#9aa0b8;font-size:13px}
+.ch .tab{flex:0 0 auto;height:44px;line-height:42px}
+.mode{margin-left:auto;color:#9aa0b8;font-size:13px;white-space:nowrap}
 .mode b{color:#f0d890;font-weight:normal}
-.main{display:flex;gap:8px;flex:1;min-height:0}
-.colL{width:210px;display:flex;flex-direction:column;gap:8px}
-.colC{flex:1;display:flex;flex-direction:column;min-width:0}
-.colR{width:250px;display:flex;flex-direction:column}
-h2{font-size:13px;margin:0 0 6px;color:#f0d890;font-weight:normal;letter-spacing:.05em}
-.bt{display:block;width:100%;padding:7px 8px;margin-bottom:5px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;color:#ddd;cursor:pointer;text-align:left;font-size:14px}
+.try{height:32px;padding:0 12px;border:1px solid #6a78a8;border-radius:6px;background:#2c3450;color:#ddd;cursor:pointer}
+.lb{font-size:11.5px;color:#f0d890;margin:2px 0 0}
+.bt{flex:1 1 0;min-height:0;max-height:52px;padding:0 8px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;color:#ddd;cursor:pointer;text-align:left;font-size:13.5px;white-space:nowrap}
 .bt.on{border-color:#e6c25a;background:#3a3a28;color:#fff}
 .bt.rec{text-align:center;background:#2c3450;border-color:#6a78a8}
-.saves{display:flex;gap:5px}
-.saves .bt{text-align:center;padding:7px 2px;font-size:13px}
+.saves{display:flex;gap:4px;flex:1 1 0;max-height:52px}
+.saves .bt{text-align:center;padding:0 2px;font-size:12.5px;max-height:none}
 .saves .bt.empty{color:#6a7090}
-.slot{display:flex;align-items:center;gap:6px;padding:0 8px;margin-bottom:6px;height:46px;border-radius:6px;background:#1c2030;border:1px solid #333a52;cursor:pointer}
+.slot{flex:1 1 0;min-height:0;max-height:72px;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:6px;background:#1c2030;border:1px solid #333a52;cursor:pointer}
 .slot.sel{border-color:#8fb7ff}
 .slot.hit{border-color:#e6c25a;background:#2a2a1c}
 .slot.dis .c,.slot.dis .a{color:#6a6f88;text-decoration:line-through}
 .slot.emp .c{color:#5a6080}
 .slot.else{cursor:default;background:#181b28}
-.n{width:18px;color:#9aa0b8;font-family:monospace;text-align:center}
-.kw{color:#8fb7ff;font-size:12px;width:28px;text-align:center}
-.c{flex:1.3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.a{flex:1;color:#d8c8ff;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.n{width:16px;color:#9aa0b8;font-family:monospace;text-align:center}
+.kw{color:#8fb7ff;font-size:12px;white-space:nowrap}
+.c{flex:1.2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.a{flex:1;min-width:0;color:#d8c8ff;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .note{font-size:11px;color:#c98a4a;white-space:nowrap}
-.mk{width:16px;text-align:center;font-weight:bold;color:#e6c25a}
+.mk{width:14px;text-align:center;font-weight:bold;color:#e6c25a}
 .mk.x{color:#666}.mk.s{color:#c98a4a}
-.sit label{display:flex;align-items:center;justify-content:space-between;padding:3px 0;border-bottom:1px solid #2a3046;gap:6px;font-size:13px}
-.sit input[type=range]{width:90px}
-.sit select{background:#1c2030;color:#eee;border:1px solid #4a5272;border-radius:4px;padding:2px;font-size:13px}
-.chips{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 4px}
-.chip{padding:3px 6px;border:1px solid #4a5272;border-radius:4px;font-size:12px;cursor:pointer;background:#1c2030;color:#ccc}
-.chip.on{background:#4a3424;border-color:#c98a4a;color:#fff}
-.sub{font-size:12px;color:#9aa0b8;margin-top:5px}
-.result{margin-top:6px;padding:6px 8px;border-radius:6px;background:#1c2030;border:1px solid #c9a94a}
-.result b{color:#f0d890;font-weight:normal;font-size:16px}
+/* 縦向き（見本を縦で見たとき） */
+@media (orientation:portrait){
+  .app{grid-template-columns:1fr;grid-template-rows:38px 34px 1fr auto;grid-template-areas:"ch" "top" "slots" "side";max-height:none}
+  .ch{flex-direction:row}.ch .tab{flex:1;height:36px;line-height:34px}
+  .side{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .side .lb{grid-column:1 / 3}
+  .side .bt{height:38px;max-height:none}
+  .saves{grid-column:1 / 3;height:38px}
+  .side .bt.rec{grid-column:1 / 3}
+}
 /* ウィンドウ */
-.ov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center}
+.ov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:6px}
 .ov.open{display:flex}
-.win{background:#262b40;border:1px solid #8a90b8;border-radius:8px;padding:10px;width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;gap:8px}
-.wt{display:flex;align-items:center;gap:8px;color:#f0d890}
-.wt .pv{flex:1;color:#ddd;font-size:13px}
-.lists{display:flex;gap:8px;min-height:0}
-.list{flex:1;display:flex;flex-direction:column;gap:4px}
-.list .h{font-size:12px;color:#8fb7ff}
-.opt{padding:6px 8px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;color:#ddd;cursor:pointer;font-size:13.5px}
+.win{background:#262b40;border:1px solid #8a90b8;border-radius:8px;padding:8px;width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;gap:6px}
+.wt{display:flex;align-items:center;gap:8px;color:#f0d890;font-size:13px}
+.wt .pv{flex:1;color:#ddd;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lists{display:flex;gap:6px;min-height:0;flex:1}
+.list{flex:1;display:grid;grid-auto-rows:1fr;gap:3px;min-height:0}
+.list.two{grid-template-columns:1fr 1fr}
+.opt{padding:0 8px;display:flex;align-items:center;min-height:26px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;color:#ddd;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden}
 .opt.cur{border-color:#e6c25a;color:#fff;background:#3a3a28}
-.wb{display:flex;gap:6px}
-.wb button{flex:1;padding:8px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;color:#ddd;cursor:pointer;font-size:14px}
+.wb{display:flex;gap:5px}
+.wb button{flex:1;height:34px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;color:#ddd;cursor:pointer;font-size:13px;white-space:nowrap}
 .wb button.ok{background:#3a4366;border-color:#c9a94a;color:#fff}
 .wb button:disabled{opacity:.35}
-.sw{width:min(360px,92vw)}
+.sw{width:min(320px,100%)}
+.sit label{display:flex;align-items:center;justify-content:space-between;padding:3px 0;border-bottom:1px solid #3a4058;gap:6px;font-size:13px}
+.sit input[type=range]{width:110px}
+.sit select{background:#1c2030;color:#eee;border:1px solid #4a5272;border-radius:4px;padding:2px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}
+.chip{padding:3px 6px;border:1px solid #4a5272;border-radius:4px;font-size:12px;cursor:pointer;background:#1c2030;color:#ccc}
+.chip.on{background:#4a3424;border-color:#c98a4a;color:#fff}
+.sub{font-size:12px;color:#9aa0b8;margin-top:3px}
+.tw{width:min(560px,100%)}
+.tw .cols{display:flex;gap:10px;min-height:0;overflow:hidden}
+.tw .cols>div{flex:1;min-width:0}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="panel top">
-    <div class="tabs" id="chars"></div><div class="sep"></div><div class="tabs" id="wpns"></div>
-    <div class="mode" id="mode"></div>
-  </div>
-  <div class="main">
-    <div class="colL">
-      <div class="panel">
-        <h2>基本作戦</h2>
-        <div id="base"></div>
-        <button class="bt rec" id="rec">おすすめ</button>
-      </div>
-      <div class="panel">
-        <h2>カスタム</h2>
-        <div class="saves" id="saves"></div>
-      </div>
-    </div>
-    <div class="panel colC">
-      <h2>作戦の枠</h2>
-      <div id="slots"></div>
-    </div>
-    <div class="panel colR">
-      <h2>試す</h2>
-      <div class="sit">
-        <label>自分の HP <span><input type="range" id="s_hp" min="0" max="100" value="80"> <span id="v_hp">80%</span></span></label>
-        <label>自分の SP <span><input type="range" id="s_sp" min="0" max="100" value="60"> <span id="v_sp">60%</span></span></label>
-        <label>仲間の HP <span><input type="range" id="s_ahp" min="0" max="100" value="90"> <span id="v_ahp">90%</span></span></label>
-        <label>近くの敵 <select id="s_near"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
-        <label>相手 <select id="s_boss"><option value="0">ふつうの敵</option><option value="1">ボス</option></select></label>
-        <label>敵の大技の構え <select id="s_big"><option value="0">なし</option><option value="1">あり</option></select></label>
-        <div class="sub">待ち時間中</div><div class="chips" id="cds"></div>
-        <div class="sub">技セットから外す</div><div class="chips" id="offs"></div>
-      </div>
-      <div class="result" id="result"></div>
-    </div>
+  <div class="ch" id="chars"></div>
+  <div class="topb"><div id="wpns" style="display:flex;gap:5px"></div><div class="mode" id="mode"></div><button class="try" id="try">試す</button></div>
+  <div class="slots" id="slots"></div>
+  <div class="panel side">
+    <div class="lb">基本作戦</div>
+    <div id="base" style="display:contents"></div>
+    <button class="bt rec" id="rec">おすすめ</button>
+    <div class="lb">カスタム</div>
+    <div class="saves" id="saves"></div>
   </div>
 </div>
+<div class="ov" id="tov"><div class="win tw">
+  <div class="wt">試す<span class="pv"></span></div>
+  <div class="cols"><div class="sit">
+    <label>自分の HP <span><input type="range" id="s_hp" min="0" max="100" value="80"> <span id="v_hp">80%</span></span></label>
+    <label>自分の SP <span><input type="range" id="s_sp" min="0" max="100" value="60"> <span id="v_sp">60%</span></span></label>
+    <label>仲間の HP <span><input type="range" id="s_ahp" min="0" max="100" value="90"> <span id="v_ahp">90%</span></span></label>
+    <label>近くの敵 <select id="s_near"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
+    <label>相手 <select id="s_boss"><option value="0">ふつうの敵</option><option value="1">ボス</option></select></label>
+    <label>敵の大技の構え <select id="s_big"><option value="0">なし</option><option value="1">あり</option></select></label>
+  </div><div>
+    <div class="sub">待ち時間中</div><div class="chips" id="cds"></div>
+    <div class="sub">技セットから外す</div><div class="chips" id="offs"></div>
+  </div></div>
+  <div class="wb"><button class="ok" data-w="tclose">閉じる</button></div>
+</div></div>
 <div class="ov" id="ov"><div class="win" id="win"></div></div>
 <script>
 (function () {
   var CONDS = [
-    ["always", "いつでも"], ["hp50", "自分の HP が 50% より少ない"], ["hp25", "自分の HP が 25% より少ない"],
-    ["ahp50", "仲間の HP が 50% より少ない"], ["near2", "近くに敵が 2体以上"], ["near0", "近くに敵がいない"],
-    ["boss", "相手がボス"], ["big", "敵が大技の構え"], ["sp50", "自分の SP が 50% 以上"]
+    ["always", "いつでも"], ["hp50", "自分の HP 50% 未満"], ["hp25", "自分の HP 25% 未満"],
+    ["ahp50", "仲間の HP 50% 未満"], ["near2", "敵が 2体以上"], ["near0", "敵がいない"],
+    ["boss", "ボス戦"], ["big", "敵が大技の構え"], ["sp50", "自分の SP 50% 以上"]
   ];
   var BASES = [["gan", "ガンガンいこう"], ["bal", "バランスよく"], ["inochi", "いのちだいじに"], ["follow", "ついてきて"]];
   // 技： [名前, SP, 種類]  種類 one=単体 aoe=範囲 big=強い範囲 heal=仲間を回復 aid=自分を回復 guard=受け流し
@@ -191,9 +192,9 @@ h2{font-size:13px;margin:0 0 6px;color:#f0d890;font-weight:normal;letter-spacing
            : '<span class="c">－</span>') +
         '<span class="mk ' + r + '">' + (r === "o" ? "○" : r === "x" ? "×" : r === "s" ? "－" : "") + "</span></div>";
     }
-    h += '<div class="slot else' + (E.hit < 0 ? " hit" : "") + '"><span class="n"></span><span class="kw" style="width:56px">それ以外</span><span class="a">' + baseT(T.base) + '</span><span class="mk">' + (E.hit < 0 ? "○" : "") + "</span></div>";
+    h += '<div class="slot else' + (E.hit < 0 ? " hit" : "") + '"><span class="n"></span><span class="kw">それ以外</span><span class="a">' + baseT(T.base) + '</span><span class="mk">' + (E.hit < 0 ? "○" : "") + "</span></div>";
     $("slots").innerHTML = h;
-    $("result").innerHTML = C.name + "： <b>" + esc(E.hit >= 0 ? E.L[E.hit].a : baseT(T.base) + "の動き") + "</b>";
+    document.querySelector("#tov .pv").textContent = C.name + "（" + C.w[wi][0] + "）→ " + (E.hit >= 0 ? E.L[E.hit].a : baseT(T.base) + "の動き");
     $("cds").innerHTML = skills().map(function (a) { return '<div class="chip' + (cd[ci + ":" + a] ? " on" : "") + '" data-cd="' + esc(a) + '">' + esc(a) + "</div>"; }).join("");
     $("offs").innerHTML = skills().map(function (a) { return '<div class="chip' + (off[ci + ":" + wi + a] ? " on" : "") + '" data-off="' + esc(a) + '">' + esc(a) + "</div>"; }).join("");
     drawWin();
@@ -206,9 +207,9 @@ h2{font-size:13px;margin:0 0 6px;color:#f0d890;font-weight:normal;letter-spacing
       var e = edit, acts = skills().filter(inSet).concat(BASIC);
       win.className = "win";
       h += '<div class="wt">枠 ' + (e.i + 1) + '<span class="pv">' + (e.c ? "もし " + esc(condT(e.c)) : "もし …") + "　→　" + (e.a ? esc(e.a) : "…") + "</span></div>";
-      h += '<div class="lists"><div class="list"><div class="h">条件</div>' +
+      h += '<div class="lists"><div class="list">' +
         CONDS.map(function (c) { return '<div class="opt' + (e.c === c[0] ? " cur" : "") + '" data-oc="' + c[0] + '">' + c[1] + "</div>"; }).join("") +
-        '</div><div class="list"><div class="h">行動</div>' +
+        '</div><div class="list">' +
         acts.map(function (a) { return '<div class="opt' + (e.a === a ? " cur" : "") + '" data-oa="' + esc(a) + '">' + esc(a) + "</div>"; }).join("") + "</div></div>";
       h += '<div class="wb"><button data-w="up"' + (e.i === 0 ? " disabled" : "") + '>優先を上げる</button><button data-w="dn"' + (e.i === 4 ? " disabled" : "") + '>優先を下げる</button>' +
         '<button data-w="clr">空にする</button><button data-w="close">閉じる</button><button class="ok" data-w="ok"' + (e.c && e.a ? "" : " disabled") + ">決定</button></div>";
@@ -230,6 +231,8 @@ h2{font-size:13px;margin:0 0 6px;color:#f0d890;font-weight:normal;letter-spacing
     if (d.ch != null) { ci = +d.ch; wi = 0; selSlot = -1; draw(); return; }
     if (d.wp != null) { wi = +d.wp; selSlot = -1; draw(); return; }
     if (d.base) { T.base = d.base; draw(); return; }
+    if (t.id === "try") { $("tov").className = "ov open"; return; }
+    if (d.w === "tclose" || t.id === "tov") { $("tov").className = "ov"; return; }
     if (t.id === "rec") { T.custom = false; selSlot = -1; draw(); return; }
     if (d.save != null) { edit = { kind: "save", i: +d.save }; draw(); return; }
     if (d.slot != null) { var i = +d.slot, s = slotsNow()[i]; selSlot = i; edit = { kind: "slot", i: i, c: s ? s.c : null, a: s ? s.a : null }; draw(); return; }
