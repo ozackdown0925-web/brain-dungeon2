@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>作戦の試作</title>
+<style>
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#12141c;color:#e8e6df;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;font-size:15px}
+.wrap{display:flex;gap:14px;padding:12px;max-width:1100px;margin:0 auto;flex-wrap:wrap}
+.panel{background:rgba(40,44,60,.82);border:1px solid #5a6080;border-radius:8px;padding:10px}
+.left{flex:1 1 560px}.right{flex:1 1 300px}
+h2{font-size:15px;margin:0 0 8px;color:#f0d890;font-weight:normal;letter-spacing:.05em}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tab{padding:6px 14px;border:1px solid #5a6080;border-radius:6px;background:#1c2030;color:#cfcbbf;cursor:pointer}
+.tab.on{background:#3a4366;color:#fff;border-color:#c9a94a}
+.row{display:flex;align-items:center;gap:6px;padding:6px;margin-bottom:6px;border-radius:6px;background:#1c2030;border:1px solid #333a52}
+.row.off{opacity:.45}
+.row.hit{border-color:#e6c25a;box-shadow:0 0 0 1px #e6c25a inset;background:#2a2a1c}
+.row.skip{border-color:#7a5a3a}
+.num{width:22px;text-align:center;color:#9aa0b8;font-family:monospace}
+.kw{color:#8fb7ff;font-family:monospace;font-size:13px;width:34px;text-align:center}
+.chip{flex:1;padding:7px 8px;border-radius:5px;border:1px solid #4a5272;background:#252a3e;color:#eee;cursor:pointer;text-align:left;font-size:14px;min-height:20px}
+.chip.act{background:#2e2a44;border-color:#6a5a9a}
+.chip.sel{border-color:#e6c25a}
+.sbtn{width:30px;height:30px;border-radius:5px;border:1px solid #4a5272;background:#252a3e;color:#ccc;cursor:pointer;font-size:13px;padding:0}
+.sbtn.onoff{width:40px;font-size:12px}
+.mark{width:22px;text-align:center;font-weight:bold}
+.mark.o{color:#e6c25a}.mark.x{color:#777}.mark.s{color:#c98a4a}
+.row.fixed .chip{cursor:default}
+.picker{margin-top:8px;display:none}
+.picker.open{display:block}
+.plist{display:flex;flex-wrap:wrap;gap:6px}
+.pitem{padding:6px 10px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;color:#ddd;cursor:pointer;font-size:14px}
+.pitem.cur{border-color:#e6c25a;color:#fff}
+.add{margin-top:4px;width:100%;padding:7px;border:1px dashed #5a6080;border-radius:6px;background:transparent;color:#aab;cursor:pointer}
+.sit label{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid #2a3046;gap:8px}
+.sit input[type=range]{width:120px}
+.sit select{background:#1c2030;color:#eee;border:1px solid #4a5272;border-radius:4px;padding:3px}
+.result{margin-top:10px;padding:10px;border-radius:6px;background:#1c2030;border:1px solid #c9a94a;min-height:22px}
+.result b{color:#f0d890;font-weight:normal;font-size:17px}
+.log{margin-top:8px;font-family:monospace;font-size:12.5px;color:#aab;line-height:1.6;white-space:pre-wrap}
+.cds{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.cd{padding:4px 8px;border:1px solid #4a5272;border-radius:4px;font-size:12.5px;cursor:pointer;background:#1c2030;color:#ccc}
+.cd.on{background:#4a3424;border-color:#c98a4a;color:#fff}
+.slots{color:#9aa0b8;font-size:12.5px;margin:-4px 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel left">
+    <h2>作戦</h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="slots" id="slots"></div>
+    <div id="rows"></div>
+    <button class="add" id="add">＋ 行を足す</button>
+    <div class="picker" id="picker"><div class="plist" id="plist"></div></div>
+  </div>
+  <div class="panel right">
+    <h2>ためしに動かす</h2>
+    <div class="sit" id="sit">
+      <label>自分の HP <span><input type="range" id="s_hp" min="0" max="100" value="80"> <span id="v_hp">80%</span></span></label>
+      <label>自分の SP <span><input type="range" id="s_sp" min="0" max="100" value="60"> <span id="v_sp">60%</span></span></label>
+      <label>いちばん HP が少ない仲間 <span><input type="range" id="s_ahp" min="0" max="100" value="90"> <span id="v_ahp">90%</span></span></label>
+      <label>たおれている仲間 <select id="s_down"><option value="0">いない</option><option value="1">いる</option></select></label>
+      <label>近くの敵 <select id="s_near"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></label>
+      <label>相手 <select id="s_boss"><option value="0">ふつうの敵</option><option value="1">ボス</option></select></label>
+      <label>敵が大技の構え <select id="s_big"><option value="0">いいえ</option><option value="1">はい</option></select></label>
+      <div style="padding-top:6px;color:#9aa0b8;font-size:13px">待ち時間中の技</div>
+      <div class="cds" id="cds"></div>
+    </div>
+    <div class="result" id="result"></div>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+<script>
+(function () {
+  var CONDS = [
+    { k: "always", t: "いつでも" },
+    { k: "hp50", t: "自分の HP が 50% より少ない" },
+    { k: "hp25", t: "自分の HP が 25% より少ない" },
+    { k: "ahp50", t: "仲間の HP が 50% より少ない" },
+    { k: "down", t: "たおれている仲間がいる" },
+    { k: "near2", t: "近くに敵が 2体以上" },
+    { k: "near0", t: "近くに敵がいない" },
+    { k: "boss", t: "相手がボス" },
+    { k: "big", t: "敵が大技の構え" },
+    { k: "sp50", t: "自分の SP が 50% 以上" }
+  ];
+  var MOVES = [
+    { k: "gan", t: "ガンガンいこう" }, { k: "bal", t: "バランスよく" },
+    { k: "inochi", t: "いのちだいじに" }, { k: "follow", t: "ついてきて" }
+  ];
+  // 技: sp は使うのに要る SP（%のめやす）
+  var CH = [
+    { name: "アレン", w: "剣", sk: [["連続斬り", 10], ["旋風撃", 20], ["突進斬り", 15], ["円舞斬", 30], ["パリィ", 10], ["応急処置", 10]],
+      rows: [{ c: "hp25", a: "応急処置", on: 1 }, { c: "near2", a: "旋風撃", on: 1 }], move: "bal" },
+    { name: "ミラ", w: "杖", sk: [["ファイア", 15], ["フレイムウォール", 30], ["火の玉", 10], ["いやしの光", 25], ["応急処置", 10]],
+      rows: [{ c: "ahp50", a: "いやしの光", on: 1 }, { c: "boss", a: "フレイムウォール", on: 1 }], move: "inochi" },
+    { name: "ソラ", w: "弓", sk: [["三本矢", 15], ["矢の雨", 30], ["貫通矢", 20], ["応急処置", 10]],
+      rows: [{ c: "near2", a: "矢の雨", on: 1 }], move: "gan" }
+  ];
+  var BASIC = [["ふつうの攻撃", 0], ["下がる", 0]];
+  var MAXROW = 5;
+  var cur = 1, pick = null, cd = {};
+  function $(id) { return document.getElementById(id); }
+  function condT(k) { for (var i = 0; i < CONDS.length; i++) if (CONDS[i].k === k) return CONDS[i].t; return ""; }
+  function moveT(k) { for (var i = 0; i < MOVES.length; i++) if (MOVES[i].k === k) return MOVES[i].t; return ""; }
+  function acts(C) { return C.sk.concat(BASIC); }
+  function spOf(C, a) { var L = acts(C); for (var i = 0; i < L.length; i++) if (L[i][0] === a) return L[i][1]; return 0; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function sit() {
+    return { hp: +$("s_hp").value, sp: +$("s_sp").value, ahp: +$("s_ahp").value, down: $("s_down").value === "1",
+      near: +$("s_near").value, boss: $("s_boss").value === "1", big: $("s_big").value === "1" };
+  }
+  function test(c, S) {
+    switch (c) {
+      case "always": return true; case "hp50": return S.hp < 50; case "hp25": return S.hp < 25;
+      case "ahp50": return S.ahp < 50; case "down": return S.down; case "near2": return S.near >= 2;
+      case "near0": return S.near === 0; case "boss": return S.boss; case "big": return S.big; case "sp50": return S.sp >= 50;
+    }
+    return false;
+  }
+  // 上から順に調べて、最初に「条件に合う・使える」行をえらぶ
+  function run() {
+    var C = CH[cur], S = sit(), res = [], chosen = -1, lines = [];
+    for (var i = 0; i < C.rows.length; i++) {
+      var r = C.rows[i], m = "";
+      if (chosen >= 0) { res.push(""); continue; }
+      if (!r.on) { res.push(""); lines.push((i + 1) + "  OFF"); continue; }
+      if (!test(r.c, S)) { res.push("x"); lines.push((i + 1) + "  もし " + condT(r.c) + "  → 合わない"); continue; }
+      if (cd[C.name + r.a]) { res.push("s"); lines.push((i + 1) + "  もし " + condT(r.c) + "  → 合う / " + r.a + " は待ち時間 → 次へ"); continue; }
+      if (spOf(C, r.a) > S.sp) { res.push("s"); lines.push((i + 1) + "  もし " + condT(r.c) + "  → 合う / SP が足りない → 次へ"); continue; }
+      res.push("o"); chosen = i; lines.push((i + 1) + "  もし " + condT(r.c) + "  → 合う → " + r.a);
+    }
+    if (chosen < 0) lines.push("それ以外 → " + moveT(C.move));
+    var rr = document.querySelectorAll("#rows .row");
+    for (var j = 0; j < C.rows.length; j++) {
+      var el = rr[j], mk = el.querySelector(".mark");
+      el.className = "row" + (C.rows[j].on ? "" : " off") + (res[j] === "o" ? " hit" : res[j] === "s" ? " skip" : "");
+      mk.className = "mark " + (res[j] || ""); mk.textContent = res[j] === "o" ? "○" : res[j] === "x" ? "×" : res[j] === "s" ? "－" : "";
+    }
+    var last = rr[C.rows.length]; last.className = "row fixed" + (chosen < 0 ? " hit" : "");
+    last.querySelector(".mark").textContent = chosen < 0 ? "○" : ""; last.querySelector(".mark").className = "mark o";
+    $("result").innerHTML = C.name + "： <b>" + esc(chosen >= 0 ? C.rows[chosen].a : moveT(C.move)) + "</b>";
+    $("log").textContent = lines.join("\n");
+  }
+  function draw() {
+    var C = CH[cur], h = "";
+    $("tabs").innerHTML = CH.map(function (c, i) { return '<div class="tab' + (i === cur ? " on" : "") + '" data-tab="' + i + '">' + c.name + "（" + c.w + "）</div>"; }).join("");
+    $("slots").textContent = "行 " + C.rows.length + " / " + MAXROW;
+    C.rows.forEach(function (r, i) {
+      h += '<div class="row"><span class="num">' + (i + 1) + '</span><span class="kw">もし</span>' +
+        '<div class="chip' + (pick && pick.i === i && pick.f === "c" ? " sel" : "") + '" data-p="c" data-i="' + i + '">' + esc(condT(r.c)) + '</div>' +
+        '<span class="kw">→</span>' +
+        '<div class="chip act' + (pick && pick.i === i && pick.f === "a" ? " sel" : "") + '" data-p="a" data-i="' + i + '">' + esc(r.a) + '</div>' +
+        '<span class="mark"></span>' +
+        '<button class="sbtn" data-up="' + i + '">▲</button><button class="sbtn" data-dn="' + i + '">▼</button>' +
+        '<button class="sbtn onoff" data-on="' + i + '">' + (r.on ? "ON" : "OFF") + '</button>' +
+        '<button class="sbtn" data-del="' + i + '">×</button></div>';
+    });
+    h += '<div class="row fixed"><span class="num"></span><span class="kw" style="width:70px">それ以外</span>' +
+      '<div class="chip act' + (pick && pick.f === "m" ? " sel" : "") + '" data-p="m" data-i="-1" style="cursor:pointer">' + esc(moveT(C.move)) + '</div><span class="mark"></span></div>';
+    $("rows").innerHTML = h;
+    $("add").style.display = C.rows.length < MAXROW ? "" : "none";
+    // 選ぶ一覧
+    var pl = "";
+    if (pick) {
+      var list = pick.f === "c" ? CONDS.map(function (x) { return [x.k, x.t]; }) : pick.f === "m" ? MOVES.map(function (x) { return [x.k, x.t]; }) : acts(C).map(function (x) { return [x[0], x[0]]; });
+      var now = pick.f === "c" ? C.rows[pick.i].c : pick.f === "m" ? C.move : C.rows[pick.i].a;
+      pl = list.map(function (x) { return '<div class="pitem' + (x[0] === now ? " cur" : "") + '" data-v="' + esc(x[0]) + '">' + esc(x[1]) + "</div>"; }).join("");
+    }
+    $("plist").innerHTML = pl; $("picker").className = "picker" + (pick ? " open" : "");
+    $("cds").innerHTML = C.sk.map(function (s) { var k = C.name + s[0]; return '<div class="cd' + (cd[k] ? " on" : "") + '" data-cd="' + esc(s[0]) + '">' + esc(s[0]) + "</div>"; }).join("");
+    run();
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target, C = CH[cur], d = t.dataset || {};
+    if (d.tab != null) { cur = +d.tab; pick = null; draw(); return; }
+    if (d.p) { var i = +d.i; pick = (pick && pick.i === i && pick.f === d.p) ? null : { f: d.p, i: i }; draw(); return; }
+    if (d.v != null && pick) {
+      if (pick.f === "c") C.rows[pick.i].c = d.v; else if (pick.f === "a") C.rows[pick.i].a = d.v; else C.move = d.v;
+      pick = null; draw(); return;
+    }
+    if (d.up != null) { var u = +d.up; if (u > 0) { var x = C.rows[u]; C.rows[u] = C.rows[u - 1]; C.rows[u - 1] = x; } pick = null; draw(); return; }
+    if (d.dn != null) { var n = +d.dn; if (n < C.rows.length - 1) { var y = C.rows[n]; C.rows[n] = C.rows[n + 1]; C.rows[n + 1] = y; } pick = null; draw(); return; }
+    if (d.on != null) { C.rows[+d.on].on = C.rows[+d.on].on ? 0 : 1; draw(); return; }
+    if (d.del != null) { C.rows.splice(+d.del, 1); pick = null; draw(); return; }
+    if (d.cd != null) { var k = C.name + d.cd; cd[k] = !cd[k]; draw(); return; }
+    if (t.id === "add" && C.rows.length < MAXROW) { C.rows.push({ c: "always", a: "ふつうの攻撃", on: 1 }); pick = { f: "c", i: C.rows.length - 1 }; draw(); return; }
+  });
+  ["s_hp", "s_sp", "s_ahp"].forEach(function (id) { $(id).addEventListener("input", function () { $("v_" + id.slice(2)).textContent = $(id).value + "%"; run(); }); });
+  ["s_down", "s_near", "s_boss", "s_big"].forEach(function (id) { $(id).addEventListener("change", run); });
+  draw();
+})();
+</script>
+</body>
+</html>
