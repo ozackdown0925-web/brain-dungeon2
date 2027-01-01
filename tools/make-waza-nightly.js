@@ -65,9 +65,9 @@ put("bn-do", "    } else if (d.fx === \"fire\") {",
   "    } else if (d.fx === \"fire\") {");
 
 put("bn-tick", "  function fwallTick(dt) { fbombTick();",
-  "  function bauraDraw(e) {   // 1-1 保護者「ドットなのになめらかすぎる」：火の筋がらせんの形のまま、コマ送り（0.07秒ごと）で立ちのぼる。位置は1ドットにそろえる\n" +
+  "  function bauraDraw(e) {   // 1-1 保護者「ドットなのになめらかすぎる」：火の筋がらせんの形のまま、コマ送り（0.14秒ごと。1-1 保護者「半分くらいのスピードで」）で立ちのぼる。位置は1ドットにそろえる\n" +
   "    var m = null, pl = partyList(), i, k; for (i = 0; i < pl.length; i++) if (pl[i].ci === e.ci) m = pl[i]; if (!m) return;\n" +
-  "    var L = e.lv, K = [3, 4, 5][L], fr = Math.floor(e.t / 0.07), cx = m.x + 8, by = m.y + 16, R = 9 + L * 2, H = 26 + L * 5, COL = [\"#fff0a0\", \"#ffd040\", \"#ffa020\", \"#ff7010\", \"#e84010\", \"#b82008\"], fa = Math.min(1, (e.max - e.t) / 0.4, e.t / 0.15);\n" +
+  "    var L = e.lv, K = [3, 4, 5][L], fr = Math.floor(e.t / 0.14), cx = m.x + 8, by = m.y + 16, R = 9 + L * 2, H = 26 + L * 5, COL = [\"#fff0a0\", \"#ffd040\", \"#ffa020\", \"#ff7010\", \"#e84010\", \"#b82008\"], fa = Math.min(1, (e.max - e.t) / 0.4, e.t / 0.15);\n" +
   "    fxc.save();\n" +
   "    for (k = 0; k < K; k++) {\n" +
   "      var st = (fr + Math.round(k * 7 / K)) % 7, hq = st / 6 * 1.3, a0 = k / K * 6.2832 + fr * 0.22, lastX = null, lastY = null;\n" +
