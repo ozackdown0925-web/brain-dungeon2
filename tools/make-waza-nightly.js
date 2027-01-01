@@ -292,5 +292,9 @@ put("mn-hitdraw", "      } else if (e.type === \"fbomb\") {",
   "      } else if (e.type === \"mnHit\") {   // 1-2 魔炎連舞が当たった所\n        mnHitDraw(e, p);\n" +
   "      } else if (e.type === \"fbomb\") {");
 
+// 本番の技のセット（1-2 保護者 OK のとき。Claude の案）：剣 A＝魔炎連舞・暗黒剣・水流剣／B＝居合斬り・パリィ・応急処置、杖 A＝メギドフレイム・プロミネンス・フレアボム／B＝バーニング・いやしの光・応急処置
+if (APPLY) put("ok-sets-sw", "    swordA: [SUIRYU, IAI, SKILLS.sword[3]], swordB: [SKILLS.sword[5], SKILLS.sword[1], AID],", "    swordA: [MAEN, ANKOKU, SUIRYU], swordB: [IAI, SKILLS.sword[5], AID],   /* 1-2 魔炎連舞・暗黒剣を足したので、連続斬り・旋風撃をはずした */");
+if (APPLY) put("ok-sets-st", "    staffA: [BURN, FBOMB, FIREJ], staffB: [FWALL, HEAL, AID]", "    staffA: [MEGIDO, PROM, FBOMB], staffB: [BURN, HEAL, AID]   /* 1-2 メギドフレイム・プロミネンスを足したので、ファイア・フレイムウォールをはずした */");
+
 if (APPLY) { fs.writeFileSync(APPLY, out); console.log(APPLY + " に差しこんだ"); }
 else { fs.writeFileSync(path.join(root, "prototype/battle/waza-nightly.html"), out); console.log("prototype/battle/waza-nightly.html を作った（" + out.length + " 文字）"); }
