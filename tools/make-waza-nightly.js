@@ -179,7 +179,7 @@ if (!APPLY) put("pm-bind", "  function fzMark() {",
 // 1-2 保護者「連続斬りの最後の斬撃（回転斬り）を炎に変えて、交互にくり返す。Lv1 は3回・Lv3 は5回」：回る向きを右・左と交互にかえて、炎の回転斬りを 3/4/5 回。まわりの敵に1回ずつ（火）。
 put("mn-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
   "  var MAEN = { g: [20, 30, 40], name: \"魔炎連舞\", lap: 0.45, max: 3, cd: [10, 10, 10], fx: \"maen\", mv: 0, mp: 6, ps: 0.5, el: \"fire\" };   // 1/2 剣術8（毎晩の技）：炎の回転斬りをくり返す\n" +
-  "  var MAEN_N = [3, 4, 5], MAEN_DMG = [10, 11, 12], MAEN_GAP = 0.3;   // 回る回数（1-2 保護者）・1回のダメージ（倍率 0.4/0.45/0.5＝合計 1.2/1.8/2.5）・1回の間（連続斬りの回転斬りと同じ 0.3 秒）\n" +
+  "  var MAEN_N = [3, 4, 5], MAEN_DMG = [10, 11, 12], MAEN_GAP = 0.3, MAEN_SPD = 90;   // 回る回数（1-2 保護者）・1回のダメージ（倍率 0.4/0.45/0.5＝合計 1.2/1.8/2.5）・1回の間（連続斬りの回転斬りと同じ 0.3 秒）\n" +
   "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
 
 put("mn-start", "    } else if (fx === \"spin\") {",
@@ -191,12 +191,14 @@ put("mn-move", "    } else if (M.k === \"spin\") {",
   "    } else if (M.k === \"maen\") {   // 1/2 魔炎連舞：連続斬りの最後の回転斬りを炎にして、右まわり・左まわりと交互に\n" +
   "      if (M.spin0 != null && M.t - M.spin0 < MAEN_GAP) { M.wt = (M.wt || 0) + dt; if (M.wt >= 0.03) { M.wt = 0; ghost(0.34 + L * 0.04, \"fire\"); } var fi = Math.floor((M.t - M.spin0) / 0.075) % 4; M.face = FACES[M.dir > 0 ? fi : (4 - fi) % 4]; }\n" +
   "      if (M.i < M.n && M.t >= M.next) { M.i++; M.next += MAEN_GAP; var last3 = M.i === M.n; M.dir = M.i % 2 ? 1 : -1;\n" +
-  "        M.spin0 = M.t; moveBy(M, ca * 4, sa * 4); c = pcenter(); ghost(0.2);\n" +
+  "        M.spin0 = M.t; c = pcenter(); ghost(0.2);\n" +
   "        startSwing(P, ang, 360 * M.dir, MAEN_GAP, 1);\n" +
   "        effects.push({ type: \"slash\", x: c.x, y: c.y, ang: ang, r: 36 + (last3 ? 4 : 0), arc: 360, t: 0, max: 0.32, lv: 2, wide: true, fire: true, rev: M.dir < 0 });\n" +
   "        var mhit = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - c.x, dy = q.y - c.y; if (dx * dx + dy * dy > 44 * 44) return; if (hitTarget(t, MAEN_DMG[L], L, \"fire\", \"slash\", Math.atan2(dy, dx))) { mhit = true; effects.push({ type: \"mnHit\", x: q.x, y: q.y, lv: L, t: 0, max: 0.4 }); } });\n" +
   "        if (mhit) freeze = last3 ? STOPS[2] : 2; P.leanX = 0; P.leanY = 0;\n" +
   "        if (last3) { shake = 0.2; effects.push({ type: \"flash\", t: 0, max: 0.25, lv: 2 }); } else shake = Math.max(shake, 0.06); }\n" +
+  "      if (M.t < 0.04 + M.n * MAEN_GAP) { var mc2 = pcenter(), mb = null, mbd = 90 * 90; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), qx = q.x - mc2.x, qy = q.y - mc2.y, qd = qx * qx + qy * qy; if (qd < mbd) { mbd = qd; mb = q; } });   // 1-2 保護者：水流剣のように敵の方へすいつく（近い敵のまん中まで。いなければ前へ）\n" +
+  "        if (!mb || mbd > 14 * 14) { var mvx = ca, mvy = sa; if (mb) { var ml = Math.sqrt(mbd) || 1; mvx = (mb.x - mc2.x) / ml; mvy = (mb.y - mc2.y) / ml; } moveBy(M, mvx * MAEN_SPD * dt, mvy * MAEN_SPD * dt); } }\n" +
   "    } else if (M.k === \"spin\") {");
 
 put("mn-fire", "      if (e.water) { var wb = 1.6",
