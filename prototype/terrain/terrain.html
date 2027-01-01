@@ -4131,9 +4131,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (timerEl.textContent !== tt) timerEl.textContent = tt;
     if (P.sk && (d.x || d.y)) { var l0 = Math.sqrt(d.x * d.x + d.y * d.y); P.ax = d.x / l0; P.ay = d.y / l0; setFace(d.x, d.y); }
     var base = spd;
-    var skMv = P.sk ? (AUTO ? 0.6 : SKILLS[P.sk.set][P.sk.i].mv) : 1;   // ため中に歩けるかは技ごと（0＝その場、0.5＝ゆっくり）
+    var skD = P.sk ? SKILLS[P.sk.set][P.sk.i] : null, skMv = skD ? (AUTO ? 0.6 : (skD.mv > 0 ? skD.mv : 0.5)) : 1;   // ため中に歩けるかは技ごと（0.5＝ゆっくり）。1-2 保護者：剣の技などはみな、ため中に動ける
     var rng = wpn === "bow" || wpn === "staff";   // 12-27 ユーザー：遠距離はため中は動けない（逃げて撃ってノーダメにならないように）。近くの武器もため中はおそく
-    if (P.sk && rng) skMv = 0;
+    if (P.sk && (wpn === "bow" || (skD && (skD.spell || skD.fx === "heal")))) skMv = 0;   // 1-2 保護者：ため中に止まるのは術と弓だけ（12-27 の「遠距離はため中は動けない」のうち、杖の術でない技＝応急処置などは動ける）
     spd = spd * ((P.busy > 0 || P.dash || P.mot) ? 0 : P.sk ? skMv : (P.charging ? (rng ? 0 : 0.35) : 1));
     if ((MUD.length || TERRAIN === "swamp") && inMud(P.x + 8, P.y + 12) || SLOW[ctrl] > 0) spd = spd * MUD_SLOW;   // 12-26 泥の上はおそい
     if (runOut && !inBattle) spd = spd * 1.5;          // 戦闘の前は走る（1.5倍）   // ためている間はゆっくり、振ったあとは少し止まる
