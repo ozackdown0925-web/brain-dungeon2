@@ -389,7 +389,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       <div class="grp">
         <div class="lbl">技の Lv（12-19 見比べ）：えらぶ＝技ボタンで時間が止まり Lv をえらぶ ／ えらばない＝技ボタンですぐ、★の数の Lv でためはじめる（仲間への命令も同じ）</div>
         <button data-lvs="pick">えらぶ（いまの形）</button><button data-lvs="auto">えらばない（★の Lv で出る）</button>
-        <br>風神剣（剣術4・パッシブ。HP 90%以上でため100%の攻撃のとき、風の刃が飛ぶ）：<button data-fzj="-1">なし</button><button data-fzj="0">Lv1</button><button data-fzj="1">Lv2</button><button data-fzj="2">Lv3</button> <button data-fzhp="1">操作キャラの HP を半分に</button> プロミネンスのやけど：<button data-pbt="1">確率を100%に</button>        <br>オートパリィ（剣術7・パッシブ。剣を持っていると、攻撃を受けたとき一定の確率で自動でパリィ）：<button data-apj="-1">なし</button><button data-apj="0">Lv1</button><button data-apj="1">Lv2</button><button data-apj="2">Lv3</button> <button data-apt="1">確率を100%に</button> <button data-aph="1">ためしに攻撃を受ける</button>
+        <br>風神剣（剣術4・パッシブ。HP 90%以上でため100%の攻撃のとき、風の刃が飛ぶ）：<button data-fzj="-1">なし</button><button data-fzj="0">Lv1</button><button data-fzj="1">Lv2</button><button data-fzj="2">Lv3</button> <button data-fzhp="1">操作キャラの HP を半分に</button>        <br>オートパリィ（剣術7・パッシブ。剣を持っていると、攻撃を受けたとき一定の確率で自動でパリィ）：<button data-apj="-1">なし</button><button data-apj="0">Lv1</button><button data-apj="1">Lv2</button><button data-apj="2">Lv3</button> <button data-apt="1">確率を100%に</button> <button data-aph="1">ためしに攻撃を受ける</button>
 
         <br><button data-lvt="1">えらばないときのため：Lv で長くならない（1周）</button><button data-lvt="0">Lv の数だけ長い（いまと同じ長さ）</button>
       </div>
@@ -3204,9 +3204,9 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   var MPC = { "とびかかり": 4, "旋風撃": 6, "突進斬り": 4, "連続斬り": 3, "円舞斬": 12, "パリィ": 2, "三本矢": 4, "矢の雨": 6, "貫通矢": 5 };
   ["sword", "bow"].forEach(function (w) { SKILLS[w].forEach(function (d) { d.mp = MPC[d.name]; }); });
   SKILLS = {
-    swordA: [MAEN, ANKOKU, SUIRYU], swordB: [SKILLS.sword[5], SKILLS.sword[1], AID],   /* 12-31 水流剣を足したので、とびかかりをはずしパリィを B へ */   /* 12-29 応急処置は Lv1 でだれでも使う技なのでのこす（突進斬りのかわり） */   /* 毎晩の試し：A＝その夜の技・決まった技 */   /* 12-27 6つの枠がうまっているので、試作ではパリィのかわりに応急処置 */
+    swordA: [MAEN, ANKOKU, SUIRYU], swordB: [IAI, SKILLS.sword[5], AID],   /* 1-2 魔炎連舞・暗黒剣を足したので、連続斬り・旋風撃をはずした */   /* 12-31 水流剣を足したので、とびかかりをはずしパリィを B へ */   /* 12-29 応急処置は Lv1 でだれでも使う技なのでのこす（突進斬りのかわり） */   /* 毎晩の試し：A＝その夜の技・決まった技 */   /* 12-27 6つの枠がうまっているので、試作ではパリィのかわりに応急処置 */
     bowA: SKILLS.bow, bowB: [SKILLS.bow[2], AID, null],
-    staffA: [MEGIDO, PROM, BURN], staffB: [FBOMB, FIREJ, FWALL]
+    staffA: [MEGIDO, PROM, FBOMB], staffB: [BURN, HEAL, AID]   /* 1-2 メギドフレイム・プロミネンスを足したので、ファイア・フレイムウォールをはずした */
   };
   var WNAME = { sword: "剣", bow: "弓", staff: "杖" };
   var WITEM = { sword: "鋼の剣", bow: "狩人の弓", staff: "樫の杖" };   // 12-25 試作の仮の武器の名前（技の札の上の段）
@@ -9179,7 +9179,6 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   }
   function apMark() { var bs = document.querySelectorAll("button[data-apj]"), i; for (i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-apj") === AUTOP ? "on" : ""; var bt = document.querySelector("button[data-apt]"); if (bt) bt.className = AP_TEST ? "on" : ""; }
   setTimeout(function () { apMark(); bindAll("button[data-apj]", function () { AUTOP = +this.getAttribute("data-apj"); apMark(); this.blur(); }); bindAll("button[data-apt]", function () { AP_TEST = !AP_TEST; apMark(); this.blur(); }); bindAll("button[data-aph]", function () { hurt({ me: true, ci: ctrl, x: P.x, y: P.y }, 10, false, false); this.blur(); }); }, 0);   // 1/1 オートパリィの設定
-  setTimeout(function () { bindAll("button[data-pbt]", function () { PROM_TEST = !PROM_TEST; this.className = PROM_TEST ? "on" : ""; this.blur(); }); }, 0);   // 1/2 やけどの試し
   function fzMark() { var bs = document.querySelectorAll("button[data-fzj]"); for (var i = 0; i < bs.length; i++) bs[i].className = +bs[i].getAttribute("data-fzj") === FUJIN ? "on" : ""; }
   setTimeout(function () { fzMark(); bindAll("button[data-fzj]", function () { FUJIN = +this.getAttribute("data-fzj"); fzMark(); this.blur(); }); bindAll("button[data-fzhp]", function () { var C3 = CHARS[ctrl]; C3.hp = Math.ceil(C3.hpMax / 2); refreshCards(); this.blur(); }); }, 0);   // 12-30 風神剣の切りかえ
   function bindAll(sel, fn) {
