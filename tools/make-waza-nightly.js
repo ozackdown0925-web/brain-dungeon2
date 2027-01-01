@@ -176,97 +176,93 @@ if (!APPLY) put("pm-bind", "  function fzMark() {",
 
 
 // ================= 1/2 朝 剣術8 魔炎連舞（シート「技」9行目。数字は Claude の案） =================
-// 前へ進みながら回転斬りを 2/3/4 回くり返す。1回ごとに、炎の色の光の輪が体のまわりを1周する（頭は白→黄、うしろは だいだい→赤）。まわりの敵に1回ずつ（火）。
+// 1-2 保護者「連続斬りの最後の斬撃（回転斬り）を炎に変えて、交互にくり返す。Lv1 は3回・Lv3 は5回」：回る向きを右・左と交互にかえて、炎の回転斬りを 3/4/5 回。まわりの敵に1回ずつ（火）。
 put("mn-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
-  "  var MAEN = { g: [20, 30, 40], name: \"魔炎連舞\", lap: 0.45, max: 3, cd: [10, 10, 10], fx: \"maen\", mv: 0, mp: 6, ps: 0.5, el: \"fire\" };   // 1/2 剣術8（毎晩の技）：前へ炎の回転斬りをくり返す\n" +
-  "  var MAEN_N = [2, 3, 4], MAEN_DMG = [14, 14, 16], MAEN_R = [28, 30, 32], MAEN_SEG = 0.24, MAEN_SPD = 44;   // 回る回数・1回のダメージ（倍率 0.6/0.6/0.65＝合計 1.2/1.8/2.6）・輪の半径・1回の秒・進む速さ（ドット/秒）\n" +
+  "  var MAEN = { g: [20, 30, 40], name: \"魔炎連舞\", lap: 0.45, max: 3, cd: [10, 10, 10], fx: \"maen\", mv: 0, mp: 6, ps: 0.5, el: \"fire\" };   // 1/2 剣術8（毎晩の技）：炎の回転斬りをくり返す\n" +
+  "  var MAEN_N = [3, 4, 5], MAEN_DMG = [10, 11, 12], MAEN_GAP = 0.3;   // 回る回数（1-2 保護者）・1回のダメージ（倍率 0.4/0.45/0.5＝合計 1.2/1.8/2.5）・1回の間（連続斬りの回転斬りと同じ 0.3 秒）\n" +
   "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
 
 put("mn-start", "    } else if (fx === \"spin\") {",
   "    } else if (fx === \"maen\") {   // 1/2 魔炎連舞\n" +
-  "      M = { k: \"maen\", n: MAEN_N[L], i: 0, max: MAEN_N[L] * MAEN_SEG + 0.12 };\n" +
+  "      M = { k: \"maen\", n: MAEN_N[L], i: 0, next: 0.04, max: 0.04 + MAEN_N[L] * MAEN_GAP + 0.15 };\n" +
   "    } else if (fx === \"spin\") {");
 
 put("mn-move", "    } else if (M.k === \"spin\") {",
-  "    } else if (M.k === \"maen\") {   // 1/2 魔炎連舞：前へ進みながら回転斬りをくり返す（動きは moveBy で1ドットずつ＝かべ・柱で止まる）\n" +
-  "      if (M.t < M.n * MAEN_SEG) M.face = FACES[Math.floor(M.t / 0.05) % 4];\n" +
-  "      if (M.i < M.n && M.t >= M.i * MAEN_SEG) { c = pcenter(); var last2 = M.i === M.n - 1; startSwing(P, ang + M.i * 0.7, 360, MAEN_SEG, 1);\n" +
-  "        M.ring = { type: \"maen\", x: c.x, y: c.y, a0: ang + M.i * 0.7, r: MAEN_R[L] + (last2 && L === 2 ? 4 : 0), lv: L, last: last2, t: 0, max: MAEN_SEG + 0.1 }; effects.push(M.ring);\n" +
-  "        var mhit = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - c.x, dy = q.y - c.y; if (dx * dx + dy * dy > (M.ring.r + 8) * (M.ring.r + 8)) return; if (hitTarget(t, MAEN_DMG[L], L, \"fire\", \"slash\", Math.atan2(dy, dx))) mhit = true; });\n" +
-  "        if (mhit) freeze = last2 ? STOPS[L] + 1 : 2; if (last2) { effects.push({ type: \"maenB\", x: c.x, y: c.y, r: M.ring.r, lv: L, t: 0, max: 0.35 }); shake = Math.max(shake, 0.06 + L * 0.04); }\n" +
-  "        M.i++; }\n" +
-  "      if (M.t < M.n * MAEN_SEG) { var mnear = false, mc = pcenter(); TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), qx = q.x - mc.x, qy = q.y - mc.y; if (qx * qx + qy * qy < 14 * 14) mnear = true; }); if (!mnear) moveBy(M, ca * MAEN_SPD * dt, sa * MAEN_SPD * dt); }   // 敵のまん中まで来たら止まる\n" +
-  "      if (M.ring) { c = pcenter(); M.ring.x = c.x; M.ring.y = c.y; }\n" +
+  "    } else if (M.k === \"maen\") {   // 1/2 魔炎連舞：連続斬りの最後の回転斬りを炎にして、右まわり・左まわりと交互に\n" +
+  "      if (M.spin0 != null && M.t - M.spin0 < MAEN_GAP) { var fi = Math.floor((M.t - M.spin0) / 0.075) % 4; M.face = FACES[M.dir > 0 ? fi : (4 - fi) % 4]; }\n" +
+  "      if (M.i < M.n && M.t >= M.next) { M.i++; M.next += MAEN_GAP; var last3 = M.i === M.n; M.dir = M.i % 2 ? 1 : -1;\n" +
+  "        M.spin0 = M.t; moveBy(M, ca * 4, sa * 4); c = pcenter(); ghost(0.2);\n" +
+  "        startSwing(P, ang, 360 * M.dir, MAEN_GAP, 1);\n" +
+  "        effects.push({ type: \"slash\", x: c.x, y: c.y, ang: ang, r: 36 + (last3 ? 4 : 0), arc: 360, t: 0, max: 0.32, lv: 2, wide: true, fire: true, rev: M.dir < 0 });\n" +
+  "        var mhit = false; TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t), dx = q.x - c.x, dy = q.y - c.y; if (dx * dx + dy * dy > 44 * 44) return; if (hitTarget(t, MAEN_DMG[L], L, \"fire\", \"slash\", Math.atan2(dy, dx))) { mhit = true; effects.push({ type: \"spark\", x: q.x, y: q.y, t: 0, max: 0.15, lv: L }); } });\n" +
+  "        if (mhit) freeze = last3 ? STOPS[2] : 2; P.leanX = 0; P.leanY = 0;\n" +
+  "        if (last3) { shake = 0.2; effects.push({ type: \"flash\", t: 0, max: 0.25, lv: 2 }); } else shake = Math.max(shake, 0.06); }\n" +
   "    } else if (M.k === \"spin\") {");
 
-put("mn-draw", "      } else if (e.type === \"fbomb\") {",
-  "      } else if (e.type === \"maen\") {   // 1/2 魔炎連舞の輪\n        maenDraw(e);\n" +
-  "      } else if (e.type === \"maenB\") {\n        maenBDraw(e, p);\n" +
-  "      } else if (e.type === \"megido\") {   // 1/2 メギドフレイム\n        megidoDraw(e);\n" +
-  "      } else if (e.type === \"megHit\") {\n        megHitDraw(e, p);\n" +
-  "      } else if (e.type === \"fbomb\") {");
-
-put("mn-fn", "  function bauraDraw(e) {",
-  "  function maenDraw(e) {   // 光の輪が体のまわりを1周：頭は白→黄、うしろへ だいだい→赤と消えていく（火の絵は使わない）\n" +
-  "    var sw = Math.min(1, e.t / MAEN_SEG), head = e.a0 + sw * 6.2832, fa = e.t > MAEN_SEG ? Math.max(0, 1 - (e.t - MAEN_SEG) / 0.1) : 1, N = 80, i, w, COL = [\"#ffffff\", \"#fff0a0\", \"#ffc040\", \"#ff8a28\", \"#e85018\", \"#a82808\"];\n" +
-  "    fxc.save();\n" +
-  "    for (i = 0; i < N; i++) { var back = i / N * 5.0; if (back > sw * 6.2832) break; var a2 = head - back, age = back / 5.0, col = COL[Math.min(COL.length - 1, Math.floor(age * COL.length * 1.1))], th = age < 0.2 ? 3 : age < 0.5 ? 2 : 1;\n" +
-  "      fxc.globalAlpha = fa * (1 - age * 0.75); fxc.fillStyle = col; for (w = 0; w < th; w++) fxc.fillRect(Math.round(e.x + Math.cos(a2) * (e.r - w)), Math.round(e.y + 2 + Math.sin(a2) * (e.r - w) * 0.8), 1, 1); }\n" +
-  "    if (e.t < MAEN_SEG) { fxc.globalAlpha = 1; fxc.fillStyle = \"#ffffff\"; fxc.fillRect(Math.round(e.x + Math.cos(head) * e.r) - 1, Math.round(e.y + 2 + Math.sin(head) * e.r * 0.8) - 1, 3, 3); }   // 輪の頭の白い光\n" +
-  "    if (e.lv >= 1) { fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 0.18 * fa; fxc.fillStyle = \"#ff7a2a\"; for (i = -e.r + 4; i <= e.r - 4; i += 2) { var hw = Math.round(Math.sqrt(Math.max(0, (e.r - 4) * (e.r - 4) - i * i)) * 0.8); fxc.fillRect(Math.round(e.x + i), Math.round(e.y + 2) - hw, 1, hw * 2); } }   // Lv2 から：輪の中がうっすら熱く光る\n" +
-  "    fxc.restore(); }\n" +
-  "  function maenBDraw(e, p) {   // 最後の1回：光の輪が外へはじける\n" +
-  "    var i, rr = e.r * (1 + p * (0.8 + e.lv * 0.3)), n = Math.round(rr * 6); fxc.save(); fxc.globalAlpha = 1 - p;\n" +
-  "    for (i = 0; i < n; i++) { var an = i / n * 6.2832; fxc.fillStyle = i % 3 ? \"#ffc040\" : \"#ffffff\"; fxc.fillRect(Math.round(e.x + Math.cos(an) * rr), Math.round(e.y + 2 + Math.sin(an) * rr * 0.8), 1, 1); if (e.lv === 2) { fxc.fillStyle = \"#e85018\"; fxc.fillRect(Math.round(e.x + Math.cos(an) * (rr - 3)), Math.round(e.y + 2 + Math.sin(an) * (rr - 3) * 0.8), 1, 1); } }\n" +
-  "    fxc.restore(); }\n" +
-  "  function bauraDraw(e) {");
+put("mn-fire", "      if (e.water) { var wb = 1.6",
+  "      if (e.fire) { var fb = 1.6 * (0.5 + 0.5 * Math.sin(an * 9 - e.t * 60)); if (dep < fb && q > 0.15) continue; var fr2 = dep / Math.max(1, wq); c3 = fr2 < 0.25 ? CW : fr2 < 0.5 ? [255, 232, 120] : fr2 < 0.78 ? [255, 150, 50] : [220, 70, 20]; if (((x * 7 + y * 13 + Math.floor(e.t * 40)) % 19) === 0) c3 = CW; } else   /* 1-2 魔炎連舞：炎の斬撃（外は白→黄→だいだい→赤。ふちがゆらぐ） */\n" +
+  "      if (e.water) { var wb = 1.6");
 
 put("mn-tint", "d.fx === \"burn\" || d.fx === \"prom\") return [\"255,170,110\", \"150,50,20\"];", "d.fx === \"burn\" || d.fx === \"prom\" || d.fx === \"maen\" || d.fx === \"megido\") return [\"255,170,110\", \"150,50,20\"];");
 
 // ================= 1/2 朝 火 上級 メギドフレイム（シート「術」7行目。数字は Claude の案） =================
-// 光の線が自分にあつまり画面が赤黒くなる → 自分から白く熱い光の波が部屋じゅうへ広がり、波がとどいた敵がつぎつぎ光ってはじける（部屋の敵みんなに1回）。
+// 1-2 保護者：使う人と敵のほかは消えて画面がまっ暗に → 暗い所が円になってまん中へちぢんでいき、そのあいだに画面じゅうで爆発と火柱がいくつも起こる → ちぢみきったところで敵みんなに1回。
 put("mg-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
   "  var MEGIDO = { g: [50, 60, 70], name: \"メギドフレイム\", lap: 2.2, max: 3, cd: [20, 20, 20], fx: \"megido\", mv: 0, mp: 20, ps: 0.8, el: \"fire\", spell: true };   // 1/2 火の上級の術（毎晩の術）：敵全体\n" +
-  "  var MEGIDO_DMG = [53, 72, 96], MEGIDO_GATHER = 0.55, MEGIDO_SPD = 340;   // 倍率 2.2/3/4（シート）・光があつまる秒・波の広がる速さ（ドット/秒）\n" +
+  "  var MEGIDO_DMG = [53, 72, 96], MEG_IN = 0.2, MEG_HOLD = 0.5, MEG_END = 2.0, MEG_N = [10, 14, 18];   // 倍率 2.2/3/4（シート）・暗くなる秒・まっ暗のまま・円がちぢみきる秒（ここで当たる）・爆発と火柱の数\n" +
   "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
 
 put("mg-do", "    } else if (d.fx === \"burn\") {   // 1/1 バーニング：自分に炎をまとう",
-  "    } else if (d.fx === \"megido\") {   // 1/2 メギドフレイム：自分から熱い光の波が部屋じゅうへ\n" +
-  "      effects.push({ type: \"megido\", x: c.x, y: c.y + 4, lv: L, dmg: MEGIDO_DMG[L], hitS: [], t: 0, max: MEGIDO_GATHER + 1.6 });\n" +
+  "    } else if (d.fx === \"megido\") {   // 1/2 メギドフレイム\n" +
+  "      var mev = [], mi; for (mi = 0; mi < MEG_N[L]; mi++) mev.push({ x: Math.round(camX + 24 + Math.random() * (VW - 48)), y: Math.round(camY + 30 + Math.random() * (VH - 50)), t0: MEG_HOLD + 0.05 + mi / MEG_N[L] * (MEG_END - MEG_HOLD - 0.15), k: mi % 2 });   // 画面じゅうの爆発（k=0）と火柱（k=1）\n" +
+  "      effects.push({ type: \"megido\", x: c.x, y: c.y + 4, ci: ctrl, lv: L, dmg: MEGIDO_DMG[L], ev: mev, hit: false, t: 0, max: MEG_END + 0.45 });\n" +
   "    } else if (d.fx === \"burn\") {   // 1/1 バーニング：自分に炎をまとう");
 
 put("mg-tick", "function fwallTick(dt) { fbombTick(); burnTick(dt);", "function fwallTick(dt) { fbombTick(); burnTick(dt); megidoTick();");
 
+put("mg-dim", "      drawActors();\n      if (dimRun) {",
+  "      drawActors();\n      megDim();   // 1-2 メギドフレイム：使う人と敵のほかは暗く、暗い所が円になってちぢむ\n      if (dimRun) {");
+
 put("mg-fn", "  function bauraDraw(e) {",
-  "  function megR(e) { return Math.max(0, (e.t - MEGIDO_GATHER) * MEGIDO_SPD); }\n" +
-  "  function megidoTick() { effects.forEach(function (e) { if (e.type !== \"megido\" || e.t < MEGIDO_GATHER) return; var r = megR(e), any = false;   // 波がとどいた敵に1回ずつ\n" +
-  "    TARGETS.forEach(function (t, j) { if (inactive(t) || e.hitS.indexOf(j) >= 0) return; var q = tcenter(t), dx = q.x - e.x, dy = (q.y - e.y) / 0.78; if (dx * dx + dy * dy > r * r) return; e.hitS.push(j);\n" +
-  "      if (hitTarget(t, e.dmg, e.lv, \"fire\", \"magic\", Math.atan2(dy, dx))) { any = true; effects.push({ type: \"megHit\", x: q.x, y: q.y, lv: e.lv, t: 0, max: 0.45 }); } });\n" +
-  "    if (any) { freeze = Math.max(freeze, 2 + e.lv * 2); shake = Math.max(shake, 0.12 + e.lv * 0.06); } }); }\n" +
+  "  function megAct() { for (var i = 0; i < effects.length; i++) if (effects[i].type === \"megido\" && effects[i].t < MEG_END) return effects[i]; return null; }\n" +
+  "  function megDim() { var e = megAct(); if (!e) return; var t = e.t, R0 = Math.ceil(Math.sqrt(VW * VW + VH * VH) / 2) + 4, r = t < MEG_HOLD ? R0 : Math.round(R0 * Math.pow(1 - (t - MEG_HOLD) / (MEG_END - MEG_HOLD), 1.4)), a = t < MEG_IN ? t / MEG_IN : 1, cx = Math.round(camX + VW / 2), cy = Math.round(camY + VH / 2), yy;\n" +
+  "    if (r <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = \"#000000\";\n" +
+  "    for (yy = -r; yy <= r; yy += 2) { var hw = Math.round(Math.sqrt(Math.max(0, r * r - yy * yy))); ctx.fillRect(cx - hw, cy + yy, hw * 2, 2); }   // まっ黒の円（2ドットの段で、ちぢむ）\n" +
+  "    ctx.restore(); TARGETS.forEach(drawEnemy);   // 敵と使う人だけ上に描きなおす\n" +
+  "    if (e.ci === ctrl) drawPlayer(); else allies.forEach(function (al) { if (al.ci === e.ci) drawAlly(al); }); }\n" +
+  "  function megidoTick() { effects.forEach(function (e) { if (e.type !== \"megido\" || e.hit || e.t < MEG_END) return; e.hit = true; var any = false;   // ちぢみきったところで敵みんなに1回\n" +
+  "    TARGETS.forEach(function (t) { if (inactive(t)) return; var q = tcenter(t); if (hitTarget(t, e.dmg, e.lv, \"fire\", \"magic\", 0)) { any = true; effects.push({ type: \"megHit\", x: q.x, y: q.y, lv: e.lv, t: 0, max: 0.45 }); } });\n" +
+  "    freeze = Math.max(freeze, any ? 4 + e.lv * 3 : 0); shake = Math.max(shake, 0.25 + e.lv * 0.08); }); }\n" +
   "  function megRing(x, y, r, col, a, th) { if (r < 1) return; var n = Math.round(r * 6.3), i, w; fxc.save(); fxc.globalAlpha = a; fxc.fillStyle = col; for (i = 0; i < n; i++) { var an = i / n * 6.2832; for (w = 0; w < th; w++) fxc.fillRect(Math.round(x + Math.cos(an) * (r - w)), Math.round(y + Math.sin(an) * (r - w) * 0.78), 1, 1); } fxc.restore(); }\n" +
+  "  function megDisk(x, y, r, col, a) { if (r < 1) return; fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = a; fxc.fillStyle = col; for (var i = -r; i <= r; i++) { var hw = Math.round(Math.sqrt(Math.max(0, r * r - i * i))); fxc.fillRect(Math.round(x) - hw, Math.round(y) + i, hw * 2, 1); } fxc.restore(); }\n" +
+  "  function megBoom(x, y, q, L) {   // 爆発：白い芯→黄→だいだいの光の玉がふくらみ、輪が2重に広がる\n" +
+  "    var R = 16 + L * 4, rr = Math.round(R * (0.4 + Math.min(1, q * 2.5) * 0.6)), fa = q < 0.5 ? 1 : 1 - (q - 0.5) / 0.5;\n" +
+  "    megDisk(x, y, rr, \"#ff7a2a\", 0.55 * fa); megDisk(x, y, Math.round(rr * 0.65), \"#ffd860\", 0.8 * fa); if (q < 0.4) megDisk(x, y, Math.round(rr * 0.35), \"#ffffff\", 1 - q * 2.5);\n" +
+  "    megRing(x, y, R * (0.6 + q * 1.4), \"#ffffff\", fa, 1); megRing(x, y, R * (0.4 + q * 1.0), \"#ffb040\", fa, 1); }\n" +
+  "  function megPillar(x, y, q, L, fr) {   // 火柱：細い光の柱がさっと立ち、はばが脈うって消える（白→黄→だいだい→赤のふち）\n" +
+  "    var hg = Math.round((80 + L * 16) * Math.min(1, q * 6)), wd = Math.max(1, Math.round((6 + L * 2) * (q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4) + (fr % 2))), fa = q < 0.7 ? 1 : 1 - (q - 0.7) / 0.3, COL = [\"#ffffff\", \"#fff0a0\", \"#ffb040\", \"#e85018\"], xx;\n" +
+  "    fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = fa; for (xx = -wd; xx <= wd; xx++) { var qq = Math.abs(xx) / wd; fxc.fillStyle = COL[qq < 0.3 ? 0 : qq < 0.6 ? 1 : qq < 0.85 ? 2 : 3]; fxc.fillRect(x + xx, y - hg, 1, hg); } fxc.restore();\n" +
+  "    megRing(x, y, (6 + L * 2) * (0.6 + q), \"#ffb040\", fa, 1); }\n" +
   "  function megidoDraw(e) {\n" +
-  "    var t = e.t, L = e.lv, i, k, fr = Math.floor(t / 0.05), tint = t < MEGIDO_GATHER ? t / MEGIDO_GATHER : Math.max(0, 1 - (t - MEGIDO_GATHER) / 1.2);\n" +
-  "    fxc.save(); fxc.globalAlpha = 0.38 * tint; fxc.fillStyle = \"#3a0808\"; fxc.fillRect(e.x - 900, e.y - 900, 1800, 1800); fxc.restore();   // 画面が赤黒くなる\n" +
-  "    if (t < MEGIDO_GATHER) {   // 光の線が外から自分へあつまる\n" +
-  "      var gq = t / MEGIDO_GATHER, NL = 8 + L * 4; fxc.save(); fxc.globalCompositeOperation = \"lighter\";\n" +
-  "      for (k = 0; k < NL; k++) { var an = k / NL * 6.2832 + 0.2, d0 = 120 * (1 - gq), ln = 14 + L * 4; for (i = 0; i < ln; i += 2) { var dd = d0 + i; fxc.globalAlpha = 1 - i / ln; fxc.fillStyle = i < 4 ? \"#ffffff\" : \"#ffb040\"; fxc.fillRect(Math.round(e.x + Math.cos(an) * dd), Math.round(e.y + Math.sin(an) * dd * 0.78), 1, 1); } }\n" +
-  "      fxc.globalAlpha = gq; fxc.fillStyle = \"#fff0c0\"; var cr = Math.round(2 + gq * (4 + L * 2)); for (i = -cr; i <= cr; i++) { var hw = Math.round(Math.sqrt(Math.max(0, cr * cr - i * i))); fxc.fillRect(Math.round(e.x) - hw, Math.round(e.y) + i, hw * 2, 1); }   // 手もとの光の玉\n" +
-  "      fxc.restore(); megRing(e.x, e.y, 30 * (1 - gq) + 4, \"#ffd060\", 0.8, 1); return; }\n" +
-  "    var r = megR(e), wf = Math.max(0, 1 - (t - MEGIDO_GATHER) / 1.6);\n" +
-  "    if (t - MEGIDO_GATHER < 0.1) { fxc.save(); fxc.globalAlpha = (L === 2 ? 0.55 : 0.35) * (1 - (t - MEGIDO_GATHER) / 0.1); fxc.fillStyle = \"#ffffff\"; fxc.fillRect(e.x - 900, e.y - 900, 1800, 1800); fxc.restore(); }   // 放った瞬間に画面が白く\n" +
-  "    fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 0.16 * wf; var ry = Math.round(r * 0.78);   // 波の内がわ：横すじの熱い光（3ドットごと、コマごとに上へずれる）\n" +
-  "    for (i = -ry; i <= ry; i += 3) { var yy = Math.round(e.y + i - (fr % 3)), hw2 = Math.round(Math.sqrt(Math.max(0, ry * ry - i * i)) / 0.78); fxc.fillStyle = ((i + fr) / 3) % 2 ? \"#ff6a20\" : \"#ffb040\"; fxc.fillRect(Math.round(e.x) - hw2, yy, hw2 * 2, 1); }\n" +
-  "    fxc.restore();\n" +
-  "    megRing(e.x, e.y, r, \"#ffffff\", wf, 2); megRing(e.x, e.y, r - 2, \"#ffe080\", wf, 2); megRing(e.x, e.y, r - 4, \"#ff8a28\", 0.8 * wf, 2); megRing(e.x, e.y, r - 7, \"#c83010\", 0.6 * wf, 1);   // 波のふち：白→黄→だいだい→赤\n" +
-  "    if (L >= 1) { var r2 = Math.max(0, r - 40); megRing(e.x, e.y, r2, \"#fff0c0\", 0.7 * wf, 1); }   // Lv2 から：2つ目の波\n" +
-  "    if (L === 2) { var r3 = Math.max(0, r - 80); megRing(e.x, e.y, r3, \"#ffffff\", 0.6 * wf, 2); }   // Lv3：3つ目の波\n" +
+  "    var t = e.t, L = e.lv, i, k, fr = Math.floor(t / 0.05);\n" +
+  "    if (t < MEG_HOLD) {   // まっ暗のあいだ：光の線が外から使う人へあつまる\n" +
+  "      var gq = t / MEG_HOLD, NL = 8 + L * 4; fxc.save(); fxc.globalCompositeOperation = \"lighter\";\n" +
+  "      for (k = 0; k < NL; k++) { var an = k / NL * 6.2832 + 0.2, d0 = 110 * (1 - gq), ln = 14 + L * 4; for (i = 0; i < ln; i += 2) { var dd = d0 + i; fxc.globalAlpha = 1 - i / ln; fxc.fillStyle = i < 4 ? \"#ffffff\" : \"#ffb040\"; fxc.fillRect(Math.round(e.x + Math.cos(an) * dd), Math.round(e.y + Math.sin(an) * dd * 0.78), 1, 1); } }\n" +
+  "      fxc.restore(); megDisk(e.x, e.y, Math.round(2 + gq * (4 + L * 2)), \"#fff0c0\", gq); }\n" +
+  "    e.ev.forEach(function (v) { var q = (t - v.t0) / (v.k ? 0.5 : 0.45); if (q < 0 || q >= 1) return; if (v.k) megPillar(v.x, v.y, q, L, fr); else megBoom(v.x, v.y, q, L); });   // 画面じゅうの爆発と火柱\n" +
+  "    if (t >= MEG_END) { var eq = (t - MEG_END) / (e.max - MEG_END); if (eq < 0.35) { fxc.save(); fxc.globalAlpha = (L === 2 ? 0.7 : 0.5) * (1 - eq / 0.35); fxc.fillStyle = \"#ffffff\"; fxc.fillRect(e.x - 900, e.y - 900, 1800, 1800); fxc.restore(); } }   // ちぢみきったら画面が白く光る\n" +
   "  }\n" +
-  "  function megHitDraw(e, p) {   // 波がとどいた敵：白く光ってはじけ、光の輪が2重に広がり、上へ光のすじ\n" +
-  "    var i, R = 10 + e.lv * 3; fxc.save(); fxc.globalCompositeOperation = \"lighter\";\n" +
-  "    if (p < 0.35) { fxc.globalAlpha = 1 - p / 0.35; fxc.fillStyle = \"#ffffff\"; var cr = Math.round(R * (0.5 + p)); for (i = -cr; i <= cr; i++) { var hw = Math.round(Math.sqrt(Math.max(0, cr * cr - i * i))); fxc.fillRect(Math.round(e.x) - hw, Math.round(e.y) + i, hw * 2, 1); } }\n" +
-  "    fxc.globalAlpha = 1 - p; fxc.fillStyle = \"#ffd060\"; var ln = Math.round(20 + e.lv * 8 - p * 10); fxc.fillRect(Math.round(e.x) - 1, Math.round(e.y - ln), 3, ln); fxc.fillStyle = \"#ffffff\"; fxc.fillRect(Math.round(e.x), Math.round(e.y - ln - 4), 1, ln + 4);\n" +
-  "    fxc.restore(); megRing(e.x, e.y + 4, R * (0.6 + p * 1.6), \"#ffffff\", 1 - p, 1); megRing(e.x, e.y + 4, R * (0.4 + p * 1.2), \"#ff8a28\", 1 - p, 1); }\n" +
+  "  function megHitDraw(e, p) {   // 当たった敵：白く光ってはじけ、光の輪が2重に広がり、上へ光のすじ\n" +
+  "    var R = 10 + e.lv * 3; if (p < 0.35) megDisk(e.x, e.y, Math.round(R * (0.5 + p)), \"#ffffff\", 1 - p / 0.35);\n" +
+  "    fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 1 - p; fxc.fillStyle = \"#ffd060\"; var ln = Math.round(20 + e.lv * 8 - p * 10); fxc.fillRect(Math.round(e.x) - 1, Math.round(e.y - ln), 3, ln); fxc.fillStyle = \"#ffffff\"; fxc.fillRect(Math.round(e.x), Math.round(e.y - ln - 4), 1, ln + 4); fxc.restore();\n" +
+  "    megRing(e.x, e.y + 4, R * (0.6 + p * 1.6), \"#ffffff\", 1 - p, 1); megRing(e.x, e.y + 4, R * (0.4 + p * 1.2), \"#ff8a28\", 1 - p, 1); }\n" +
   "  function bauraDraw(e) {");
+
+put("mg-marks", "&& !dark) { drawCtrlMark();", "&& !dark && !megAct()) { drawCtrlMark();");   // まっ暗のあいだは仲間の印も出さない
+put("mg-draw", "      } else if (e.type === \"fbomb\") {",
+  "      } else if (e.type === \"megido\") {   // 1/2 メギドフレイム\n        megidoDraw(e);\n" +
+  "      } else if (e.type === \"megHit\") {\n        megHitDraw(e, p);\n" +
+  "      } else if (e.type === \"fbomb\") {");
 
 if (APPLY) { fs.writeFileSync(APPLY, out); console.log(APPLY + " に差しこんだ"); }
 else { fs.writeFileSync(path.join(root, "prototype/battle/waza-nightly.html"), out); console.log("prototype/battle/waza-nightly.html を作った（" + out.length + " 文字）"); }
