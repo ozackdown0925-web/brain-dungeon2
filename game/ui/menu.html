@@ -227,6 +227,7 @@ var GAME=(function(){
     save:s,
     gold:s?s.gold:12480,
     place:(P&&P.menuPlace)||"フェルン村",
+    data:function(k){return P&&P.DATA?P.DATA[k]:null;},
     orbHtml:function(){var h="",o=s?s.orbs:[];for(var i=0;i<5;i++)h+=orbDiv(o[i]?COL[o[i].c]:null);return h;},
     // キャラと装備品を本体のセーブから（12-26）。武器は武器シート（BD.DATA.weapons）の名前、防具・アクセは BASE の名前
     load:function(){
@@ -314,7 +315,7 @@ function railRel(){var R=[null,null,null];
   if(mode=="bag"&&bsel){var t=bsel[0],a=bsel.slice(1);
     if(t=="e"){var o=owner(+a);if(o)R[o[0]]={t:"装備中"};}
     if(t=="c"&&CONS[+a].st!==undefined){var x=CONS[+a];CH.forEach(function(c,i){R[i]={t:statName(x)+" "+statVal(c,x),tap:function(){useFruit(+a,i);}};});}
-    if(t=="g"&&GEM[a].c=="m"){GEM[a].mg.split("・").forEach(function(m){var k=MAG.indexOf(m);CH.forEach(function(c,i){if(c.m[k]>0)R[i]={t:(R[i]?R[i].t+"・":"")+m.replace("術","")+" "+rank(c.m[k])};});});}}
+}
   if(mode=="equip"&&emode=="equip"&&typeof epick=="number"&&epick>=0){var o2=owner(epick);if(o2&&o2[0]!=cur)R[o2[0]]={t:EQN[o2[1]]+"に装備"};}
   return R;}
 function drawRail(){
@@ -407,18 +408,29 @@ function page2(c){
   l+='</div>';
   return h+box("flex:1;min-width:0",l,"flexbox");
 }
+// 術のページ（01-02 保護者：術の熟練度はキャラでなく魔宝石1つずつが持つ。かけらで上げる。術の Lv はキャラごとで使った回数）
+// 左＝付けている魔宝石、右＝その石で使える術。石の級より下の級はぜんぶ、その級は1つ目から（石の熟練度で開く）
+var RANKN=["","初級","中級","上級"];
+function myGems(c){var D=(GAME.data("magicGems"))||[],byK={},out=[];D.forEach(function(g){byK[g.key]=g;});
+  [0,1,2,3].forEach(function(i){var k=c.slot[i];if(k===null||k===undefined||!INV[k])return;
+    INV[k].g.forEach(function(gk){var G=GEM[gk],d=byK[gk];if(G&&G.c=="m"&&d)out.push({G:G,d:d,w:BASE[INV[k].b].n});});});
+  return out;}
 function page3(c){
-  var cols=MAG.map(function(m){return MAGCOL[m];});
-  var h=box("width:52%;flex:none",'<h3>術の熟練度'+ptsLine(c.mx,focus)+'</h3><div class="radar">'+radar(MAG,c.m,cols,c.mx)+'</div>',"flexbox");
-  var ok=c.sp.filter(function(s){return s[3];}).length;
-  var l='<h3>使える術 <span style="color:var(--sub);font-weight:normal;font-size:12px">いま '+ok+' / おぼえた '+c.sp.length+'</span></h3><div class="scroll">';
-  var list=c.sp.slice().sort(function(a,b){return b[3]-a[3];});
-  sortFocus(list,MAG[focus]).forEach(function(s){var cls=(s[3]?"":" off")+(focus<0?"":(s[0]==MAG[focus]?" hi":" dim"));
-    l+='<div class="skl'+cls+'"><span class="w" style="color:'+MAGCOL[s[0]]+';border-color:'+MAGCOL[s[0]]+'55">'+s[0]+'</span>'+s[1]+
-      (s[3]?' <span class="tag ok">使える</span>':' <span class="tag ng">ジェムなし</span>')+'<span class="s">'+stars(s[2])+'</span></div>';});
-  if(!c.sp.length)l+='<div class="note">まだ術をおぼえていません</div>';
-  l+='</div><div class="note">「使える」= 装備にその属性の魔宝石が入っている</div>';
-  return h+box("flex:1;min-width:0",l,"flexbox");
+  var gs=myGems(c),SP=GAME.data("spells")||[],seen={},rows=[];
+  var l='<h3>付けている魔宝石</h3><div class="scroll">';
+  gs.forEach(function(x){var col=MAGCOL[x.G.mg.split("・")[0]]||"#c07aff";
+    l+='<div class="skl"><i class="gem m" style="background:'+col+'"></i>'+x.G.n+'<span class="w">'+(RANKN[x.d.rank]||"")+'</span><span class="s" style="color:var(--sub);letter-spacing:0;font-size:12px">'+x.w+'</span></div>';
+    x.d.elems.forEach(function(el){SP.forEach(function(m){if(m.elem!==el||m.rank>x.d.rank||seen[m.name])return;seen[m.name]=1;
+      rows.push({m:m,ok:m.rank<x.d.rank||m.no<=1});});});});
+  if(!gs.length)l+='<div class="note">魔宝石を付けていません</div>';
+  l+='</div>';
+  var ok=rows.filter(function(r){return r.ok;}).length;
+  var r='<h3>術 <span style="color:var(--sub);font-weight:normal;font-size:12px">使える '+ok+'</span></h3><div class="scroll">';
+  rows.sort(function(a,b){return b.ok-a.ok||a.m.rank-b.m.rank||a.m.no-b.m.no;}).forEach(function(x){var t=x.m.elem+"術";
+    r+='<div class="skl'+(x.ok?"":" off")+'" style="white-space:nowrap'+(x.ok?'':';opacity:.5')+'"><span class="w" style="color:'+MAGCOL[t]+';border-color:'+MAGCOL[t]+'55">'+t+'</span>'+x.m.name+
+      (x.ok?'':' <span class="tag ng" style="margin-left:auto">熟練度で使える</span>')+'</div>';});
+  r+='</div>';
+  return box("width:52%;flex:none",l,"flexbox")+box("flex:1;min-width:0",r,"flexbox");
 }
 function draw(){
   document.getElementById('al').className='arw'+(page==0?' off':'');document.getElementById('ar').className='arw'+(page==NP-1?' off':'');
@@ -750,7 +762,7 @@ var CONS=[
  {g:"戦闘中に使う",n:"復活薬（名前は仮）",c:1,ic:"#ffb0d0",d:"たおれた仲間を 生き返らせる。",u:"rev",w:"お店では売っていない（宝箱・ドロップだけ）"}];
 var MATS=[
  {g:"錬成の間で使う",n:"輝石のかけら",c:23,ic:"#d9dde8",d:"輝石の もとになる かけら。効果は 作るときに 選ぶ。",w:"ダンジョンで拾う",use:"錬成の間で 輝石を作る・輝石を1段上げる"},
- {g:"錬成の間で使う",n:"魔宝石のかけら",c:15,ic:"#c07aff",d:"錬成すると 魔宝石になる かけら。属性は 作るときに 選ぶ。",w:"ダンジョンの敵が落とす",use:"錬成の間で 魔宝石（初級〜上級）を作る。魔宝石と合わせて 2属性の魔宝石"},
+ {g:"錬成の間で使う",n:"魔宝石のかけら",c:15,ic:"#c07aff",d:"錬成すると 魔宝石になる かけら。属性は 作るときに 選ぶ。",w:"ダンジョンの敵が落とす",use:"錬成の間で 初級の魔宝石を作る・魔宝石の熟練度と級を上げる"},
  {g:"錬成の間で使う",n:"ルーンのかけら",c:9,ic:"#7ad8c8",d:"錬成すると ルーンになる かけら。種類は 作るときに 選ぶ。",w:"ダンジョンの敵が落とす",use:"錬成の間で ルーンを作る・1段上げる（属性も 状態異常も）"},
  {g:"鍛冶屋で使う",n:"鉱石",c:14,ic:"#9aa3b8",d:"いろいろな金属が まじった石。",w:"古の書庫でもらえる",use:"鍛冶屋で 武器に穴をあける（案）",kari:1},
  {g:"鍛冶屋で使う",n:"銅",c:6,ic:"#c87a4a",d:"やわらかく 加工しやすい金属。",w:"地方1のダンジョン",use:"鍛冶屋で 銅の武器を作る"},
@@ -812,7 +824,7 @@ function bagDetail(key){
   if(t=="g"){var G=GEM[a];h+='<h2>'+G.n+'</h2><div class="kd">'+(G.c=="p"?"輝石":G.c=="e"?"ルーン":"魔宝石")+'・'+BAG[a]+'こ</div><div class="tx">'+G.d+'</div>';
     if(G.t)h+='<div class="sci">'+G.t+'</div>';
     h+='<div class="use">入れられる所: <b>'+(G.c=="p"?"武器・防具・アクセの ふつうのあな":G.c=="e"?"武器の ふつうのあな（1つの武器に1つまで）":"武器の 魔法のあな")+'</b></div>';
-    h+='<div class="use">'+(G.c=="m"?"術が使えるのは 熟練度が届いてから":G.c=="e"?"錬成の間で ルーンのかけらを使って 1段上げられる":"錬成の間で 輝石のかけらを使って 1段上げられる")+'</div>';}
+    h+='<div class="use">'+(G.c=="m"?"錬成の間で 魔宝石のかけらを使って 熟練度と級を上げられる":G.c=="e"?"錬成の間で ルーンのかけらを使って 1段上げられる":"錬成の間で 輝石のかけらを使って 1段上げられる")+'</div>';}
   if(t=="k"){var x=KEYS[+a];h+='<h2>'+x.n+kari(x)+'</h2><div class="kd">大事なもの（売ったり 捨てたり できない）</div><div class="tx">'+x.d+'</div><div class="use">'+x.use+'</div>';}
   return h+'</div>';}
 function bagPage(){
