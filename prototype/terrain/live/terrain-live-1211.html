@@ -336,7 +336,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       </div>
       <div class="grp">
         <div class="lbl">森（12-22）：敵の種類（1-1 湖畔の森の敵・絵は仮）</div>
-        <button data-ekind="1">1-1 湖畔の森の敵</button><button data-ekind="2">1-2 古根の洞窟の敵（12-25）</button><button data-ekind="3">1-3 沈みし砦の大沼の敵（12-26）</button><button data-ekind="4">地方2 サザンコーブの敵（12-27）</button><button data-ekind="5">地方3 スカイリッジの敵（12-31）</button><button data-ekind="6">地方4 エンバーアイルの敵（1-1）</button><button data-ekind="7">地方5 ルミナス高原の敵（1-2）</button><button data-ekind="8">地方6 ダスクホルムの敵（1-2）</button><button data-ekind="0">スライムだけ（前の形）</button>
+        <button data-ekind="1">1-1 湖畔の森の敵</button><button data-ekind="2">1-2 古根の洞窟の敵（12-25）</button><button data-ekind="3">1-3 沈みし砦の大沼の敵（12-26）</button><button data-ekind="4">地方2 サザンコーブの敵（12-27）</button><button data-ekind="5">地方3 スカイリッジの敵（12-31）</button><button data-ekind="6">地方4 エンバーアイルの敵（1-1）</button><button data-ekind="7">地方5 ルミナス高原の敵（1-2）</button><button data-ekind="8">地方6 ダスクホルムの敵（1-2）</button><button data-ekind="9">古の門・魔王城の敵（1-3）</button><button data-ekind="0">スライムだけ（前の形）</button>
       </div>
       <div class="grp">
         <div class="lbl">森（12-18）：葉のうしろにいるキャラ・敵（味方は白・敵は赤）</div>
@@ -1351,6 +1351,17 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     rgcap:  { nm: "近衛騎士長", lv: 50, hp: 1550, spd: 18, reach: 110, wind: 1.4, cd: 7.0, dmg: 58, atk: "big", big: true, bigNm: "闇の槍の雨", lines: true, call: true, callNm: "号令", guardTimed: true, crest: true, fan: { nm: "三段突き", r: 40, w: 0.8, wind: 0.6, cd: 4, dmg: 56 }, sub: { r: 28, dmg: 44, wind: 0.5, cd: 1.8 }, body: "armor", scale: 1.3, cl: ["#5a1e2a", "#2a0e14", "#c8a0a8"], named: "近衛騎士長", wk: { blunt: 1.5, slash: 0.5, light: 1.5 } },
     mega:   { nm: "メガディアス", lv: 52, hp: 3300, spd: 22, reach: 130, wind: 1.5, cd: 7.5, dmg: 68, atk: "big", big: true, bigNm: "闇の柱", lines: true, call: true, callNm: "骸骨を呼ぶ", summon: "dkskel", body: "hero", gear: "staff", cape: true, scale: 1.4, cl: ["#2a1e3a", "#120a1e", "#e8e0f0"], fan: { nm: "闇の玉", r: 60, w: 0.35, wind: 0.7, cd: 4.5, dmg: 56 }, sub: { r: 32, dmg: 46, wind: 0.5, cd: 2.0 }, named: "メガディアス", wk: { light: 1.5, dark: 0 } },
     jorc:   { nm: "牢番の大オーク", lv: 49, hp: 1800, spd: 17, reach: 110, wind: 1.4, cd: 7.0, dmg: 60, atk: "big", big: true, bigNm: "鉄球の地ならし", lines: true, fan: { nm: "鉄球ふり回し", r: 40, w: 3.2, wind: 0.9, cd: 6, dmg: 52 }, sub: { r: 30, dmg: 46, wind: 0.6, cd: 2.0 }, body: "orc", scale: 1.4, cl: ["#5a6a5a", "#2a3a2a", "#3a3040"], named: "牢番の大オーク", wk: { pierce: 1.5, light: 1.5 } },
+    // 1-3 古の門・天空の魔王城（docs/enemies/maou.md。仮の絵。ざこは「霧の〜」＝今までの体の白い色ちがい。新しく描くのは魔王スレイヴァリオンだけ＝ここでは人の体の仮）
+    mslime: { nm: "霧のスライム", lv: 54, hp: 420, spd: 22, reach: 22, wind: 0.45, cd: 1.8, dmg: 54, atk: "hop", body: "slime", col: ["#e4e8f2", "#9aa2b8", "#ffffff"], wk: { slash: 1.5, blunt: 0.5, light: 1.5, dark: 0.5 } },
+    mwolf:  { nm: "霧のオオカミ", lv: 55, hp: 440, spd: 42, reach: 18, wind: 0.3, cd: 1.2, dmg: 56, atk: "hop", body: "wolf", eye: "#8ad0ff", cl: ["#d8dce8", "#8a90a8", "#ffffff"], wk: { pierce: 1.5, light: 1.5 } },
+    mbat:   { nm: "霧のコウモリ", lv: 54, hp: 330, spd: 46, reach: 18, wind: 0.25, cd: 1.1, dmg: 52, atk: "hop", body: "bat", fly: true, cl: ["#c8cede", "#eef0f8"], fan: { nm: "超音波", r: 56, w: 0.5, wind: 0.6, cd: 6, dmg: 34 }, wk: { wind: 1.5, light: 1.5 } },
+    mknight: { nm: "霧の騎士", lv: 56, hp: 620, spd: 18, reach: 22, wind: 0.5, cd: 1.9, dmg: 60, atk: "hop", body: "armor", cl: ["#d0d6e4", "#7a8298", "#ffffff"], wk: { slash: 0.5, blunt: 1.5, light: 1.5, dark: 0.5 } },
+    mmagi:  { nm: "霧の魔法使い", lv: 56, hp: 430, spd: 22, reach: 90, keep: 64, wind: 0.7, cd: 2.8, dmg: 58, atk: "shot", shot: "dark", body: "hero", gear: "staff", cape: true, cl: ["#dcdff0", "#8a8ea8", "#f0f0f8"], wk: { light: 1.5 } },
+    mspirit: { nm: "霧の精", lv: 56, hp: 360, spd: 20, reach: 90, keep: 64, wind: 0.6, cd: 2.6, dmg: 54, atk: "shot", shot: "dark", body: "jelly", fly: true, glow: true, face: true, col: ["#f0f2fa", "#a0a8c0", "#ffffff"], wk: { slash: 0, blunt: 0, pierce: 0, light: 1.5, dark: 0.5 } },
+    sguard: { nm: "天空の番兵", lv: 57, hp: 560, spd: 24, reach: 22, wind: 0.4, cd: 1.7, dmg: 60, atk: "hop", body: "hero", gear: "spear", cape: true, cl: ["#e8e0b8", "#8a7a48", "#4a5a8a"], fan: { nm: "槍の突き", r: 36, w: 0.9, wind: 0.5, cd: 3, dmg: 62 }, wk: { slash: 0.5, wind: 1.5 } },
+    mknN:   { nm: "霧をまとう大騎士", lv: 58, hp: 2000, spd: 17, reach: 22, wind: 0.6, cd: 2.0, dmg: 68, atk: "hop", body: "armor", scale: 1.5, crest: true, guardTimed: true, cl: ["#e0e4f0", "#8088a0", "#ffffff"], fan: { nm: "霧の大なぎ", r: 44, w: 2.4, wind: 0.8, cd: 4, dmg: 70 }, named: "霧をまとう大騎士", wk: { slash: 0.5, blunt: 1.5, light: 1.5, dark: 0.5 } },
+    mkcap:  { nm: "霧の騎士長", lv: 57, hp: 2200, spd: 20, reach: 150, wind: 1.4, cd: 7.0, dmg: 66, atk: "big", big: true, bigNm: "一斉射撃", volley: true, call: true, callNm: "号令", crest: true, sub: { r: 28, dmg: 52, wind: 0.5, cd: 1.8 }, body: "armor", scale: 1.4, cl: ["#f0f2f8", "#9098b0", "#c8d8ff"], named: "霧の騎士長", wk: { slash: 0.5, blunt: 1.5, light: 1.5, dark: 0.5 } },
+    maou:   { nm: "スレイヴァリオン", lv: 60, hp: 6000, spd: 22, reach: 140, wind: 1.5, cd: 7.0, dmg: 82, atk: "big", big: true, bigNm: "霧の波", lines: true, call: true, callNm: "霧の騎士を呼ぶ", summon: "mknight", body: "hero", dhorn: true, gear: "sword", cape: true, scale: 1.7, cl: ["#1e1630", "#0a0614", "#d8d0e8"], fan: { nm: "闇の剣", r: 44, w: 1.3, wind: 0.7, cd: 4, dmg: 70 }, sub: { r: 34, dmg: 60, wind: 0.5, cd: 1.8 }, named: "スレイヴァリオン", wk: { slash: 0.5, blunt: 0.5, pierce: 0.5, fire: 0.5, water: 0.5, wind: 0.5, earth: 0.5, light: 1.5, dark: 0 } },   // 幹部の霧をくじで3つ・姿が変わるのは Z
     orc:   { nm: "オークの荒くれ", lv: 5, hp: 240, spd: 16, reach: 28, wind: 1.1, cd: 5.5, dmg: 24, atk: "big", big: true, bigNm: "地ならし", sub: { r: 28, dmg: 18, wind: 0.6, cd: 2.4 }, body: "orc", named: "オークの荒くれ", wk: { pierce: 1.5, blunt: 0.5, dark: 0.5 } }
   };
   // 森1階の部屋ごとのグループ（docs/enemies/1-1.md の組。試作なので1つの階にぜんぶの組を出す）
@@ -1392,6 +1403,22 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
                 X8: ["bape"], Y8: ["tghost"], Z8: ["mega"], W8: ["jorc", "dkskel", "bbat"], S8: ["dslime"] };   // 1-2 地方6（試作なので 6-1〜6-3・寄り道の組とボスを1つの階に出す）
   var FSQG8 = { A: ["S8"], B: ["A8", "B8"], C: ["C8", "D8"], D: ["O8", "G8"], E: ["X8", "E8"], F: ["P8", "F8"], G: ["Q8", "I8"], H: ["Z8", "J8"], I: ["N8", "H8"], J: ["W8", "K8"], K: ["M8", "B8"], L: ["Y8", "G8"] };
   for (fg in FGRP8) FGRP[fg] = FGRP8[fg];
+  (function () {   // 1-3 古の門：6つの根城のいちばん奥の幹部（どれも Lv56、強さは仮。霧の技を強くするのは Z）
+    var gk = ["ragsb", "amad", "arkn", "drag", "prist", "mega"], gi, b, n, r;
+    for (gi = 0; gi < gk.length; gi++) {
+      b = EK[gk[gi]]; n = JSON.parse(JSON.stringify(b)); r = 76 / b.dmg;
+      n.nm = b.nm + "（古の門）"; n.named = n.nm; n.lv = 56; n.hp = 4200; n.dmg = 76; n.gate = true;
+      if (n.fan) n.fan.dmg = Math.round(n.fan.dmg * r); if (n.sub) n.sub.dmg = Math.round(n.sub.dmg * r);
+      EK[gk[gi] + "G"] = n;
+    }
+    EK.amcloneG = JSON.parse(JSON.stringify(EK.amclone)); EK.amcloneG.lv = 56; EK.amcloneG.dmg = 44; EK.amcloneG.fan.dmg = 44;
+  })();
+  var FGRP9 = { S9: ["mslime"], A9: ["mslime", "mslime", "mbat"], B9: ["mwolf", "mwolf", "mwolf"], C9: ["mknight", "mknight", "mmagi"], D9: ["mspirit", "mspirit", "mmagi"], E9: ["sguard", "sguard", "mknight"],
+                F9: ["mbat", "mbat", "mbat"], G9: ["mwolf", "mwolf", "mspirit"], H9: ["mknight", "sguard"], I9: ["mmagi", "mmagi", "mspirit"],
+                N9: ["mknN", "mknight", "mknight"], M9: ["mkcap", "mknight", "mknight", "mmagi"], X9: ["maou"],
+                O9: ["ragsbG"], P9: ["amadG"], Q9: ["arknG"], Y9: ["dragG"], Z9: ["pristG"], W9: ["megaG"] };   // 1-3 古の門・魔王城（試作なので古の門の6人・魔王城の組・魔王を1つの階に出す）
+  var FSQG9 = { A: ["S9"], B: ["A9", "B9"], C: ["C9", "D9"], D: ["O9", "G9"], E: ["X9", "E9"], F: ["P9", "F9"], G: ["Q9", "I9"], H: ["Z9", "H9"], I: ["N9", "B9"], J: ["W9", "C9"], K: ["M9", "D9"], L: ["Y9", "E9"] };
+  for (fg in FGRP9) FGRP[fg] = FGRP9[fg];
   var FSQG = { A: ["S"], B: ["A", "B"], C: ["C", "A"], D: ["B", "D"], E: ["F", "C"], F: ["A", "C"], G: ["D", "E"], H: ["F", "B"], I: ["N", "G"], J: ["E", "D"], K: ["G", "B"], L: ["M", "C", "F"] };
   var EKIND = true, EKSET = "1-1";   // 設定「敵の種類」：1-1 / 1-2（12-25）/ スライムだけ＝前の形
   var ESHOT = [], EFX = [];
@@ -1450,7 +1477,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       var mst = t.hp < t.max * 0.5 ? 2 : 1;
       if ((t.mirN || 0) < mst) {
         t.mirN = mst; WHITE = WHITE_MAX;
-        for (var mc = 0; mc < 3; mc++) { var cl0 = ekSpawn(t, "amclone"); cl0.ttl = 14; cl0.named = ""; }
+        for (var mc = 0; mc < (t.K.gate ? 5 : 3); mc++) { var cl0 = ekSpawn(t, t.K.gate ? "amcloneG" : "amclone"); cl0.ttl = 14; cl0.named = ""; }
         var mc0 = tcenter(t); ekTxt(mc0.x, mc0.y - 30, "分身（水鏡）", "#a0d8ff");
         note(K.nm + "の 霧「分身（水鏡）」", "enemy"); return true;
       }
@@ -1821,8 +1848,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       if (ROOM === 1) { mkSquads([[8, 7, 1], [19, 11, 3, false], [39, 11, 1], [34, 14, 3, true], [9, 15, 1]]); startC = 34; startR = roomFrom >= 0 ? 2 : 8; }
       else if (TERRAIN === "forest") {   // 12-18 森の1階：部屋ごとの形・敵。宝箱は C、導きの石は S（どちらも通れない）
         var FR = fRoom();
-        var gl = (EKSET === "6" ? FSQG8 : EKSET === "5" ? FSQG7 : EKSET === "4" ? FSQG6 : EKSET === "3" ? FSQG5 : EKSET === "2" ? FSQG4 : EKSET === "1-3" ? FSQG3 : EKSET === "1-2" ? FSQG2 : FSQG)[FR.id] || [];
-        mkSquads(FR.squads.map(function (q, qi) { return MISTF ? [q[0], q[1], 0, false, -1, ["slime", "slime", "slime"].slice(0, q[2])] : EKIND ? [q[0], q[1], 0, false, -1, FGRP[gl[qi] || (EKSET === "6" ? "A8" : EKSET === "5" ? "A7" : EKSET === "4" ? "A6" : EKSET === "3" ? "A5" : EKSET === "2" ? "A4" : EKSET === "1-3" ? "A3" : EKSET === "1-2" ? "A2" : "A")]] : [q[0], q[1], q[2], false]; }));   // 12-22 部屋の敵をグループの組に
+        var gl = (EKSET === "7" ? FSQG9 : EKSET === "6" ? FSQG8 : EKSET === "5" ? FSQG7 : EKSET === "4" ? FSQG6 : EKSET === "3" ? FSQG5 : EKSET === "2" ? FSQG4 : EKSET === "1-3" ? FSQG3 : EKSET === "1-2" ? FSQG2 : FSQG)[FR.id] || [];
+        mkSquads(FR.squads.map(function (q, qi) { return MISTF ? [q[0], q[1], 0, false, -1, ["slime", "slime", "slime"].slice(0, q[2])] : EKIND ? [q[0], q[1], 0, false, -1, FGRP[gl[qi] || (EKSET === "7" ? "A9" : EKSET === "6" ? "A8" : EKSET === "5" ? "A7" : EKSET === "4" ? "A6" : EKSET === "3" ? "A5" : EKSET === "2" ? "A4" : EKSET === "1-3" ? "A3" : EKSET === "1-2" ? "A2" : "A")]] : [q[0], q[1], q[2], false]; }));   // 12-22 部屋の敵をグループの組に
         if (FR.chest) MAP[FR.chest[1]] = MAP[FR.chest[1]].substr(0, FR.chest[0]) + "C" + MAP[FR.chest[1]].substr(FR.chest[0] + 1);
         if (FR.stone) MAP[FR.stone[1]] = MAP[FR.stone[1]].substr(0, FR.stone[0]) + "S" + MAP[FR.stone[1]].substr(FR.stone[0] + 1);
         var ent = FDOOR_IN[FENTER] || FDOOR_IN.b; startC = ent[0]; startR = ent[1];
@@ -8982,7 +9009,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     bs = document.querySelectorAll("button[data-bwk]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-bwk") === BWK ? "on" : "";
     bs = document.querySelectorAll("button[data-ekind]");
-    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-ekind") === (EKIND ? (EKSET === "6" ? "8" : EKSET === "5" ? "7" : EKSET === "4" ? "6" : EKSET === "3" ? "5" : EKSET === "2" ? "4" : EKSET === "1-3" ? "3" : EKSET === "1-2" ? "2" : "1") : "0") ? "on" : "";
+    for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-ekind") === (EKIND ? (EKSET === "7" ? "9" : EKSET === "6" ? "8" : EKSET === "5" ? "7" : EKSET === "4" ? "6" : EKSET === "3" ? "5" : EKSET === "2" ? "4" : EKSET === "1-3" ? "3" : EKSET === "1-2" ? "2" : "1") : "0") ? "on" : "";
     bs = document.querySelectorAll("button[data-hide]");
     for (i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute("data-hide") === HIDE_SHOW ? "on" : "";
     bs = document.querySelectorAll("button[data-hideb]");
@@ -9114,7 +9141,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   bindAll("button[data-swk]", function () { setSwk(this.getAttribute("data-swk")); refreshButtons(); this.blur(); });
   bindAll("button[data-swt]", function () { setSwk(SWK === "old" ? "copper" : SWK, this.getAttribute("data-swt")); refreshButtons(); this.blur(); });   // 12-31 剣・大剣・槍
   bindAll("button[data-bwk]", function () { setBwk(this.getAttribute("data-bwk")); refreshButtons(); this.blur(); });   // 12-31 弓   // 12-29 剣の絵
-  bindAll("button[data-ekind]", function () { var ekv = this.getAttribute("data-ekind"); EKIND = ekv !== "0"; EKSET = ekv === "8" ? "6" : ekv === "7" ? "5" : ekv === "6" ? "4" : ekv === "5" ? "3" : ekv === "4" ? "2" : ekv === "3" ? "1-3" : ekv === "2" ? "1-2" : "1-1"; if (STAGE === "forest") { buildRoom(46); fit(); } refreshButtons(); this.blur(); });
+  bindAll("button[data-ekind]", function () { var ekv = this.getAttribute("data-ekind"); EKIND = ekv !== "0"; EKSET = ekv === "9" ? "7" : ekv === "8" ? "6" : ekv === "7" ? "5" : ekv === "6" ? "4" : ekv === "5" ? "3" : ekv === "4" ? "2" : ekv === "3" ? "1-3" : ekv === "2" ? "1-2" : "1-1"; if (STAGE === "forest") { buildRoom(46); fit(); } refreshButtons(); this.blur(); });
   bindAll("button[data-hide]", function () { HIDE_SHOW = this.getAttribute("data-hide"); refreshButtons(); this.blur(); });
   bindAll("button[data-hideb]", function () { HIDE_BATTLE = this.getAttribute("data-hideb") === "1"; refreshButtons(); this.blur(); });
   bindAll("button[data-amb]", function () { AMB = !AMB; this.textContent = "空気のエフェクト：" + (AMB ? "あり" : "なし"); this.className = AMB ? "on" : ""; this.blur(); });
