@@ -6983,10 +6983,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (!a || a === P) return fn();
     var sv = {}, k, sAx = P.ax, sAy = P.ay, sCtrl = ctrl, sAim = aimT, sAIM = AIM, sGh = ghosts, sEt = P.sk0et, sHc = P.sk0hc;
     for (k = 0; k < RUN_KEYS.length; k++) { sv[RUN_KEYS[k]] = P[RUN_KEYS[k]]; P[RUN_KEYS[k]] = a[RUN_KEYS[k]]; }
-    if (P.fx == null) P.fx = P.x; if (P.fy == null) P.fy = P.y; if (P.lift == null) P.lift = 0; if (P.leanX == null) P.leanX = 0; if (P.leanY == null) P.leanY = 0;
+    if (!a.mot || P.fx == null) P.fx = P.x; if (!a.mot || P.fy == null) P.fy = P.y; if (P.lift == null) P.lift = 0; if (P.leanX == null) P.leanX = 0; if (P.leanY == null) P.leanY = 0;
     P.ax = a.aimx || 0; P.ay = a.aimy || 0; if (!P.ax && !P.ay) P.ay = 1; ctrl = a.ci; ghosts = a.ghosts || (a.ghosts = []);
     try { fn(); } finally {
       for (k = 0; k < RUN_KEYS.length; k++) { a[RUN_KEYS[k]] = P[RUN_KEYS[k]]; P[RUN_KEYS[k]] = sv[RUN_KEYS[k]]; }
+      if (!a.mot) { a.fx = 0; a.fy = 0; }   // 1-3 保護者「仲間に命じた技の最後にワープ」：仲間の fx・fy は歩くときの端数（moveAlly）なので、技の動き（ここでは位置）が終わったら 0 にもどす
       a.aimx = P.ax; a.aimy = P.ay; P.ax = sAx; P.ay = sAy; ctrl = sCtrl; aimT = sAim; AIM = sAIM; ghosts = sGh; P.sk0et = sEt; P.sk0hc = sHc;
     }
   }
