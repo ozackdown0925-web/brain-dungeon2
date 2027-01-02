@@ -1429,7 +1429,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       }
       s.x += s.vx * dt; s.y += s.vy * dt; s.dist += Math.sqrt(s.vx * s.vx + s.vy * s.vy) * dt;
       var hit = false;
-      party.forEach(function (m) { if (!hit && Math.abs(m.x + 8 - s.x) < 7 && Math.abs(m.y + 8 - s.y) < 8) { hit = true; hurt(m, s.dmg); } });
+      party.forEach(function (m) { if (!hit && Math.abs(m.x + 8 - s.x) < 7 && Math.abs(m.y + 8 - s.y) < 8) { hit = true; hurt(m, s.dmg, false, false, s.k === "fire" || s.k === "dark"); } });
       if (hit || s.dist > s.max || solidTile(Math.floor(s.x / T), Math.floor(s.y / T)) && MAP[Math.floor(s.y / T)] && MAP[Math.floor(s.y / T)].charAt(Math.floor(s.x / T)) === "#") {
         if (s.k === "fire") EFX.push({ type: "puff", x: s.x, y: s.y, t: 0, max: 0.3, col: "#ff9a3a" });
         ESHOT.splice(i, 1);
@@ -1942,6 +1942,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       else if (mu !== 1) { dmg = Math.max(mu === 0 ? 0 : 1, Math.round(dmg * mu)); if (mu > 1) { sfx("hit.weak"); ekTxt(tc0.x, tc0.y - 22, "弱点！", "#ffd84a"); } else if (mu < 1 && !((t.K.guard || t.K.guardTimed) && mu <= 0.2)) { sfx("hit.resist"); ekTxt(tc0.x, tc0.y - 22, mu === 0 ? "効かない" : "いまひとつ", "#a0a0b0"); } }
     }
     sfx(el ? "hit." + el : "hit." + (kind || "magic"));   // 12-24 当たった音（術は属性・物理は斬打刺）
+    dmg = blessMul(HITBY >= 0 ? HITBY : ctrl, kind === "magic" ? "matk" : "patk", dmg);   // 01-02 オーブの加護（与えるダメージ）
     if (t.K && t.K.clone) { var mcc = tcenter(t); ekTxt(mcc.x, mcc.y - 22, "まぼろし", "#a0d8ff"); t.flash = 0.15; return true; }   // 12-27 分身にはダメージが通らない
     t.hp -= dmg; t.flash = 0.15; t.shk = t.big ? 0.15 : 0.2;
     if (t.dummy) {   // 12-19 訓練場の像：回数と合計を数える。こわれない
@@ -2542,8 +2543,15 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (inBattle) allies.forEach(function (a) { if (a.out && !CHARS[a.ci].down) L.push({ x: a.x, y: a.y, al: a, ci: a.ci }); });
     return L;
   }
-  function hurt(m, dmg, psn, bigHit) {
+  // 01-02 本体（オーブの加護）：BD2T.party の bless { patk, pdef, matk, mdef }（%）。攻＝与えるダメージを増やす・防＝受けるダメージを減らす
+  function blessMul(ci, k, dmg) {
+    var C = CHARS[ci], b = C && C.bless, v = b ? Number(b[k]) || 0 : 0;
+    if (!v || dmg <= 0) return dmg;
+    return Math.max(1, Math.round(dmg * (k === "pdef" || k === "mdef" ? 1 - v / 100 : 1 + v / 100)));
+  }
+  function hurt(m, dmg, psn, bigHit, mag) {
     var Cp = CHARS[m.ci];
+    dmg = blessMul(m.ci, mag ? "mdef" : "pdef", dmg);
     if (Cp.inv > 0) return;   // 12-19 パリィのあとの無敵
     if (Cp.parry > 0) {   // 12-19 パリィ：1回受け止めたら解除、そのあと少し無敵。ふつうの攻撃は 0、大技・範囲は半減
       Cp.parry = 0; Cp.inv = PARRY_INV; sfx("parry.block");
@@ -8300,6 +8308,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (var i = 0; i < 3 && i < list.length; i++) {
       var o = list[i], C = CHARS[i]; if (!o) continue;
       if (o.name) C.name = o.name; if (o.lv != null) C.lv = o.lv;
+      C.bless = o.bless || null;   // 01-02 オーブの加護（ダンジョンの中だけ。ないときは加護なし）
       C.lvMax = o.lvMax ? Math.max(1, Math.min(3, o.lvMax)) : 0;   // 12-30 技のためは訓練所で覚えた Lv まで
       if (o.hp) { C.hpMax = o.hp[1] || C.hpMax; C.hp = Math.min(C.hpMax, o.hp[0] != null ? o.hp[0] : C.hpMax); C.down = C.hp <= 0; }
       if (o.sp) { C.mpMax = o.sp[1] || C.mpMax; C.mp = Math.min(C.mpMax, o.sp[0] != null ? o.sp[0] : C.mpMax); }
