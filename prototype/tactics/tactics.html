@@ -183,14 +183,14 @@ button{font-family:inherit;font-size:inherit;color:inherit}
     var E = evalSlots(), h = "";
     for (var i = 0; i < 5; i++) {
       var s = E.L[i], r = E.res[i], dis = s.a && !inSet(s.a);
-      h += '<div class="slot' + (r === "o" ? " hit" : "") + '"><span class="n">' + (i + 1) + '</span><span class="kw">もし</span>' +
+      h += '<div class="slot"><span class="n">' + (i + 1) + '</span><span class="kw">もし</span>' +
         '<button class="pk c' + (s.c ? "" : " ph") + '" data-pc="' + i + '">' + (s.c ? esc(condT(s.c)) : "条件") + '</button><span class="kw">→</span>' +
         '<button class="pk a' + (s.a ? "" : " ph") + (dis ? " dis" : "") + '" data-pa="' + i + '">' + (s.a ? esc(s.a) : "技") + "</button>" +
         '<button class="mv" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + '>▲</button><button class="mv" data-dn="' + i + '"' + (i === 4 ? " disabled" : "") + ">▼</button>" + "</div>";
     }
-    h += '<div class="slot else' + (E.hit < 0 ? " hit" : "") + '"><span class="n"></span><span class="kw">それ以外</span><span class="a">' + baseT(T.base) + '</span></div>';
+    h += '<div class="slot else"><span class="n"></span><span class="kw">それ以外</span><span class="a">' + baseT(T.base) + '</span></div>';
     $("slots").innerHTML = h;
-    $("tres").textContent = "試す　" + C.name + "（" + C.w[wi][0] + "）→ " + (E.hit >= 0 ? E.L[E.hit].a : baseT(T.base) + "の動き");
+    $("tres").textContent = "試す　" + C.name + "（" + C.w[wi][0] + "）→ " + (E.hit >= 0 ? E.L[E.hit].a + "（" + (E.hit + 1) + "）" : baseT(T.base) + "の動き（それ以外）");
     $("cds").innerHTML = skills().map(function (a) { return '<span class="chip' + (cd[ci + ":" + a] ? " on" : "") + '" data-cd="' + esc(a) + '">' + esc(a) + "</span>"; }).join("");
     $("offs").innerHTML = skills().map(function (a) { return '<span class="chip' + (off[ci + ":" + wi + a] ? " on" : "") + '" data-off="' + esc(a) + '">' + esc(a) + "</span>"; }).join("");
     drawPop();
