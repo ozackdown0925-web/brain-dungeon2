@@ -70,9 +70,10 @@ put("ms-fn", "  function bauraDraw(e) {",
   "  function musouTick() { effects.forEach(function (e) { if (e.type !== \"musou\" || !e.tg) return; while (e.done < e.n && e.t >= MUSOU_IN + e.done * MUSOU_GAP) { e.done++; var last = e.done === e.n;   // 1回ずつ斬る（最後は大きく）\n" +
   "    if (!inactive(e.tg)) hitTarget(e.tg, last ? e.dmg * 2 : e.dmg, e.lv, null, \"slash\", e.ang); if (last) shake = Math.max(shake, 0.3); } }); }\n" +
   "  function musouDraw(e) {   // 1-2 保護者：刃で切ったような斬撃＝両はしが細くまん中が太い三日月。1コマ目で走りぬけ→白い三日月→細くなって消える（コマ送り）。画面は光らせない\n" +
-  "    if (!e.tg) return; var q = tcenter(e.tg), i, k;\n" +
-  "    for (i = 0; i < e.n; i++) { var t0 = MUSOU_IN + i * MUSOU_GAP, p = (e.t - t0) / 0.2; if (p < 0 || p >= 1) continue; var last = i === e.n - 1, fr = Math.min(3, Math.floor(p * 4)), an = e.seed + i * 2.399, ca = Math.cos(an), sa = Math.sin(an), nx = -sa, ny = ca, sg = i % 2 ? 1 : -1;\n" +
-  "      var L2 = (last ? 56 : 30 + ((i * 7) % 10)) + e.lv * 4, bow = (last ? 12 : 7) * sg, W0 = last ? 7 : 5, wk = [1, 1, 0.55, 0.25][fr], sweep = fr === 0 ? 0.55 : 1;   // 長さ・そり・太さ。コマごとに細くなる\n" +
+  "    if (!e.tg) return; var q0 = tcenter(e.tg), q = q0, i, k;\n" +
+  "    if (!e.rs) { e.rs = []; var pa = -9; for (i = 0; i < e.n; i++) { var ra; do { ra = Math.random() * 3.1416; } while (i > 0 && (Math.abs(ra - pa) < 0.6 || Math.abs(ra - pa) > 2.54)); pa = ra; e.rs.push({ a: ra, dx: Math.round(Math.random() * 16 - 8), dy: Math.round(Math.random() * 12 - 8), sg: Math.random() < 0.5 ? 1 : -1, ln: Math.random() }); } }   // 1-2 保護者「回転して見える」→ 向き・位置・そりを1回ずつばらばらに（前とにた向きはさける）\n" +
+  "    for (i = 0; i < e.n; i++) { q = { x: q0.x + e.rs[i].dx, y: q0.y + e.rs[i].dy }; var t0 = MUSOU_IN + i * MUSOU_GAP, p = (e.t - t0) / 0.2; if (p < 0 || p >= 1) continue; var last = i === e.n - 1, fr = Math.min(3, Math.floor(p * 4)), an = e.rs[i].a, ca = Math.cos(an), sa = Math.sin(an), nx = -sa, ny = ca, sg = e.rs[i].sg;\n" +
+  "      var L2 = (last ? 56 : 28 + Math.round(e.rs[i].ln * 14)) + e.lv * 4, bow = (last ? 12 : 7) * sg, W0 = last ? 7 : 5, wk = [1, 1, 0.55, 0.25][fr], sweep = fr === 0 ? 0.55 : 1;   // 長さ・そり・太さ。コマごとに細くなる\n" +
   "      fxc.save(); fxc.globalAlpha = fr < 2 ? 1 : fr === 2 ? 0.75 : 0.45;\n" +
   "      for (k = -L2; k <= Math.round(L2 * (sweep * 2 - 1)); k += 0.5) { var u = k / L2, f2 = 1 - u * u, cx2 = q.x + ca * k + nx * bow * f2, cy2 = q.y + sa * k + ny * bow * f2, th = Math.max(1, Math.round(W0 * wk * f2)), m;\n" +
   "        for (m = 0; m < th; m += 0.5) { var off = m - th * (sg > 0 ? 1 : 0), ex = Math.round(cx2 + nx * off), ey = Math.round(cy2 + ny * off); fxc.fillStyle = th > 2 && (m < 1 || m >= th - 1) ? \"#8fc0ff\" : \"#ffffff\"; fxc.fillRect(ex, ey, 1, 1); } }   // ふちはうすい青、中は白\n" +
