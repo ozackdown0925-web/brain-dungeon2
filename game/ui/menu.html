@@ -243,7 +243,11 @@ var GAME=(function(){
       CH.forEach(function(c){   // たたかう力＝装備の数字＋もとの力（仮の計算。R3-1 で決める）
         [0,1].forEach(function(w){var b=c.slot[w]===null?null:BASE[INV[c.slot[w]].b];c.wp[w].atk=[(b&&b.pa||0)+c.base[0],(b&&b.ma||0)+c.base[2]];});
         var cb=c.slot[2]===null?null:BASE[INV[c.slot[2]].b];c.def=[(cb&&cb.pd||0)+c.base[1],(cb&&cb.md||0)+c.base[3]];});
-      BAG={};for(var g in GEM)if(cnt(GEM[g].n))BAG[g]=cnt(GEM[g].n);
+      BAG={};for(var g in GEM)if(GEM[g].c!="m"&&cnt(GEM[g].n))BAG[g]=cnt(GEM[g].n);
+      // 01-02 魔宝石は1つずつ（熟練度が石ごとにちがうので、まとめて数えない）。石は GEM["s"+id]、装備の g にもこの名前が入る
+      (s.stones||[]).forEach(function(st){var key="s"+st.id,b=GEM[st.k];if(!b)return;var G={};for(var q in b)G[q]=b[q];G.sid=st.id;G.pr=st.pr;G.base=st.k;GEM[key]=G;
+        if(GORDER.indexOf(key)<0){var at=GORDER.indexOf(st.k);if(at<0)GORDER.push(key);else{var j=at+1;while(j<GORDER.length&&GEM[GORDER[j]]&&GEM[GORDER[j]].base==st.k)j++;GORDER.splice(j,0,key);}}
+        if(!INV.some(function(it){return it.g.indexOf(key)>=0;}))BAG[key]=1;});
     },
     loadItems:function(){
       if(!s)return;
@@ -255,7 +259,7 @@ var GAME=(function(){
     write:function(){
       if(!s)return;
       s.party=CH;s.inv=INV.map(function(it){return {n:BASE[it.b].n,g:it.g.slice()};});
-      for(var g in GEM)if(BAG[g])s.items[GEM[g].n]=BAG[g];else delete s.items[GEM[g].n];
+      for(var g in GEM)if(GEM[g].c!="m"){if(BAG[g])s.items[GEM[g].n]=BAG[g];else delete s.items[GEM[g].n];}
       CONS.forEach(function(x){if(x.c>0)s.items[x.n]=x.c;else delete s.items[x.n];});
       P.Save.write();
     },
@@ -413,15 +417,14 @@ function page2(c){
 var RANKN=["","初級","中級","上級"];
 function myGems(c){var D=(GAME.data("magicGems"))||[],byK={},out=[];D.forEach(function(g){byK[g.key]=g;});
   [0,1,2,3].forEach(function(i){var k=c.slot[i];if(k===null||k===undefined||!INV[k])return;
-    INV[k].g.forEach(function(gk){var G=GEM[gk],d=byK[gk];if(G&&G.c=="m"&&d)out.push({G:G,d:d,w:BASE[INV[k].b].n});});});
+    INV[k].g.forEach(function(gk){var G=GEM[gk],d=G?byK[G.base||gk]:null;if(G&&G.c=="m"&&d)out.push({g:gk,G:G,d:d,w:BASE[INV[k].b].n});});});
   return out;}
 function page3(c){
-  var gs=myGems(c),SP=GAME.data("spells")||[],seen={},rows=[];
+  var gs=myGems(c),seen={},rows=[];
   var l='<h3>付けている魔宝石</h3><div class="scroll">';
   gs.forEach(function(x){var col=MAGCOL[x.G.mg.split("・")[0]]||"#c07aff";
-    l+='<div class="skl"><i class="gem m" style="background:'+col+'"></i>'+x.G.n+'<span class="w">'+(RANKN[x.d.rank]||"")+'</span><span class="s" style="color:var(--sub);letter-spacing:0;font-size:12px">'+x.w+'</span></div>';
-    x.d.elems.forEach(function(el){SP.forEach(function(m){if(m.elem!==el||m.rank>x.d.rank||seen[m.name])return;seen[m.name]=1;
-      rows.push({m:m,ok:m.rank<x.d.rank||m.no<=1});});});});
+    l+='<div class="skl"><i class="gem m" style="background:'+col+'"></i>'+x.G.n+'<span class="w">'+(RANKN[x.d.rank]||"")+'</span>'+(x.G.pr!=null?'<span class="w">熟練度 '+x.G.pr+'</span>':'')+'<span class="s" style="color:var(--sub);letter-spacing:0;font-size:12px">'+x.w+'</span></div>';
+    stoneSpells(x.g).forEach(function(r){if(seen[r.m.name]){if(r.ok)rows.forEach(function(q){if(q.m.name==r.m.name)q.ok=true;});return;}seen[r.m.name]=1;rows.push(r);});});
   if(!gs.length)l+='<div class="note">魔宝石を付けていません</div>';
   l+='</div>';
   var ok=rows.filter(function(r){return r.ok;}).length;
@@ -591,6 +594,15 @@ function shade(h,a){var n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;
   function f(x){return Math.max(0,Math.min(255,Math.round(a>0?x+(255-x)*a:x*(1+a))));}
   return 'rgb('+f(r)+','+f(g)+','+f(b)+')';}
 // ジェムを宝石っぽく(色=属性。パワーは銀)。g が空なら あなだけ
+// 魔宝石1つの術：石の級より下の級はぜんぶ、その級は熟練度の数まで（01-02）
+function stoneSpells(g){var G=GEM[g];if(!G||G.c!="m")return [];var D=GAME.data("magicGems")||[],d=null,SP=GAME.data("spells")||[],out=[],seen={};
+  D.forEach(function(x){if(x.key==(G.base||g))d=x;});if(!d)return out;var pr=G.pr==null?9:G.pr;
+  d.elems.forEach(function(el){SP.forEach(function(m){if(m.elem!==el||m.rank>d.rank||seen[m.name])return;seen[m.name]=1;out.push({m:m,ok:m.rank<d.rank||m.no<=pr});});});
+  return out;}
+function gemSub(g){var G=GEM[g];if(!G)return "";if(G.c!="m"||G.pr==null)return G.d;
+  var ok=stoneSpells(g).filter(function(x){return x.ok;}).map(function(x){return x.m.name;});
+  return '熟練度 '+G.pr+'　'+(ok.length?ok.join("・"):"術なし");}
+function gemCnt(g){return GEM[g]&&GEM[g].sid?'':'<span class="ow">×'+BAG[g]+'</span>';}
 function gemDiv(g,st){if(!g)return '<div class="gem'+(st=="m"?' ms':'')+'"></div>';var G=GEM[g],c=G.col;
   return '<div class="gem jw'+(G.c=="m"?' m':'')+'" style="background:linear-gradient(135deg,'+shade(c,.6)+' 0%,'+c+' 45%,'+shade(c,-.5)+' 100%);border-color:'+shade(c,.35)+'"></div>';}
 function orbDiv(c){if(!c)return '<div class="orb"></div>';
@@ -695,13 +707,13 @@ function gemPage(c){
     var hasE=INV[id0].g.some(function(x,i){return i!=sj&&gk(x)=="e";});
     r='<div class="box flexbox" style="flex:1;min-width:0"><h3>'+b0.n+'の '+(sj+1)+'つめのあな</h3><div class="scroll">';
     if(curg)r+='<div class="it'+(epick===-1?' on':'')+'" data-p="-1"><span class="ty">―</span><span class="n" style="color:var(--sub)">はずす<small>道具に もどす</small></span></div>';
-    if(curg)r+='<div class="it cur">'+gemDiv(curg)+'<span class="n">'+GEM[curg].n+' <span class="ow" style="background:var(--gold);color:#12141c">入っている</span><small>'+GEM[curg].d+'</small></span></div>';
+    if(curg)r+='<div class="it cur">'+gemDiv(curg)+'<span class="n">'+GEM[curg].n+' <span class="ow" style="background:var(--gold);color:#12141c">入っている</span><small>'+gemSub(curg)+'</small></span></div>';
     var n=0,why='';
     GORDER.forEach(function(g){if(!BAG[g])return;var cc=GEM[g].c;
       if(hole=="m"?cc!="m":cc=="m")return;
       if(cc=="e"&&!isW){why='ルーンは 武器にだけ入ります';return;}
       if(cc=="e"&&hasE){why='ルーンは 1つの武器に1つまで';return;}
-      n++;r+='<div class="it'+(epick===g?' on':'')+'" data-p="'+g+'">'+gemDiv(g)+'<span class="n">'+GEM[g].n+'<small>'+GEM[g].d+'</small></span><span class="ow">×'+BAG[g]+'</span></div>';});
+      n++;r+='<div class="it'+(epick===g?' on':'')+'" data-p="'+g+'">'+gemDiv(g)+'<span class="n">'+GEM[g].n+'<small>'+gemSub(g)+'</small></span>'+gemCnt(g)+'</div>';});
     if(!n)r+='<div class="note" style="padding:6px">入れられるジェムを 持っていません</div>';
     if(why)r+='<div class="note" style="padding:2px 6px">'+why+'</div>';
     r+='</div><div class="cmp"><div class="tb">';
@@ -803,7 +815,7 @@ function bagList(){ // 今の分類の [見出し, 行のhtml, キー] の一覧
   if(btab==2)MATS.forEach(function(x,i){L.push([x.g,icon(x.ic)+'<span class="n">'+x.n+'</span><span class="c">×'+x.c+'</span>','m'+i]);});
   if(btab==3)PLANS.forEach(function(x,i){L.push([x.g,icon(x.ic,'≡')+'<span class="n">'+x.n+'</span>','p'+i]);});
   if(btab==4)GORDER.forEach(function(g){if(!BAG[g])return;var G=GEM[g];
-    L.push([G.c=="p"?"輝石（ふつうのあな）":G.c=="e"?"ルーン（武器のふつうのあな・1つまで）":"魔宝石（魔法のあな）",gemDiv(g)+'<span class="n">'+G.n+'</span><span class="c">×'+BAG[g]+'</span>','g'+g]);});
+    L.push([G.c=="p"?"輝石（ふつうのあな）":G.c=="e"?"ルーン（武器のふつうのあな・1つまで）":"魔宝石（魔法のあな）",gemDiv(g)+'<span class="n">'+G.n+'</span>'+(G.sid?'<span class="c">熟練度 '+G.pr+'</span>':'<span class="c">×'+BAG[g]+'</span>'),'g'+g]);});
   if(btab==5)KEYS.forEach(function(x,i){L.push(["",icon(x.ic,'★')+'<span class="n">'+x.n+'</span>','k'+i]);});
   return L;}
 function bagDetail(key){
@@ -821,7 +833,8 @@ function bagDetail(key){
     else h+='<div class="use">戦闘中に バトルメニューから 使う（出発すると 全回復するので メニューでは 使わない）</div>';}
   if(t=="m"){var x=MATS[+a];h+='<h2>'+x.n+kari(x)+'</h2><div class="kd">素材・'+x.c+'こ</div><div class="tx">'+x.d+'</div><div class="use">使い道: <b>'+x.use+'</b></div><div class="use">手に入る所: <b>'+x.w+'</b></div>';}
   if(t=="p"){var x=PLANS[+a];h+='<h2>'+x.n+kari(x)+'</h2><div class="kd">図面</div><div class="tx">'+x.d+'</div><div class="use">使い道: <b>'+x.use+'</b></div><div class="use">手に入る所: <b>'+x.w+'</b></div><div class="use">段ごとの物は「鍛冶の書」、派生武器は1本ずつの「図面」</div>';}
-  if(t=="g"){var G=GEM[a];h+='<h2>'+G.n+'</h2><div class="kd">'+(G.c=="p"?"輝石":G.c=="e"?"ルーン":"魔宝石")+'・'+BAG[a]+'こ</div><div class="tx">'+G.d+'</div>';
+  if(t=="g"){var G=GEM[a];h+='<h2>'+G.n+'</h2><div class="kd">'+(G.c=="p"?"輝石":G.c=="e"?"ルーン":"魔宝石")+'・'+(G.sid?'熟練度 '+G.pr:BAG[a]+'こ')+'</div><div class="tx">'+G.d+'</div>';
+    if(G.sid)h+='<div class="use">'+stoneSpells(a).map(function(x){return x.ok?'<b>'+x.m.name+'</b>':'<span style="opacity:.5">'+x.m.name+'</span>';}).join("・")+'</div>';
     if(G.t)h+='<div class="sci">'+G.t+'</div>';
     h+='<div class="use">入れられる所: <b>'+(G.c=="p"?"武器・防具・アクセの ふつうのあな":G.c=="e"?"武器の ふつうのあな（1つの武器に1つまで）":"武器の 魔法のあな")+'</b></div>';
     h+='<div class="use">'+(G.c=="m"?"錬成の間で 魔宝石のかけらを使って 熟練度と級を上げられる":G.c=="e"?"錬成の間で ルーンのかけらを使って 1段上げられる":"錬成の間で 輝石のかけらを使って 1段上げられる")+'</div>';}

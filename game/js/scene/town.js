@@ -374,7 +374,8 @@ BD.scenes = BD.scenes || {};
       box.appendChild(BD.btn("これにする", function () {
         var g = pick;
         ov.parentNode.removeChild(ov);
-        s.items[g.n] = (s.items[g.n] || 0) + 1; s.flags.firstGem = g.n; seen(s).altar = true; BD.Save.write();
+        var mg = ((BD.DATA && BD.DATA.magicGems) || []).filter(function (x) { return x.name === g.n; })[0];
+        if (mg) BD.State.addStone(s, mg.key); s.flags.firstGem = g.n; seen(s).altar = true; BD.Save.write();
         BD.note(g.n + "を入手");
         BD.say(T.altarAfter, done);
       }, "go"));

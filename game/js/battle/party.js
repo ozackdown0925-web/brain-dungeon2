@@ -9,7 +9,7 @@
 //     lvMax: 1〜3（技をためられる Lv の上限。訓練所の「技のため」を受けるまでは1） }
 // 術が使えるか（01-02 保護者。メモ magic-gems）：熟練度はキャラでなく魔宝石1つずつが持ち、かけらで上げる（戦闘ではたまらない）。
 // 石の級より下の級の術はぜんぶ使え、その級の1つ目は付けたときから。2つ目はその石の熟練度が上がってから。
-// 石ごとの熟練度は錬成の間（かけら）を作るときに石のデータに持たせる。いまはどの石も手に入れたときの熟練度（1つ目だけ）
+// 石は1つずつ s.stones（{ id, k, pr }）にあり、装備の g には "s"+id が入る。熟練度 pr を上げるのは錬成の間（かけら）
 var BD = window.BD || (window.BD = {});
 BD.Battle = BD.Battle || {};
 (function () {
@@ -28,10 +28,10 @@ BD.Battle = BD.Battle || {};
       [0, 1, 2, 3].forEach(function (i) {
         var it = item(i);
         if (!it) return;
-        (it.g || []).forEach(function (gk) {
-          var g = G[gk];
+        (it.g || []).forEach(function (ref) {
+          var st = BD.State.stoneOf(s, ref), g = st ? G[st.k] : G[ref];
           if (!g) return;
-          var pr = 1;   // その級で使える術の数（石の熟練度。いまは手に入れたときの1）
+          var pr = st ? st.pr : 9;   // その級で使える術の数＝石の熟練度。石でない魔宝石（武器に固定の石）は最大としてあつかう（01-02）
           g.elems.forEach(function (el) {
             SP.forEach(function (m) {
               if (m.elem !== el || m.rank > g.rank || seen[m.name]) return;

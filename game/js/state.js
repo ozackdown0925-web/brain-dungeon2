@@ -48,12 +48,29 @@ BD.State = (function () {
       inv: startInv(),     // 装備品（武器・防具・アクセ）1つずつ。g＝入っているジェム
       gold: 0,
       orbs: [],            // [{ c: "gold", b: [3,3,2,3] }, ...]
-      items: {},           // { "回復薬": 3 }
+      items: {},           // { "回復薬": 3 }（魔宝石は入れない＝stones）
+      stones: [],          // 魔宝石は1つずつ：{ id, k: 魔宝石の key（magic-gems.js）, pr: 熟練度 }。装備に入れた石は inv の g に "s"+id（01-02 保護者：熟練度は石1つずつ）
+      stoneId: 0,
       flags: {},           // ストーリーの区切り（R0 の中身を入れる）
       dungeons: {},        // { "0": { floor: 2, cleared: false } }
       runs: 0,             // 冒険に出た回数
       last: null           // 最後の冒険の結果（結果の画面で見せる）
     };
+  }
+  // 魔宝石を1つ手に入れる（熟練度1＝その級の1つ目の術から。01-02）
+  function addStone(s, k) {
+    if (!s.stones) s.stones = [];
+    s.stoneId = (s.stoneId || 0) + 1;
+    var st = { id: s.stoneId, k: k, pr: 1 };
+    s.stones.push(st);
+    return st;
+  }
+  // 装備の g に入っている "s"+id の石（なければ null）
+  function stoneOf(s, ref) {
+    if (typeof ref !== "string" || ref.charAt(0) !== "s") return null;
+    var id = +ref.slice(1);
+    for (var i = 0; i < (s.stones || []).length; i++) if (s.stones[i].id === id) return s.stones[i];
+    return null;
   }
   // 古い形のセーブを、いまの形に直す
   function upgrade(s) {
@@ -67,8 +84,17 @@ BD.State = (function () {
     s.orbs = s.orbs.map(function (o) { return typeof o === "string" ? { c: o, b: OLD[o] || [0, 0, 0, 0] } : o; });
     // 01-02 保護者：オーブは冒険を終えたときにへらす。入るときは「使用中」の印だけ。読みなおしたとき（途中で止まった）は印を外して残す
     s.orbs.forEach(function (o) { if (o && o.use) delete o.use; });
+    // 01-02 魔宝石を1つずつのデータに：items の数と、装備に入った魔宝石の key を石に直す
+    var MG = (BD.DATA && BD.DATA.magicGems) || [], byName = {}, byKey = {};
+    MG.forEach(function (g) { byName[g.name] = g; byKey[g.key] = g; });
+    Object.keys(s.items).forEach(function (n) {
+      var g = byName[n]; if (!g) return;
+      for (var i = 0; i < s.items[n]; i++) addStone(s, g.key);
+      delete s.items[n];
+    });
+    s.inv.forEach(function (it) { it.g = (it.g || []).map(function (k) { return byKey[k] ? "s" + addStone(s, k).id : k; }); });
     s.ver = VER;
     return s;
   }
-  return { VER: VER, ORB: ORB, BLESS: BLESS, makeOrb: makeOrb, ORB_MAX: ORB_MAX, START_MIN: START_MIN, fresh: fresh, upgrade: upgrade };
+  return { VER: VER, ORB: ORB, BLESS: BLESS, makeOrb: makeOrb, addStone: addStone, stoneOf: stoneOf, ORB_MAX: ORB_MAX, START_MIN: START_MIN, fresh: fresh, upgrade: upgrade };
 })();
