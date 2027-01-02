@@ -162,3 +162,21 @@ canvas.worldmap{position:absolute;left:0;top:0;width:600px;height:400px;image-re
 .connect label{display:block;font-size:13px;color:var(--sub);margin:4px 0}
 .connect input{display:block;width:320px;max-width:70vw;margin-top:3px;padding:6px 8px;font-size:15px;border-radius:6px;border:1px solid #3a3f55;background:#11131c;color:#fff}
 .connect .cmsg{min-height:1.2em;margin:6px 0 0;font-size:13px;color:#ffd48a}
+.box.picker.gems.rensei{max-height:none;height:360px}
+.rensei .rhead{display:flex;align-items:baseline;gap:14px}
+.rensei .rhead h2{margin:0}
+.rensei .rhead .rlv{font-size:13px;color:var(--sub,#9aa0b4)}
+.rensei .rhead .rsh{margin-left:auto;font-size:14px;color:#e0b8ff}
+.rensei .rtabs{display:flex;gap:6px;margin:6px 0 8px}
+.rensei .grow{height:240px}
+.rensei .glist{overflow-y:auto;max-height:240px}
+.rensei .ginfo{overflow-y:auto;max-height:200px}
+.box.picker.gems>.btn.go.off{opacity:.45}
+.box.picker.gems>.btn.gray.rclose{position:absolute;left:18px;bottom:12px;width:120px;margin:0;text-align:center}
+.box.picker.gems.rensei>.btn.go{width:auto;min-width:200px;padding-left:14px;padding-right:14px}
+.rensei .glist{width:250px}
+.rensei .glist .btn{white-space:nowrap;padding-right:10px}
+.rensei .glist .btn span{font-size:11px;padding-left:6px}
+.rensei .grow{height:212px}
+.rensei .glist{max-height:212px}
+.rensei .ginfo{max-height:212px}

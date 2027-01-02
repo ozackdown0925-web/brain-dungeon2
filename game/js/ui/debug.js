@@ -25,7 +25,7 @@ BD.Debug = (function () {
       // h += row("術の熟練度", MNAME.map(function (n, i) { return b("m" + i, n + " ★" + (c.m[i] || 0)); }).join(""));
       h += row("お金", "<b>" + s.gold + "G</b>" + b("g", "＋1000G"));
       h += row("道具", ITEMS.map(function (n, i) { return b("i" + i, n.replace(/（.*/, "") + " " + (s.items[n] || 0)); }).join(""));
-      h += row("魔宝石", b("gem1", "初級をそろえる") + b("gemall", "ぜんぶ") + b("gempr", "石の熟練度を上げる"));
+      h += row("魔宝石", b("gem1", "初級をそろえる") + b("gemall", "ぜんぶ") + b("gempr", "石の熟練度を上げる") + b("shard", "かけら ＋50") + b("rlv", "錬成の間 Lv" + ((s.flags && s.flags.renseiLv) || 1) + " → ＋1"));
       h += row("オーブ", b("orb", "金のオーブを足す") + "<span class='dn'>" + s.orbs.length + " / " + BD.State.ORB_MAX + "</span>");
       h += row("進み", b("open", "ダンジョンをぜんぶ開く") + b("clear", "ぜんぶクリア") + b("learn", "訓練所をぜんぶ受けた"));
       h += "</div>";
@@ -52,6 +52,8 @@ BD.Debug = (function () {
       else if (/^m\d$/.test(a)) rank(c.m, c.mx, +a[1]);
       else if (a === "g") s.gold += 1000;
       else if (/^i\d$/.test(a)) { var n = ITEMS[+a[1]]; s.items[n] = (s.items[n] || 0) + 5; }
+      else if (a === "shard") s.items["魔宝石のかけら"] = (s.items["魔宝石のかけら"] || 0) + 50;
+      else if (a === "rlv") s.flags.renseiLv = Math.min(5, ((s.flags.renseiLv) || 1) + 1);
       else if (a === "gempr") (s.stones || []).forEach(function (st) { if (st.pr < 2) st.pr++; });
       else if (a === "gem1" || a === "gemall") (D.magicGems || []).forEach(function (g) { if (a === "gemall" || g.rank === 1) BD.State.addStone(s, g.key); });
       else if (a === "orb") { if (s.orbs.length < BD.State.ORB_MAX) s.orbs.push(BD.State.makeOrb([3, 3, 3, 3])); }

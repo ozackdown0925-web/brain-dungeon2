@@ -178,6 +178,11 @@ BD.scenes = BD.scenes || {};
         }
         render();
       }, "it"));
+      // 錬成の間（01-02）：地方1 クリアのあと。はじめて開いたときは知らせる（docs/story/talk-region1.md）
+      if (BD.Rensei && BD.Rensei.opened(s)) {
+        list.appendChild(BD.btn("錬成の間" + (seen(s).rensei ? "" : "<span class='new'>NEW</span>"), function () { seen(s).rensei = true; BD.Rensei.open(s, function () { BD.go("temple", from); }); }, "it"));
+        if (!seen(s).rensei && s.mode !== "debug") BD.afterLoad(function () { BD.note("神殿の奥に、新しい部屋が開いている。"); }, 400);
+      }
       ["古の書庫", "闘技場", "転生の泉"].forEach(function (n) {
         list.appendChild(BD.btn(n, function () { BD.note(n + "（未実装）"); }, "it off"));
       });
@@ -384,4 +389,5 @@ BD.scenes = BD.scenes || {};
     })();
   }
   BD.DUNGEONS = DUNGEONS;
+  BD.FIRST_GEMS = FIRST_GEMS;
 })();
