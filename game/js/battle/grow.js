@@ -68,10 +68,23 @@ BD.Grow = (function () {
     }
   }
 
+  // オーブの加護の割合（0.15 なら 15%）。j：0 算数・1 国語・2 理科・3 社会
+  function bless(run, j) {
+    var o = run && run.orb, B = BD.State && BD.State.BLESS[j];
+    if (!o || !o.b || !B) return 0;
+    return (B.pct[o.b[j] || 0] || 0) / 100;
+  }
   // ダンジョンを出たとき：経験値・お金・熟練度をセーブに入れて、上がった物の一覧を返す（結果の画面で見せる）
   function apply(s, run) {
     var g = run && run.grow, out = [];
     if (!g) return out;
+    // オーブの加護（fog-temple・state.js の BLESS）：理科＝ゴールド、社会＝経験値と武器の熟練度。1回だけかける（01-02）
+    if (!g.blessed) {
+      g.blessed = true;
+      var sci = bless(run, 2), soc = bless(run, 3);
+      g.g = Math.round(g.g * (1 + sci)); g.ex = Math.round(g.ex * (1 + soc));
+      g.w.forEach(function (w) { for (var k in w) w[k] = Math.round(w[k] * (1 + soc)); });
+    }
     s.gold += g.g;
     s.party.forEach(function (c, i) {
       member(c);
@@ -103,5 +116,5 @@ BD.Grow = (function () {
     return { rank: r, pts: x, next: r >= RANK_MAX ? 0 : Math.max(0, total(r + 1) - x) };
   }
 
-  return { add: add, apply: apply, info: info, member: member, nextExp: nextExp, total: total, setLv: setLv, hpAt: hpAt, spAt: spAt, KINDS: KINDS, ELEMS: ELEMS };
+  return { add: add, apply: apply, bless: bless, info: info, member: member, nextExp: nextExp, total: total, setLv: setLv, hpAt: hpAt, spAt: spAt, KINDS: KINDS, ELEMS: ELEMS };
 })();

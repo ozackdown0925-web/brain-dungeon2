@@ -82,7 +82,7 @@ BD.scenes = BD.scenes || {};
       // 本体のパーティ（武器・付けた魔宝石の術）を戦闘の試作にわたす（R1-3。試作が BD2T.party を持っている版のときだけ）
       fr.addEventListener("load", function () {
         var T = null; try { T = fr.contentWindow.BD2T; } catch (e) { T = null; }
-        if (T && T.party && BD.Battle && BD.Battle.party) T.party(BD.Battle.party(BD.Save.get()));
+        if (T && T.party && BD.Battle && BD.Battle.party) T.party(BD.Battle.party(BD.Save.get(), { orb: run && run.orb }));
         // 戦闘が終わるたびに、経験値・お金・使った武器と術をためる（判定はダンジョンを出たとき。R3-1）
         if (T && T.on && BD.Grow) T.on(function (ev, v, b) { if (ev === "battle-end" && run && b && typeof b === "object") BD.Grow.add(run, b, BD.Save.get()); });
         // 全滅（01-02 保護者：どの部屋でも、部屋に入るたびに状態を1つだけ上書きで覚え、1回の冒険で1回だけ、部屋に入る前からやりなおせる。
@@ -263,6 +263,7 @@ BD.scenes = BD.scenes || {};
     st.floor = Math.max(st.floor, reach);
     if (run.stone && run.floor >= run.d.floors) { st.cleared = true; st.camp = false; }   // いちばん奥（ボスの階ならボスをたおした）
     reach = startFloor(run.d, st);
+    run.gold = Math.round(run.gold * (1 + (BD.Grow ? BD.Grow.bless(run, 2) : 0)));   // 理科の加護（ゴールド）
     s.gold += run.gold;
     s.runs++;   // 入った回数も、オーブといっしょに終わったときに数える（01-02）
     if (run.orb) {   // オーブはここでへらす（01-02 保護者：とちゅうで止まってもむだにならないように）
