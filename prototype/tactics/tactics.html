@@ -61,7 +61,10 @@ button{font-family:inherit;font-size:inherit;color:inherit}
 .ov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:6px}
 .ov.open{display:flex}
 .win{background:#262b40;border:1px solid #8a90b8;border-radius:8px;padding:8px;width:min(640px,100%);max-height:100%;display:flex;flex-direction:column;gap:6px}
-.wt{color:#f0d890;font-size:13px}
+.wt{color:#f0d890;font-size:13px;display:flex;align-items:center;gap:10px;min-height:26px}
+.nt{display:flex;align-items:center;gap:4px;color:#8fb7ff;font-size:12px}
+.nt button{height:26px;padding:0 10px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;font-size:12.5px;color:#ccc}
+.nt button.on{border-color:#e6c25a;background:#3a3a28;color:#fff}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .opt{height:36px;padding:0 8px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
 .opt.cur{border-color:#e6c25a;color:#fff;background:#3a3a28}
@@ -140,6 +143,7 @@ button{font-family:inherit;font-size:inherit;color:inherit}
   };
   var W = {};   // 武器ごとの作戦 { base, custom, slots[5] = {c,a}, saves[3] }
   CH.forEach(function (C, i) { C.w.forEach(function (w, j) { W[i + ":" + j] = { base: C.base, custom: false, slots: [], saves: [null, null, null] }; }); });
+  var AND_ON = true;   // 2つ目の条件（かつ）。本番はストーリーか Lv で使えるようになる（試作ははじめから）
   var ci = 0, wi = 0, swap = -1, pop = null, cd = {}, off = {};
   function $(id) { return document.getElementById(id); }
   function cur() { return W[ci + ":" + wi]; }
@@ -149,7 +153,7 @@ button{font-family:inherit;font-size:inherit;color:inherit}
   function baseT(k) { for (var i = 0; i < BASES.length; i++) if (BASES[i][0] === k) return BASES[i][1]; return ""; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function blank() { return [{}, {}, {}, {}, {}]; }
-  function copy(L) { return L.map(function (s) { return { c: s.c, a: s.a }; }); }
+  function copy(L) { return L.map(function (s) { var o = { c: s.c, a: s.a }; if (s.c2) o.c2 = s.c2; return o; }); }
   function recSlots(base) {
     var out = [], used = {}, L = skills().filter(inSet);
     REC[base].forEach(function (r) {
@@ -173,7 +177,7 @@ button{font-family:inherit;font-size:inherit;color:inherit}
     for (var i = 0; i < 5; i++) {
       var s = L[i];
       if (hit >= 0 || !s.c || !s.a || !inSet(s.a)) { res.push(""); continue; }
-      if (!test(s.c, S)) { res.push("x"); continue; }
+      if (!test(s.c, S) || (s.c2 && !test(s.c2, S))) { res.push("x"); continue; }
       if (cd[ci + ":" + s.a] || (SK[s.a] ? SK[s.a][0] : 0) > S.sp) { res.push("s"); continue; }
       res.push("o"); hit = i;
     }
@@ -190,7 +194,7 @@ button{font-family:inherit;font-size:inherit;color:inherit}
     for (var i = 0; i < 5; i++) {
       var s = E.L[i], r = E.res[i], dis = s.a && !inSet(s.a);
       h += '<div class="slot' + (swap === i ? " lift" : "") + '"><button class="pr" data-sw="' + i + '">' + (i + 1) + '</button><span class="kw">もし</span>' +
-        '<button class="pk c' + (s.c ? "" : " ph") + '" data-pc="' + i + '">' + (s.c ? esc(condT(s.c)) : "条件") + '</button><span class="kw">→</span>' +
+        '<button class="pk c' + (s.c ? "" : " ph") + '" data-pc="' + i + '">' + (s.c ? esc(condT(s.c)) + (s.c2 ? ' <span class="kw">かつ</span> ' + esc(condT(s.c2)) : "") : "条件") + '</button><span class="kw">→</span>' +
         '<button class="pk a' + (s.a ? "" : " ph") + (dis ? " dis" : "") + '" data-pa="' + i + '">' + (s.a ? esc(s.a) : "技") + "</button></div>";
     }
     h += '<div class="slot else"><span class="n"></span><span class="kw">それ以外</span><span class="a">' + baseT(T.base) + '</span></div>';
@@ -207,9 +211,11 @@ button{font-family:inherit;font-size:inherit;color:inherit}
     var win = $("win"), h = "", s = slotsNow()[pop.i] || {};
     win.className = "win";
     if (pop.k === "c") {
-      h = '<div class="wt">' + (pop.i + 1) + " の条件</div><div class=\"grid\">" +
-        CONDS.map(function (c) { return '<button class="opt' + (s.c === c[0] ? " cur" : "") + '" data-v="' + c[0] + '">' + c[1] + "</button>"; }).join("") +
-        '</div><div class="wb"><button data-w="clr">枠を空にする</button><button class="ok" data-w="close">閉じる</button></div>';
+      var two = !!s.c2 || pop.n === 2, nowC = pop.n === 2 ? s.c2 : s.c;
+      h = '<div class="wt">' + (pop.i + 1) + " の条件" + (two ? '<span class="nt"><button class="' + (pop.n !== 2 ? "on" : "") + '" data-w="n1">1つ目</button><span>かつ</span><button class="' + (pop.n === 2 ? "on" : "") + '" data-w="n2">2つ目</button></span>' : "") + "</div><div class=\"grid\">" +
+        CONDS.map(function (c) { return '<button class="opt' + (nowC === c[0] ? " cur" : "") + '" data-v="' + c[0] + '">' + c[1] + "</button>"; }).join("") +
+        '</div><div class="wb">' + (AND_ON ? (two ? '<button data-w="unand"' + (s.c2 ? "" : " disabled") + '>かつ を外す</button>' : '<button data-w="and"' + (s.c ? "" : " disabled") + '>かつ を足す</button>') : "") +
+        '<button data-w="clr">枠を空にする</button><button class="ok" data-w="close">閉じる</button></div>';
     } else if (pop.k === "a") {
       var acts = skills().filter(inSet).concat(BASIC);
       h = '<div class="wt">' + (pop.i + 1) + " の技</div><div class=\"grid\">" +
@@ -245,10 +251,13 @@ button{font-family:inherit;font-size:inherit;color:inherit}
     if (d.save != null) { pop = { k: "s", i: +d.save }; draw(); return; }
     if (d.pc != null) { pop = { k: "c", i: +d.pc }; draw(); return; }
     if (d.pa != null) { pop = { k: "a", i: +d.pa }; draw(); return; }
-    if (d.v != null && pop) { toCustom(); if (pop.k === "c") T.slots[pop.i].c = d.v; else T.slots[pop.i].a = d.v; pop = null; draw(); return; }
+    if (d.v != null && pop) { toCustom(); if (pop.k === "c") { if (pop.n === 2) T.slots[pop.i].c2 = d.v; else T.slots[pop.i].c = d.v; } else T.slots[pop.i].a = d.v; pop = null; draw(); return; }
     if (d.cd) { cd[ci + ":" + d.cd] = !cd[ci + ":" + d.cd]; draw(); return; }
     if (d.off) { var k = ci + ":" + wi + d.off; off[k] = !off[k]; draw(); return; }
     if (d.w) {
+      if (d.w === "and" || d.w === "n2") { pop.n = 2; drawPop(); return; }
+      if (d.w === "n1") { pop.n = 1; drawPop(); return; }
+      if (d.w === "unand") { toCustom(); delete T.slots[pop.i].c2; }
       if (d.w === "clr") { toCustom(); T.slots[pop.i] = {}; }
       if (d.w === "save") T.saves[pop.i] = { base: T.base, slots: copy(slotsNow()) };
       if (d.w === "load") { var sv = T.saves[pop.i]; T.base = sv.base; T.slots = copy(sv.slots); T.custom = true; }

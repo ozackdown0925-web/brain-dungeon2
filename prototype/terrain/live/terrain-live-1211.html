@@ -7742,6 +7742,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     inochi: [["hp50", "aid"], ["ahp50", "heal"], ["big", "下がる"], ["near2", "aoe"], ["sp50", "one"]],
     follow: [["hp50", "aid"], ["ahp50", "heal"]]
   };
+  var TAC_AND = true;   // 1-03 保護者：2つ目の条件（かつ）。本番はストーリーか Lv で使えるようになる（試作ははじめから）。OR は同じ技の枠を2つ並べればできるので入れない
+  function tTest2(a, s) { return tTest(a, s.c) && (!s.c2 || tTest(a, s.c2)); }
   function tCondT(k) { for (var i = 0; i < TCONDS.length; i++) if (TCONDS[i][0] === k) return TCONDS[i][1]; return ""; }
   function tKind(d) {
     if (healSk(d) || d.tg === "ally") return "heal";
@@ -7800,15 +7802,15 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (var nm in a.tcd) a.tcd[nm] -= 0.25;
     for (i = 0; i < 5; i++) {
       s = L[i]; if (!s || !s.c || !s.a) continue;
-      if (s.a === "ふつうの攻撃") { if (tTest(a, s.c)) return false; continue; }
-      if (s.a === "下がる") { if (tTest(a, s.c)) { var f = nearestFoe(a); if (f) { a.flee = { x: f.x, y: f.y, d: 0, t: 1.0 }; return true; } } continue; }
+      if (s.a === "ふつうの攻撃") { if (tTest2(a, s)) return false; continue; }
+      if (s.a === "下がる") { if (tTest2(a, s)) { var f = nearestFoe(a); if (f) { a.flee = { x: f.x, y: f.y, d: 0, t: 1.0 }; return true; } } continue; }
       sk = tSkByName(a.ci, s.a); if (!sk) continue;   // 技セットにない技の枠はとばす
-      if (!tTest(a, s.c)) continue;
+      if (!tTest2(a, s)) continue;
       if ((GAUGE && !gReady(a.ci)) || (a.tcd[sk.name] > 0) || C.mp < sk.mp) continue;   // 使えない＝次の枠へ
       lv = Math.min(sk.max || 3, C.lvMax || 3); while (lv > 1 && C.mp < lvMp(sk, lv)) lv--;
       C.mp -= lvMp(sk, lv);
       a.tcd[sk.name] = sk.cd ? sk.cd[Math.min(lv, sk.cd.length) - 1] : 5;
-      var hc = healSk(sk) ? (s.c === "ahp50" && a.tHc >= 0 ? a.tHc : lowestHp()) : null;
+      var hc = healSk(sk) ? ((s.c === "ahp50" || s.c2 === "ahp50") && a.tHc >= 0 ? a.tHc : lowestHp()) : null;
       a.order = { sk: sk, lv: lv, t: 0, hc: hc, et: null, flat: LVSEL === "auto" && LVFLAT, tac: i + 1 };
       a.wind = 0; refreshCards();
       return true;
@@ -7847,7 +7849,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       "@media (orientation:portrait){#tacOv .qapp{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;max-height:560px}#tacOv .qtop{grid-column:1;flex-wrap:wrap}#tacOv .qtop .qchr{flex:1;width:auto}#tacOv .qleft{display:grid;grid-template-columns:1fr 1fr}#tacOv .qleft .qlb,#tacOv .qleft .qrec,#tacOv .qleft .qsaves{grid-column:1 / 3}#tacOv .qleft .qbt,#tacOv .qleft .qsaves{height:34px;max-height:none}}" +
       "#tacOv .qov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:6px}#tacOv .qov.qopen{display:flex}" +
       "#tacOv .qwin{background:#262b40;border:1px solid #8a90b8;border-radius:8px;padding:8px;width:min(640px,100%);max-height:100%;display:flex;flex-direction:column;gap:6px}#tacOv .qwin.qsw{width:min(300px,100%)}" +
-      "#tacOv .qwt{color:#f0d890;font-size:13px}#tacOv .qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}" +
+      "#tacOv .qwt{color:#f0d890;font-size:13px;display:flex;align-items:center;gap:10px;min-height:26px}#tacOv .qnt{display:flex;align-items:center;gap:4px;color:#8fb7ff;font-size:12px}#tacOv .qnt button{height:26px;padding:0 10px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;font-size:12.5px;color:#ccc}#tacOv .qnt button.qon{border-color:#e6c25a;background:#3a3a28;color:#fff}#tacOv .qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}" +
       "#tacOv .qopt{height:36px;padding:0 8px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}#tacOv .qopt.qcur{border-color:#e6c25a;color:#fff;background:#3a3a28}" +
       "#tacOv .qwb{display:flex;gap:5px}#tacOv .qwb button{flex:1;height:34px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;white-space:nowrap}#tacOv .qwb button.qok{background:#3a4366;border-color:#c9a94a;color:#fff}#tacOv .qwb button:disabled{opacity:.35}";
     document.head.appendChild(st);
@@ -7880,7 +7882,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     for (i = 0; i < 5; i++) {
       var s = L[i] || {}, dis = s.a && TBASIC.indexOf(s.a) < 0 && have.indexOf(s.a) < 0;
       h += "<div class='qslot" + (U.swap === i ? " qlift" : "") + "'><button class='qpr' data-tsw='" + i + "'>" + (i + 1) + "</button><span class='qkw'>もし</span>" +
-        "<button class='qpk qc" + (s.c ? "" : " qph") + "' data-tpc='" + i + "'>" + (s.c ? tCondT(s.c) : "条件") + "</button><span class='qkw'>→</span>" +
+        "<button class='qpk qc" + (s.c ? "" : " qph") + "' data-tpc='" + i + "'>" + (s.c ? tCondT(s.c) + (s.c2 ? " <span class='qkw'>かつ</span> " + tCondT(s.c2) : "") : "条件") + "</button><span class='qkw'>→</span>" +
         "<button class='qpk qa" + (s.a ? "" : " qph") + (dis ? " qdis" : "") + "' data-tpa='" + i + "'>" + (s.a ? tEsc(s.a) : "技") + "</button></div>";
     }
     h += "<div class='qslot qelse'><span class='qn'></span><span class='qkw'>それ以外</span><span class='qa'>" + TAC[T.base].name + "</span></div></div></div>";
@@ -7888,14 +7890,20 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     var P2 = U.pop, ph = "";
     if (P2) {
       var cur = L[P2.i] || {};
-      if (P2.k === "c") ph = "<div class='qwin'><div class='qwt'>" + (P2.i + 1) + " の条件</div><div class='qgrid'>" + TCONDS.map(function (c) { return "<button class='qopt" + (cur.c === c[0] ? " qcur" : "") + "' data-tv='" + c[0] + "'>" + c[1] + "</button>"; }).join("") + "</div><div class='qwb'><button data-tw='clr'>枠を空にする</button><button class='qok' data-tw='close'>閉じる</button></div></div>";
+      if (P2.k === "c") {
+        var two = !!cur.c2 || P2.n === 2, nowC = P2.n === 2 ? cur.c2 : cur.c;
+        ph = "<div class='qwin'><div class='qwt'>" + (P2.i + 1) + " の条件" + (two ? "<span class='qnt'><button class='" + (P2.n !== 2 ? "qon" : "") + "' data-tw='n1'>1つ目</button><span>かつ</span><button class='" + (P2.n === 2 ? "qon" : "") + "' data-tw='n2'>2つ目</button></span>" : "") + "</div><div class='qgrid'>" +
+          TCONDS.map(function (c) { return "<button class='qopt" + (nowC === c[0] ? " qcur" : "") + "' data-tv='" + c[0] + "'>" + c[1] + "</button>"; }).join("") + "</div><div class='qwb'>" +
+          (TAC_AND ? (two ? "<button data-tw='unand'" + (cur.c2 ? "" : " disabled") + ">かつ を外す</button>" : "<button data-tw='and'" + (cur.c ? "" : " disabled") + ">かつ を足す</button>") : "") +
+          "<button data-tw='clr'>枠を空にする</button><button class='qok' data-tw='close'>閉じる</button></div></div>";
+      }
       else if (P2.k === "a") ph = "<div class='qwin'><div class='qwt'>" + (P2.i + 1) + " の技</div><div class='qgrid'>" + have.concat(TBASIC).map(function (a) { return "<button class='qopt" + (cur.a === a ? " qcur" : "") + "' data-tv='" + tEsc(a) + "'>" + tEsc(a) + "</button>"; }).join("") + "</div><div class='qwb'><button data-tw='clr'>枠を空にする</button><button class='qok' data-tw='close'>閉じる</button></div></div>";
       else { var sv = T.saves[P2.i]; ph = "<div class='qwin qsw'><div class='qwt'>カスタム" + (P2.i + 1) + "　" + (sv ? TAC[sv.base].name : "空き") + "</div><div class='qwb' style='flex-direction:column'><button class='qok' data-tw='load'" + (sv ? "" : " disabled") + ">呼び出す</button><button data-tw='save'>いまの作戦を保存</button><button data-tw='close'>閉じる</button></div></div>"; }
     }
     h += "<div class='qov" + (P2 ? " qopen" : "") + "' data-tovl='1'>" + ph + "</div>";
     document.getElementById("tacOv").innerHTML = h;
   }
-  function tCopy(L) { return L.map(function (s) { return { c: s.c, a: s.a }; }); }
+  function tCopy(L) { return L.map(function (s) { var o = { c: s.c, a: s.a }; if (s.c2) o.c2 = s.c2; return o; }); }
   function tacClick(e) {
     var b = e.target; while (b && b.id !== "tacOv" && !(b.dataset && Object.keys(b.dataset).length)) b = b.parentNode;
     if (!b || b.id === "tacOv" || !tacUI) return;
@@ -7915,8 +7923,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     else if (d.tsave != null) { U.pop = { k: "s", i: +d.tsave }; }
     else if (d.tpc != null) { U.pop = { k: "c", i: +d.tpc }; }
     else if (d.tpa != null) { U.pop = { k: "a", i: +d.tpa }; }
-    else if (d.tv != null && U.pop) { toCustom(); if (U.pop.k === "c") T.slots[U.pop.i].c = d.tv; else T.slots[U.pop.i].a = d.tv; U.pop = null; }
+    else if (d.tv != null && U.pop) { toCustom(); if (U.pop.k === "c") { if (U.pop.n === 2) T.slots[U.pop.i].c2 = d.tv; else T.slots[U.pop.i].c = d.tv; } else T.slots[U.pop.i].a = d.tv; U.pop = null; }
     else if (d.tw) {
+      if (d.tw === "and" || d.tw === "n2") { U.pop.n = 2; tacDraw(); return; }
+      if (d.tw === "n1") { U.pop.n = 1; tacDraw(); return; }
+      if (d.tw === "unand") { toCustom(); delete T.slots[U.pop.i].c2; }
       if (d.tw === "clr") { toCustom(); T.slots[U.pop.i] = {}; }
       if (d.tw === "save") T.saves[U.pop.i] = { base: T.base, slots: tCopy(tSlots(U.ci, U.wi)) };
       if (d.tw === "load") { var sv = T.saves[U.pop.i]; T.base = sv.base; T.slots = tCopy(sv.slots); T.custom = true; }
