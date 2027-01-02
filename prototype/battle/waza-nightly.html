@@ -3908,11 +3908,15 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (e.tg && a > 0.5) msSil(e.tg, e.t > MUSOU_IN + e.n * MUSOU_GAP && e.t < endT ? "#ffffff" : "#c8d0e0"); }
   function musouTick() { effects.forEach(function (e) { if (e.type !== "musou" || !e.tg) return; while (e.done < e.n && e.t >= MUSOU_IN + e.done * MUSOU_GAP) { e.done++; var last = e.done === e.n;   // 1回ずつ斬る（最後は大きく）
     if (!inactive(e.tg)) hitTarget(e.tg, last ? e.dmg * 2 : e.dmg, e.lv, null, "slash", e.ang); if (last) shake = Math.max(shake, 0.3); } }); }
-  function musouDraw(e) {   // 相手の上に、白い斬撃の線がつぎつぎに走る（太く光って細くなる）。最後は十字の大きな光
-    if (!e.tg) return; var q = tcenter(e.tg), i, k, fr = Math.floor(e.t / 0.03);
-    for (i = 0; i < e.n; i++) { var t0 = MUSOU_IN + i * MUSOU_GAP, p = (e.t - t0) / 0.16; if (p < 0 || p >= 1) continue; var last = i === e.n - 1, an = e.seed + i * 2.399, L2 = (last ? 60 : 34 + ((i * 7) % 12)) + e.lv * 5, w = p < 0.3 ? (last ? 6 : 4) : p < 0.6 ? 2 : 1, sl = Math.round(L2 * Math.min(1, p / 0.25));
-      fxc.save(); fxc.globalAlpha = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4; for (k = -sl; k <= sl; k++) { var ex = Math.round(q.x + Math.cos(an) * k), ey = Math.round(q.y + Math.sin(an) * k); fxc.fillStyle = Math.abs(k) < sl * 0.6 ? "#ffffff" : "#a8c8ff"; fxc.fillRect(ex - (w >> 1), ey - (w >> 1), w, w); } fxc.restore();
-      if (p < 0.2) { fxc.save(); fxc.globalAlpha = 0.25; fxc.fillStyle = "#ffffff"; fxc.fillRect(q.x - 900, q.y - 900, 1800, 1800); fxc.restore(); } }   // 斬るたびに画面が一瞬光る
+  function musouDraw(e) {   // 1-2 保護者：刃で切ったような斬撃＝両はしが細くまん中が太い三日月。1コマ目で走りぬけ→白い三日月→細くなって消える（コマ送り）。画面は光らせない
+    if (!e.tg) return; var q = tcenter(e.tg), i, k;
+    for (i = 0; i < e.n; i++) { var t0 = MUSOU_IN + i * MUSOU_GAP, p = (e.t - t0) / 0.2; if (p < 0 || p >= 1) continue; var last = i === e.n - 1, fr = Math.min(3, Math.floor(p * 4)), an = e.seed + i * 2.399, ca = Math.cos(an), sa = Math.sin(an), nx = -sa, ny = ca, sg = i % 2 ? 1 : -1;
+      var L2 = (last ? 56 : 30 + ((i * 7) % 10)) + e.lv * 4, bow = (last ? 12 : 7) * sg, W0 = last ? 7 : 5, wk = [1, 1, 0.55, 0.25][fr], sweep = fr === 0 ? 0.55 : 1;   // 長さ・そり・太さ。コマごとに細くなる
+      fxc.save(); fxc.globalAlpha = fr < 2 ? 1 : fr === 2 ? 0.75 : 0.45;
+      for (k = -L2; k <= Math.round(L2 * (sweep * 2 - 1)); k += 0.5) { var u = k / L2, f2 = 1 - u * u, cx2 = q.x + ca * k + nx * bow * f2, cy2 = q.y + sa * k + ny * bow * f2, th = Math.max(1, Math.round(W0 * wk * f2)), m;
+        for (m = 0; m < th; m += 0.5) { var off = m - th * (sg > 0 ? 1 : 0), ex = Math.round(cx2 + nx * off), ey = Math.round(cy2 + ny * off); fxc.fillStyle = th > 2 && (m < 1 || m >= th - 1) ? "#8fc0ff" : "#ffffff"; fxc.fillRect(ex, ey, 1, 1); } }   // ふちはうすい青、中は白
+      if (fr <= 1) { fxc.fillStyle = "#ffffff"; for (k = 0; k < 4 + e.lv; k++) { var sp = 6 + ((k * 13 + i * 5) % 14) * (fr + 1) * 0.6, sa2 = an + (k % 2 ? 1.57 : -1.57) + ((k * 0.7) % 1.2) - 0.6; fxc.fillRect(Math.round(q.x + Math.cos(sa2) * sp), Math.round(q.y + Math.sin(sa2) * sp), k % 3 ? 1 : 2, 1); } }   // 切り口から飛ぶ火花
+      fxc.restore(); }
     var endT = MUSOU_IN + e.n * MUSOU_GAP, ep = (e.t - endT) / 0.4; if (ep >= 0 && ep < 1) { var cl = Math.round((60 + e.lv * 10) * (1 - ep * 0.5)), cw = ep < 0.3 ? 3 : 1; fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = 1 - ep; fxc.fillStyle = "#ffffff"; fxc.fillRect(Math.round(q.x - cl), Math.round(q.y) - (cw >> 1), cl * 2, cw); fxc.fillRect(Math.round(q.x) - (cw >> 1), Math.round(q.y - cl * 0.7), cw, Math.round(cl * 1.4)); fxc.restore(); }   // 最後：十字の光
   }
   function whealDraw(e, p) {   // 水の光：しずくが落ちる → 波紋 → 体のまわりに水の色の光がゆらめいてのぼる
