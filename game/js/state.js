@@ -65,6 +65,8 @@ BD.State = (function () {
     // 12-25 まえのセーブはオーブが色だけ（"gold"）だったので、加護つきの形に直す
     var OLD = { gold: [3, 3, 2, 3], silver: [2, 1, 2, 2], bronze: [1, 0, 1, 1] };
     s.orbs = s.orbs.map(function (o) { return typeof o === "string" ? { c: o, b: OLD[o] || [0, 0, 0, 0] } : o; });
+    // 01-02 保護者：オーブは冒険を終えたときにへらす。入るときは「使用中」の印だけ。読みなおしたとき（途中で止まった）は印を外して残す
+    s.orbs.forEach(function (o) { if (o && o.use) delete o.use; });
     s.ver = VER;
     return s;
   }

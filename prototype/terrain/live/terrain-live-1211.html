@@ -1880,10 +1880,10 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (TRAIN) setupTrain();
     if (cols === 46 && !TRAIN) tutRoom();
   }
-  // 12-29 部屋に入った（本体へ）。ネームドのいる部屋は、入ったときの3人の状態をとっておく（全滅したら BD2T.retry() でここから）
+  // 12-29 部屋に入った（本体へ）。入ったときの3人の状態と道具の数をとっておく（全滅したら BD2T.retry() でここから。01-02 保護者：ネームドの部屋だけでなく、どの部屋でも）
   function tutRoom() {
     var id = TERRAIN === "forest" ? fRoom().id : 0, nm = TARGETS.some(function (t) { return !!t.named; });
-    if (nm) TUT.snap = { room: FROOM, enter: FENTER, ctrl: ctrl, ch: CHARS.map(function (C) { return { hp: C.hp, mp: C.mp, down: C.down, ag: C.ag, poison: C.poison, sts: JSON.stringify(C.sts || {}), w: C.w }; }) };
+    TUT.snap = { items: ITEMS ? ITEMS.map(function (I) { return I.n; }) : null, room: FROOM, enter: FENTER, ctrl: ctrl, ch: CHARS.map(function (C) { return { hp: C.hp, mp: C.mp, down: C.down, ag: C.ag, poison: C.poison, sts: JSON.stringify(C.sts || {}), w: C.w }; }) };
     setTimeout(function () { tutEv("room", { id: id, named: nm }); }, 0);
   }
   // 12-19 訓練場：まわりが壁だけの広い部屋に、像を3体。像は動かず・攻撃せず・こわれない。入るとすぐ戦闘の形（ゲージが 100 までたまる）
@@ -8330,10 +8330,11 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
   window.BD2T = {
     room: function () { return { id: TERRAIN === "forest" ? fRoom().id : 0, named: TARGETS.some(function (t) { return !!t.named; }) }; },   // 12-29 今の部屋（最初の部屋は "room" が読みこみの前に出るので）
     wipe: function (on) { TUT.wipe = !!on; if (!on) TUT.wiped = false; },   // 12-29 全滅したら止まって "wipe"
-    retry: function () {   // 12-29 いちばん新しいネームドの部屋に入る直前にもどす
+    retry: function () {   // 12-29 いちばん新しい部屋に入る直前にもどす（01-02 どの部屋でも）
       var S = TUT.snap; if (!S) return false;
       TUT.wiped = false; BT = null; trOut = null; dark = null; endWait = 0; endPause = 0; bossKO = null; freeze = 0; itemFx = null;
       if (bresEl.className) bresEl.className = "";
+      if (S.items) S.items.forEach(function (n, k) { if (ITEMS[k]) ITEMS[k].n = n; });
       S.ch.forEach(function (o, i) { var C = CHARS[i]; C.hp = o.hp; C.mp = o.mp; C.down = o.down; C.ag = o.ag; C.poison = o.poison; C.sts = JSON.parse(o.sts); C.w = o.w; });
       if (S.ctrl !== ctrl) { if (CHARS[S.ctrl].down) CHARS[S.ctrl].down = false; switchTo(S.ctrl, true); }
       if (TERRAIN === "forest") goForest(S.room, S.enter); else buildRoom(46);

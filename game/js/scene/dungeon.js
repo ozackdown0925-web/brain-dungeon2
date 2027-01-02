@@ -28,7 +28,7 @@ BD.scenes = BD.scenes || {};
     var free = zero || !orb || boss;         // 寄り道もオーブなし・時間なし（出るのは自由）。ボスの階も時間は進まない
     if (boss) st.camp = true;               // セーブポイントに着いた（クリアするまでここから）
     run = { d: d, orb: orb, helper: helper || "", zero: zero, free: free, boss: boss, floor: fl, start: fl, total: free ? 1e9 : (BD.State.START_MIN + ORB[orb.c].add) * 60, used: 0, stone: false, kills: 0, gold: 0, out: "" };
-    s.runs++; BD.Save.write();
+    BD.Save.write();
     BD.music(d.stage === "mist" ? "forest" : d.stage);
 
     wrap = BD.el("div", "dwrap");
@@ -85,11 +85,11 @@ BD.scenes = BD.scenes || {};
         if (T && T.party && BD.Battle && BD.Battle.party) T.party(BD.Battle.party(BD.Save.get()));
         // 戦闘が終わるたびに、経験値・お金・使った武器と術をためる（判定はダンジョンを出たとき。R3-1）
         if (T && T.on && BD.Grow) T.on(function (ev, v, b) { if (ev === "battle-end" && run && b && typeof b === "object") BD.Grow.add(run, b, BD.Save.get()); });
-        // 全滅（12-29 保護者：ネームドのいる部屋に入るときに一時セーブ、全滅したら部屋に入る前からやりなおせる。前作のボス戦と同じ）。
-        // のこり時間もそのときの分にもどす（敵担当の仮の案）。ネームドの部屋に入る前の全滅は、そこまでの物を持ってダンジョンを出る
+        // 全滅（01-02 保護者：どの部屋でも、部屋に入るたびに状態を1つだけ上書きで覚え、1回の冒険で1回だけ、部屋に入る前からやりなおせる。
+        // のこり時間・HP・SP・道具ごともどる（HP・SP・道具は試作の側）。2回目の全滅は、そこまでの物を持ってダンジョンを出る
         if (T && T.wipe && T.retry && !run.zero) {   // 0 の森（チュートリアル）は試作のまま全回復
           T.wipe(true);
-          var keep = function (r) { if (run && r && r.named) run.named = { used: run.used }; };
+          var keep = function (r) { if (run && r) run.snap = { used: run.used }; };
           if (T.room) keep(T.room());
           T.on(function (ev, v, r) {
             if (!run || run.out) return;
@@ -235,12 +235,12 @@ BD.scenes = BD.scenes || {};
   }
 
   function wiped(T) {
-    if (!run.named || run.free) { setTimeout(function () { end("wipe"); }, 1200); return; }
+    if (!run.snap || run.retried) { setTimeout(function () { end("wipe"); }, 1200); return; }
     var ov = BD.el("div", "ov2");
     var box = BD.el("div", "box glass", "<h2>全滅した</h2>");
     box.appendChild(BD.btn("部屋の前からやりなおす", function () {
       wrap.removeChild(ov);
-      if (T.retry() !== false) run.used = run.named.used; else end("wipe");
+      if (T.retry() !== false) { run.used = Math.min(run.used, run.snap.used); run.retried = true; } else end("wipe");
     }, "gold"));
     box.appendChild(BD.btn("ダンジョンを出る", function () { end("wipe"); }, "gray"));
     ov.appendChild(box); wrap.appendChild(ov);
@@ -264,6 +264,13 @@ BD.scenes = BD.scenes || {};
     if (run.stone && run.floor >= run.d.floors) { st.cleared = true; st.camp = false; }   // いちばん奥（ボスの階ならボスをたおした）
     reach = startFloor(run.d, st);
     s.gold += run.gold;
+    s.runs++;   // 入った回数も、オーブといっしょに終わったときに数える（01-02）
+    if (run.orb) {   // オーブはここでへらす（01-02 保護者：とちゅうで止まってもむだにならないように）
+      var oi = s.orbs.indexOf(run.orb);
+      if (oi < 0) s.orbs.forEach(function (o, i) { if (oi < 0 && o.use) oi = i; });
+      if (oi < 0) s.orbs.forEach(function (o, i) { if (oi < 0 && o.c === run.orb.c && String(o.b) === String(run.orb.b)) oi = i; });
+      if (oi >= 0) s.orbs.splice(oi, 1);
+    }
     var grow = BD.Grow ? BD.Grow.apply(s, run) : [], gr = run.grow || {};   // レベル・熟練度の判定はここで1回（時間切れ・全滅でも。12-29 保護者）
     s.last = { grow: grow, exp: gr.ex || 0, got: gr.g || 0, dungeon: run.d.id, name: run.d.name, orb: run.orb ? run.orb.c : "", from: run.start, to: reach, camp: !!st.camp && !st.cleared, why: why, stone: run.stone, kills: run.kills, gold: run.gold, at: new Date().toISOString() };
     BD.Save.write();
@@ -279,7 +286,7 @@ BD.scenes = BD.scenes || {};
       else if (arg.d) {
         var s = BD.Save.get(), o = s.orbs[arg.orb];
         if (!o) { BD.go("map"); return; }
-        s.orbs.splice(arg.orb, 1); BD.Save.write();   // オーブは入るときに1つ使う（11-01 決定）
+        o.use = true; BD.Save.write();   // 入るときは「使用中」の印だけ。へらすのは終わったとき（01-02 保護者）
         begin(arg.d, o, arg.helper);   // o＝{ c: 色, b: 4教科の加護 }。加護は戦闘を本体に移したら効かせる
       } else begin(arg, null);
     },
