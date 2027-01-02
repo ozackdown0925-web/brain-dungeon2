@@ -7,13 +7,13 @@
 //     weapons: [{ name, kind: "sword"|"bow"|"staff"|…, atk, matk }, …（武器1・武器2。ないときは null）],
 //     spells: [{ name, elem: "火"…, rank: 1〜3, no: 1|2, target, text }, …（使える術だけ）],
 //     lvMax: 1〜3（技をためられる Lv の上限。訓練所の「技のため」を受けるまでは1） }
-// 術が使えるか（メモ magic-gems・12-26 決定）：魔宝石の段（初級・中級・上級）の術だけ。その段の1つ目は付けたときから使える。
-// 2つ目からは熟練度で開く（1属性6つを、熟練度 0・1・2・3・4・5 で順に。数は仮で R3-1 で決める）
+// 術が使えるか（01-02 保護者。メモ magic-gems）：熟練度はキャラでなく魔宝石1つずつが持ち、かけらで上げる（戦闘ではたまらない）。
+// 石の級より下の級の術はぜんぶ使え、その級の1つ目は付けたときから。2つ目はその石の熟練度が上がってから。
+// 石ごとの熟練度は錬成の間（かけら）を作るときに石のデータに持たせる。いまはどの石も手に入れたときの熟練度（1つ目だけ）
 var BD = window.BD || (window.BD = {});
 BD.Battle = BD.Battle || {};
 (function () {
   "use strict";
-  var ELEMS = ["火", "水", "風", "地", "光", "闇"];   // メニューの熟練度 m[] の順（火術・水術・風術・地術・光術・闇術）
   function byKey(list, k) { var o = {}; (list || []).forEach(function (x) { o[x[k]] = x; }); return o; }
   // opt.lvMax：技をためられる Lv の上限を決めて渡す（訓練所の説明の中だけ）。ふだんは訓練所で受けた説明で決まる（BD.Train.lvMax）
   BD.Battle.party = function (s, opt) {
@@ -31,12 +31,11 @@ BD.Battle = BD.Battle || {};
         (it.g || []).forEach(function (gk) {
           var g = G[gk];
           if (!g) return;
+          var pr = 1;   // その級で使える術の数（石の熟練度。いまは手に入れたときの1）
           g.elems.forEach(function (el) {
-            var ei = ELEMS.indexOf(el), skill = ei >= 0 ? (c.m[ei] || 0) : 0;
             SP.forEach(function (m) {
-              if (m.elem !== el || m.rank !== g.rank || seen[m.name]) return;
-              var need = (m.rank - 1) * 2 + m.no - 1;
-              if (m.no > 1 && skill < need) return;
+              if (m.elem !== el || m.rank > g.rank || seen[m.name]) return;
+              if (m.rank === g.rank && m.no > pr) return;
               seen[m.name] = true;
               spells.push({ name: m.name, elem: m.elem, rank: m.rank, no: m.no, target: m.target, text: m.text });
             });

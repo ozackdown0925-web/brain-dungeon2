@@ -16,7 +16,7 @@ BD.Grow = (function () {
   var ELEMS = ["火", "水", "風", "地", "光", "闇"];                                  // m[] の順
   var MNAME = ["火術", "水術", "風術", "地術", "光術", "闇術"];
   var RANK_MAX = 9;
-  var USE_PT = 10, HOLD_PT = 5, SPELL_PT = 10;   // 1回の戦闘でたまる量（仮）。持っているだけの2つ目の武器は半分
+  var USE_PT = 10, HOLD_PT = 5;   // 1回の戦闘でたまる量（仮）。持っているだけの2つ目の武器は半分
 
   // ランク r から r+1 へ上がるのに要る量（仮：20・35・50…と15ずつふえる）
   function cost(r) { return 20 + 15 * r; }
@@ -64,7 +64,7 @@ BD.Grow = (function () {
       (P && P.weapons || []).forEach(function (wp) {   // 持っているが、この戦闘で使わなかった武器は半分
         if (wp && used.indexOf(wp.kind) < 0) w[wp.kind] = (w[wp.kind] || 0) + HOLD_PT;
       });
-      ((b.el && b.el[i]) || []).forEach(function (el) { g.m[i][el] = (g.m[i][el] || 0) + SPELL_PT; });
+      // 術の熟練度は戦闘ではたまらない（01-02 保護者：熟練度は魔宝石1つずつが持ち、かけらで上げる）。術の Lv は使った回数で、技の Lv といっしょに入れる
     }
   }
 
@@ -91,7 +91,6 @@ BD.Grow = (function () {
         if (can) { r[name]++; line.up.push((idx === "w" ? WNAME : MNAME)[name] + " ★" + r[name]); }   // 1回で1段まで。こえた分は x に残る＝持ちこし
       }
       for (var kd in g.w[i]) { var wi = KINDS.indexOf(kd); if (wi >= 0) skill(c.w, g.w[i][kd], "w", wi); }
-      for (var el in g.m[i]) { var mi = ELEMS.indexOf(el); if (mi >= 0) skill(c.m, g.m[i][el], "m", mi); }
       if (line.lv[1] > line.lv[0] || line.up.length) out.push(line);
     });
     return out;

@@ -21,7 +21,8 @@ BD.Debug = (function () {
       h += "</div><div class='dscroll'>";
       h += row("レベル", b("lv-", "−") + "<b>" + c.lv + "</b>" + b("lv+", "＋") + b("lv10", "＋10"));
       h += row("武器の熟練度", WNAME.map(function (n, i) { return b("w" + i, n + " ★" + (c.w[i] || 0)); }).join(""));
-      h += row("術の熟練度", MNAME.map(function (n, i) { return b("m" + i, n + " ★" + (c.m[i] || 0)); }).join(""));
+      // 01-02 術の熟練度は魔宝石が持つことになったので、キャラの術の★は出さない（石の熟練度は錬成の間を作るときに）
+      // h += row("術の熟練度", MNAME.map(function (n, i) { return b("m" + i, n + " ★" + (c.m[i] || 0)); }).join(""));
       h += row("お金", "<b>" + s.gold + "G</b>" + b("g", "＋1000G"));
       h += row("道具", ITEMS.map(function (n, i) { return b("i" + i, n.replace(/（.*/, "") + " " + (s.items[n] || 0)); }).join(""));
       h += row("魔宝石", b("gem1", "初級をそろえる") + b("gemall", "ぜんぶ"));
