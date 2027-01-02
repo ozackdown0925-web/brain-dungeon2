@@ -30,14 +30,20 @@ button{font-family:inherit;font-size:inherit;color:inherit}
 .slot{flex:1 1 0;min-height:0;max-height:64px;display:flex;align-items:center;gap:5px;padding:3px 5px;border-radius:6px;background:#1c2030;border:1px solid #333a52}
 .slot.hit{border-color:#e6c25a;background:#2a2a1c}
 .slot.else{background:#181b28}
-.n{width:14px;color:#9aa0b8;font-family:monospace;text-align:center;flex:none}
+.n{width:34px;color:#9aa0b8;font-family:monospace;text-align:center;flex:none}
 .kw{color:#8fb7ff;font-size:12px;white-space:nowrap;flex:none}
 .pk{height:100%;max-height:44px;min-width:0;padding:0 8px;border:1px solid #4a5272;border-radius:5px;background:#252a3e;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk.c{flex:1.15}.pk.a{flex:1;background:#2b2742;border-color:#5a4d88;color:#e2d6ff}
 .pk.ph{color:#5f6688}
 .pk.dis{color:#6a6f88;text-decoration:line-through}
-.mv{width:30px;height:100%;max-height:44px;flex:none;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;padding:0;font-size:11px;color:#aab}
-.mv:disabled{opacity:.25}
+.pr{width:34px;height:100%;max-height:40px;flex:none;border:1px solid #8a7a44;border-radius:5px;background:#2e2a1e;color:#f0d890;cursor:pointer;padding:0;font-size:15px;font-family:monospace}
+.hd{display:flex;align-items:flex-end;gap:5px;padding:0 6px;height:14px;flex:none;font-size:11px;color:#9aa0b8}
+.hd .h1{width:34px;text-align:center;color:#f0d890}
+.hd .hc{flex:1.15;padding-left:36px}.hd .ha{flex:1;padding-left:18px}
+.slot.lift{border-color:#e6c25a;background:#2e2c20;box-shadow:0 2px 8px rgba(230,194,90,.35);transform:translateY(-1px)}
+.slot.lift .pr{background:#e6c25a;color:#1c1a10;border-color:#e6c25a}
+@keyframes blink{0%,100%{border-color:#8a7a44}50%{border-color:#ffe08a;background:#4a4228}}
+.swapping .slot:not(.lift):not(.else) .pr{animation:blink .9s ease-in-out infinite}
 .mk{width:14px;flex:none;text-align:center;font-weight:bold;color:#e6c25a}
 .mk.x{color:#666}.mk.s{color:#c98a4a}
 .else .a{flex:2.15;padding:0 8px;color:#e2d6ff}
@@ -134,7 +140,7 @@ button{font-family:inherit;font-size:inherit;color:inherit}
   };
   var W = {};   // 武器ごとの作戦 { base, custom, slots[5] = {c,a}, saves[3] }
   CH.forEach(function (C, i) { C.w.forEach(function (w, j) { W[i + ":" + j] = { base: C.base, custom: false, slots: [], saves: [null, null, null] }; }); });
-  var ci = 0, wi = 0, pop = null, cd = {}, off = {};
+  var ci = 0, wi = 0, swap = -1, pop = null, cd = {}, off = {};
   function $(id) { return document.getElementById(id); }
   function cur() { return W[ci + ":" + wi]; }
   function skills() { return CH[ci].w[wi][1]; }
@@ -183,13 +189,13 @@ button{font-family:inherit;font-size:inherit;color:inherit}
     var E = evalSlots(), h = "";
     for (var i = 0; i < 5; i++) {
       var s = E.L[i], r = E.res[i], dis = s.a && !inSet(s.a);
-      h += '<div class="slot"><span class="n">' + (i + 1) + '</span><span class="kw">もし</span>' +
+      h += '<div class="slot' + (swap === i ? " lift" : "") + '"><button class="pr" data-sw="' + i + '">' + (i + 1) + '</button><span class="kw">もし</span>' +
         '<button class="pk c' + (s.c ? "" : " ph") + '" data-pc="' + i + '">' + (s.c ? esc(condT(s.c)) : "条件") + '</button><span class="kw">→</span>' +
-        '<button class="pk a' + (s.a ? "" : " ph") + (dis ? " dis" : "") + '" data-pa="' + i + '">' + (s.a ? esc(s.a) : "技") + "</button>" +
-        '<button class="mv" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + '>▲</button><button class="mv" data-dn="' + i + '"' + (i === 4 ? " disabled" : "") + ">▼</button>" + "</div>";
+        '<button class="pk a' + (s.a ? "" : " ph") + (dis ? " dis" : "") + '" data-pa="' + i + '">' + (s.a ? esc(s.a) : "技") + "</button></div>";
     }
     h += '<div class="slot else"><span class="n"></span><span class="kw">それ以外</span><span class="a">' + baseT(T.base) + '</span></div>';
-    $("slots").innerHTML = h;
+    $("slots").innerHTML = '<div class="hd"><span class="h1">優先</span><span class="hc">条件</span><span class="ha">技</span></div>' + h;
+    $("slots").className = "slots" + (swap >= 0 ? " swapping" : "");
     $("tres").textContent = "試す　" + C.name + "（" + C.w[wi][0] + "）→ " + (E.hit >= 0 ? E.L[E.hit].a + "（" + (E.hit + 1) + "）" : baseT(T.base) + "の動き（それ以外）");
     $("cds").innerHTML = skills().map(function (a) { return '<span class="chip' + (cd[ci + ":" + a] ? " on" : "") + '" data-cd="' + esc(a) + '">' + esc(a) + "</span>"; }).join("");
     $("offs").innerHTML = skills().map(function (a) { return '<span class="chip' + (off[ci + ":" + wi + a] ? " on" : "") + '" data-off="' + esc(a) + '">' + esc(a) + "</span>"; }).join("");
@@ -222,7 +228,15 @@ button{font-family:inherit;font-size:inherit;color:inherit}
     while (t && t !== document.body && !t.id && !(t.dataset && Object.keys(t.dataset).length)) t = t.parentNode;
     if (!t || t === document.body) return;
     var d = t.dataset || {}, T = cur();
-    if (d.ch != null) { ci = +d.ch; wi = 0; draw(); return; }
+    // 番号をタップ→もう1つの番号をタップで入れかえ（同じ番号でやめる）
+    if (d.sw != null) {
+      var i = +d.sw;
+      if (swap < 0) swap = i;
+      else { if (swap !== i) { toCustom(); var x = T.slots[i]; T.slots[i] = T.slots[swap]; T.slots[swap] = x; } swap = -1; }
+      draw(); return;
+    }
+    if (swap >= 0) { swap = -1; draw(); if (d.pc == null && d.pa == null && d.ch == null && d.wp == null && !d.base && t.id !== "rec" && t.id !== "try" && d.save == null) return; }
+    if (d.ch != null) { ci = +d.ch; wi = 0; swap = -1; draw(); return; }
     if (d.wp != null) { wi = +d.wp; draw(); return; }
     if (d.base) { T.base = d.base; draw(); return; }
     if (t.id === "rec") { T.custom = false; draw(); return; }
@@ -231,9 +245,6 @@ button{font-family:inherit;font-size:inherit;color:inherit}
     if (d.save != null) { pop = { k: "s", i: +d.save }; draw(); return; }
     if (d.pc != null) { pop = { k: "c", i: +d.pc }; draw(); return; }
     if (d.pa != null) { pop = { k: "a", i: +d.pa }; draw(); return; }
-    if (d.up != null || d.dn != null) {
-      toCustom(); var i = d.up != null ? +d.up : +d.dn, j = d.up != null ? i - 1 : i + 1, x = T.slots[i]; T.slots[i] = T.slots[j]; T.slots[j] = x; draw(); return;
-    }
     if (d.v != null && pop) { toCustom(); if (pop.k === "c") T.slots[pop.i].c = d.v; else T.slots[pop.i].a = d.v; pop = null; draw(); return; }
     if (d.cd) { cd[ci + ":" + d.cd] = !cd[ci + ":" + d.cd]; draw(); return; }
     if (d.off) { var k = ci + ":" + wi + d.off; off[k] = !off[k]; draw(); return; }
