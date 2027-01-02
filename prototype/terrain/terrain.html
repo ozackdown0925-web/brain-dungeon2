@@ -7171,6 +7171,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       }
       if (a.order) { if (a.cd > 0) a.cd -= dt; updateOrder(a, dt); return; }   // 命じた技があるあいだは、それを優先
       if (TUT.frz) { a.moving = false; a.wind = 0; return; }   // 12-28 チュートリアル：仲間は止まる（指示した技だけ出す）
+      if (tacRun(a, dt)) return;   // 1-02 作戦の枠（上から順に調べて、合う技を自分で使う）
+      if (TAC_ON) C.tac = tacOf(a.ci).base;
       var R = ROLE[roleOf(a.ci)], c = { x: a.x + 8, y: a.y + 8 }, tc0 = TAC[C.tac];
       if (a.cd > 0) a.cd -= dt;
       if (a.wind > 0) {                         // 発生リング中は止まって待つ（12-30 近くの攻撃の仲間は、ためながら敵を追う）
@@ -7698,10 +7700,207 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
     if (desc) rows.push("<div class='desc'>" + desc + "</div>");
     return win(title, rows, { past: past });
   }
+  // ================= 1-02 作戦（プログラミング風）=================
+  // 保護者 1-02「作戦をプログラミングっぽく。技の使用条件を決める」。仲間ごと・武器ごとに、基本作戦と「もし（条件）→（技）」の枠5つ。
+  // 上の枠（優先1）から順に調べ、条件に合って使える（技ゲージ・待ち時間・SP）最初の技を使う。どれにも合わなければ基本作戦の動き。
+  // 命じた技がいつも先。カスタムしていない間は「おまかせ」＝枠に基本作戦のおすすめが入って動く。試作の見本は prototype/tactics/tactics.html
+  var TAC_ON = true;
+  var TCONDS = [["always", "いつでも"], ["hp50", "自分の HP 50% 未満"], ["hp25", "自分の HP 25% 未満"], ["ahp50", "仲間の HP 50% 未満"], ["near2", "敵が 2体以上"], ["near0", "敵がいない"], ["boss", "ボス戦"], ["big", "敵が大技の構え"], ["sp50", "自分の SP 50% 以上"]];
+  var TBASES = ["gan", "bal", "inochi", "follow"], TBASIC = ["ふつうの攻撃", "下がる"];
+  var TREC = {
+    gan:    [["boss", "big"], ["near2", "aoe"], ["near2", "big"], ["sp50", "one"], ["hp25", "aid"]],
+    bal:    [["hp25", "aid"], ["ahp50", "heal"], ["boss", "big"], ["near2", "aoe"], ["sp50", "one"]],
+    inochi: [["hp50", "aid"], ["ahp50", "heal"], ["big", "下がる"], ["near2", "aoe"], ["sp50", "one"]],
+    follow: [["hp50", "aid"], ["ahp50", "heal"]]
+  };
+  function tCondT(k) { for (var i = 0; i < TCONDS.length; i++) if (TCONDS[i][0] === k) return TCONDS[i][1]; return ""; }
+  function tKind(d) {
+    if (healSk(d) || d.tg === "ally") return "heal";
+    if (d.fx === "aid") return "aid";
+    if (d.fx === "parry") return "guard";
+    if (d.dk === "show" || gCost(d, 1) >= 30) return "big";
+    if (d.fx === "spin" || d.fx === "multi" || d.fx === "rain" || d.fx === "fwall") return "aoe";
+    return "one";
+  }
+  // その武器で使える技（技セット A・B と術）。名前で引く
+  function tSkills(ci, w) {
+    var C = CHARS[ci], w0 = C.wpns[C.w], out = [], seen = {};
+    if (w != null) C.w = w;
+    ["A", "B", "S"].forEach(function (b) { charSet(ci, b).forEach(function (d) { if (d && !seen[d.name]) { seen[d.name] = 1; out.push(d); } }); });
+    if (w != null) C.w = C.wpns.indexOf(w0);
+    return out;
+  }
+  function tSkByName(ci, nm) { var L = tSkills(ci); for (var i = 0; i < L.length; i++) if (L[i].name === nm) return L[i]; return null; }
+  function tacOf(ci, wi) {
+    var C = CHARS[ci], w = C.wpns[wi == null ? C.w : wi];
+    if (!C.tc) C.tc = {};
+    if (!C.tc[w]) C.tc[w] = { base: C.tac || "bal", custom: false, slots: [{}, {}, {}, {}, {}], saves: [null, null, null] };
+    return C.tc[w];
+  }
+  function tRec(ci, wi, base) {
+    var out = [], used = {}, L = tSkills(ci, wi == null ? null : wi);
+    TREC[base].forEach(function (r) {
+      if (out.length >= 5) return;
+      if (TBASIC.indexOf(r[1]) >= 0) { out.push({ c: r[0], a: r[1] }); return; }
+      for (var i = 0; i < L.length; i++) if (tKind(L[i]) === r[1] && !used[r[0] + L[i].name]) { used[r[0] + L[i].name] = 1; out.push({ c: r[0], a: L[i].name }); return; }
+    });
+    while (out.length < 5) out.push({});
+    return out;
+  }
+  function tSlots(ci, wi) { var T = tacOf(ci, wi); return T.custom ? T.slots : tRec(ci, wi, T.base); }
+  function tNear(a, r) { var n = 0, c = { x: a.x + 8, y: a.y + 8 }; TARGETS.forEach(function (t) { if (inactive(t)) return; var tc = tcenter(t), dx = tc.x - c.x, dy = tc.y - c.y; if (dx * dx + dy * dy < r * r) n++; }); return n; }
+  function tTest(a, k) {
+    var C = CHARS[a.ci];
+    if (k === "always") return true;
+    if (k === "hp50") return C.hp < C.hpMax * 0.5;
+    if (k === "hp25") return C.hp < C.hpMax * 0.25;
+    if (k === "sp50") return C.mp >= C.mpMax * 0.5;
+    if (k === "ahp50") { var h = -1; CHARS.forEach(function (D, j) { if (j !== a.ci && !D.down && D.hp < D.hpMax * 0.5 && (h < 0 || D.hp / D.hpMax < CHARS[h].hp / CHARS[h].hpMax)) h = j; }); a.tHc = h; return h >= 0; }
+    if (k === "near2") return tNear(a, 90) >= 2;
+    if (k === "near0") return tNear(a, 90) === 0;
+    if (k === "boss") { var b = false; TARGETS.forEach(function (t) { if (!inactive(t) && (t.big || (t.K && t.K.named)) && SQ[t.sq] && SQ[t.sq].engaged) b = true; }); return b; }
+    if (k === "big") { if (a.flee) return true; var g = false; TARGETS.forEach(function (t) { if (!inactive(t) && t.big && t.wind > 0) g = true; }); return g; }
+    return false;
+  }
+  // 枠を上から調べる。技を命じたら true（ふつうの攻撃・下がる・どれにも合わないは false で、いつもの動きへ）
+  function tacRun(a, dt) {
+    if (!TAC_ON || !inBattle || TRAIN || a.order || a.wind > 0 || a.flee) return false;
+    a.tacT = (a.tacT || 0) - dt; if (a.tacT > 0) return false; a.tacT = 0.25;
+    var C = CHARS[a.ci], L = tSlots(a.ci), i, s, sk, lv;
+    if (!a.tcd) a.tcd = {};
+    for (var nm in a.tcd) a.tcd[nm] -= 0.25;
+    for (i = 0; i < 5; i++) {
+      s = L[i]; if (!s || !s.c || !s.a) continue;
+      if (s.a === "ふつうの攻撃") { if (tTest(a, s.c)) return false; continue; }
+      if (s.a === "下がる") { if (tTest(a, s.c)) { var f = nearestFoe(a); if (f) { a.flee = { x: f.x, y: f.y, d: 0, t: 1.0 }; return true; } } continue; }
+      sk = tSkByName(a.ci, s.a); if (!sk) continue;   // 技セットにない技の枠はとばす
+      if (!tTest(a, s.c)) continue;
+      if ((GAUGE && !gReady(a.ci)) || (a.tcd[sk.name] > 0) || C.mp < sk.mp) continue;   // 使えない＝次の枠へ
+      lv = Math.min(sk.max || 3, C.lvMax || 3); while (lv > 1 && C.mp < lvMp(sk, lv)) lv--;
+      C.mp -= lvMp(sk, lv);
+      a.tcd[sk.name] = sk.cd ? sk.cd[Math.min(lv, sk.cd.length) - 1] : 5;
+      var hc = healSk(sk) ? (s.c === "ahp50" && a.tHc >= 0 ? a.tHc : lowestHp()) : null;
+      a.order = { sk: sk, lv: lv, t: 0, hc: hc, et: null, flat: LVSEL === "auto" && LVFLAT, tac: i + 1 };
+      a.wind = 0; refreshCards();
+      return true;
+    }
+    return false;
+  }
+  // ---- 作戦の画面（メニューの「作戦」・ステータスの長押しで開く。戻るでメニューへ）----
+  var tacUI = null;
+  function tacCss() {
+    if (document.getElementById("tacCss")) return;
+    var st = document.createElement("style"); st.id = "tacCss";
+    st.textContent = "#tacOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;background:rgba(10,12,20,.94);display:flex;align-items:center;color:#e8e6df;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans',sans-serif;font-size:14px;-webkit-user-select:none;user-select:none}" +
+      "#tacOv[hidden]{display:none}#tacOv button{font-family:inherit;font-size:inherit;color:inherit}" +
+      "#tacOv .qapp{display:grid;grid-template-columns:168px 1fr;grid-template-rows:auto 1fr;gap:6px;padding:6px;width:100%;height:100%;max-width:1000px;max-height:480px;margin:0 auto}" +
+      "#tacOv .qtop{grid-column:1 / 3;display:flex;gap:5px;align-items:center}" +
+      "#tacOv .qtab{height:32px;padding:0 10px;border:1px solid #5a6080;border-radius:6px;background:#1c2030;color:#cfcbbf;cursor:pointer;white-space:nowrap}" +
+      "#tacOv .qtab.qon{background:#3a4366;color:#fff;border-color:#c9a94a}#tacOv .qtab.qchr{width:calc(8em + 22px)}#tacOv .qsp{flex:1}" +
+      "#tacOv .qtab.qbk{background:#2c3450;border-color:#6a78a8}" +
+      "#tacOv .qleft{display:flex;flex-direction:column;gap:4px;background:rgba(40,44,60,.82);border:1px solid #5a6080;border-radius:8px;padding:6px;min-height:0}" +
+      "#tacOv .qlb{display:flex;justify-content:space-between;font-size:11.5px;color:#f0d890;line-height:16px}#tacOv .qlb span{color:#9aa0b8}" +
+      "#tacOv .qbt{flex:1 1 30px;max-height:40px;min-height:26px;padding:0 8px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;text-align:left;white-space:nowrap}" +
+      "#tacOv .qbt.qon{border-color:#e6c25a;background:#3a3a28;color:#fff}#tacOv .qbt.qrec{text-align:center;background:#2c3450;border-color:#6a78a8}" +
+      "#tacOv .qsaves{display:flex;gap:4px;flex:1 1 30px;max-height:40px;min-height:26px}#tacOv .qsaves .qbt{flex:1 1 0;text-align:center;padding:0;max-height:none;font-size:12.5px}#tacOv .qsaves .qbt.qempty{color:#6a7090}" +
+      "#tacOv .qslots{display:flex;flex-direction:column;gap:4px;min-height:0}" +
+      "#tacOv .qhd{display:flex;align-items:flex-end;gap:5px;padding:0 6px;height:14px;flex:none;font-size:11px;color:#9aa0b8}#tacOv .qhd .qh1{width:34px;text-align:center;color:#f0d890}#tacOv .qhd .qhc{flex:1.15;padding-left:36px}#tacOv .qhd .qha{flex:1;padding-left:18px}" +
+      "#tacOv .qslot{flex:1 1 0;min-height:0;max-height:64px;display:flex;align-items:center;gap:5px;padding:3px 5px;border-radius:6px;background:#1c2030;border:1px solid #333a52}" +
+      "#tacOv .qslot.qelse{background:#181b28}#tacOv .qn{width:34px;flex:none}" +
+      "#tacOv .qpr{width:34px;height:100%;max-height:40px;flex:none;border:1px solid #8a7a44;border-radius:5px;background:#2e2a1e;color:#f0d890;cursor:pointer;padding:0;font-size:15px;font-family:monospace}" +
+      "#tacOv .qslot.qlift{border-color:#e6c25a;background:#2e2c20;box-shadow:0 2px 8px rgba(230,194,90,.35)}#tacOv .qslot.qlift .qpr{background:#e6c25a;color:#1c1a10;border-color:#e6c25a}" +
+      "@keyframes tacBlink{0%,100%{border-color:#8a7a44}50%{border-color:#ffe08a;background:#4a4228}}#tacOv .qswapping .qslot:not(.qlift):not(.qelse) .qpr{animation:tacBlink .9s ease-in-out infinite}" +
+      "#tacOv .qkw{color:#8fb7ff;font-size:12px;white-space:nowrap;flex:none}" +
+      "#tacOv .qpk{height:100%;max-height:44px;min-width:0;padding:0 8px;border:1px solid #4a5272;border-radius:5px;background:#252a3e;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      "#tacOv .qpk.qc{flex:1.15}#tacOv .qpk.qa{flex:1;background:#2b2742;border-color:#5a4d88;color:#e2d6ff}#tacOv .qpk.qph{color:#5f6688}#tacOv .qpk.qdis{color:#6a6f88;text-decoration:line-through}" +
+      "#tacOv .qelse .qa{flex:2.15;padding:0 8px;color:#e2d6ff}" +
+      "@media (min-height:500px) and (orientation:landscape){#tacOv .qleft{align-self:start}#tacOv .qbt,#tacOv .qsaves{flex:none;height:40px}}" +
+      "@media (orientation:portrait){#tacOv .qapp{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;max-height:560px}#tacOv .qtop{grid-column:1;flex-wrap:wrap}#tacOv .qtop .qchr{flex:1;width:auto}#tacOv .qleft{display:grid;grid-template-columns:1fr 1fr}#tacOv .qleft .qlb,#tacOv .qleft .qrec,#tacOv .qleft .qsaves{grid-column:1 / 3}#tacOv .qleft .qbt,#tacOv .qleft .qsaves{height:34px;max-height:none}}" +
+      "#tacOv .qov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:6px}#tacOv .qov.qopen{display:flex}" +
+      "#tacOv .qwin{background:#262b40;border:1px solid #8a90b8;border-radius:8px;padding:8px;width:min(640px,100%);max-height:100%;display:flex;flex-direction:column;gap:6px}#tacOv .qwin.qsw{width:min(300px,100%)}" +
+      "#tacOv .qwt{color:#f0d890;font-size:13px}#tacOv .qgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}" +
+      "#tacOv .qopt{height:36px;padding:0 8px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}#tacOv .qopt.qcur{border-color:#e6c25a;color:#fff;background:#3a3a28}" +
+      "#tacOv .qwb{display:flex;gap:5px}#tacOv .qwb button{flex:1;height:34px;border:1px solid #4a5272;border-radius:5px;background:#1c2030;cursor:pointer;white-space:nowrap}#tacOv .qwb button.qok{background:#3a4366;border-color:#c9a94a;color:#fff}#tacOv .qwb button:disabled{opacity:.35}";
+    document.head.appendChild(st);
+  }
+  function tEsc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function openTac(ci) {
+    tacCss();
+    var ov = document.getElementById("tacOv");
+    if (!ov) {
+      ov = document.createElement("div"); ov.id = "tacOv"; document.body.appendChild(ov);
+      ov.addEventListener("click", tacClick);
+    }
+    var C = CHARS[ci];
+    tacUI = { ci: ci, wi: C.w || 0, swap: -1, pop: null };
+    ov.hidden = false; tacDraw();
+  }
+  function closeTac() { var ov = document.getElementById("tacOv"); if (ov) ov.hidden = true; tacUI = null; CHARS.forEach(function (C, k) { C.tac = tacOf(k).base; }); if (menuOpen) { path = []; renderMenu(); } }
+  function tacDraw() {
+    var U = tacUI, C = CHARS[U.ci], T = tacOf(U.ci, U.wi), L = tSlots(U.ci, U.wi), have = tSkills(U.ci, U.wi).map(function (d) { return d.name; }), h = "", i;
+    h += "<div class='qapp'><div class='qtop'>";
+    CHARS.forEach(function (D, k) { h += "<button class='qtab qchr" + (k === U.ci ? " qon" : "") + "' data-tch='" + k + "'>" + tEsc(D.name) + "</button>"; });
+    h += "<span class='qsp'></span>";
+    C.wpns.forEach(function (w, k) { h += "<button class='qtab" + (k === U.wi ? " qon" : "") + "' data-twp='" + k + "'>" + WNAME[w] + "</button>"; });
+    h += "<button class='qtab qbk' data-tbk='1'>戻る</button></div>";
+    h += "<div class='qleft'><div class='qlb'>基本作戦<span>" + (T.custom ? "カスタム" : "おまかせ") + "</span></div>";
+    TBASES.forEach(function (b) { h += "<button class='qbt" + (T.base === b ? " qon" : "") + "' data-tbase='" + b + "'>" + TAC[b].name + "</button>"; });
+    h += "<button class='qbt qrec' data-trec='1'>おすすめ</button><div class='qlb'>カスタム</div><div class='qsaves'>";
+    T.saves.forEach(function (s, k) { h += "<button class='qbt" + (s ? "" : " qempty") + "' data-tsave='" + k + "'>" + (s ? "カスタム" + (k + 1) : "空き") + "</button>"; });
+    h += "</div></div><div class='qslots" + (U.swap >= 0 ? " qswapping" : "") + "'><div class='qhd'><span class='qh1'>優先</span><span class='qhc'>条件</span><span class='qha'>技</span></div>";
+    for (i = 0; i < 5; i++) {
+      var s = L[i] || {}, dis = s.a && TBASIC.indexOf(s.a) < 0 && have.indexOf(s.a) < 0;
+      h += "<div class='qslot" + (U.swap === i ? " qlift" : "") + "'><button class='qpr' data-tsw='" + i + "'>" + (i + 1) + "</button><span class='qkw'>もし</span>" +
+        "<button class='qpk qc" + (s.c ? "" : " qph") + "' data-tpc='" + i + "'>" + (s.c ? tCondT(s.c) : "条件") + "</button><span class='qkw'>→</span>" +
+        "<button class='qpk qa" + (s.a ? "" : " qph") + (dis ? " qdis" : "") + "' data-tpa='" + i + "'>" + (s.a ? tEsc(s.a) : "技") + "</button></div>";
+    }
+    h += "<div class='qslot qelse'><span class='qn'></span><span class='qkw'>それ以外</span><span class='qa'>" + TAC[T.base].name + "</span></div></div></div>";
+    // ポップアップ
+    var P2 = U.pop, ph = "";
+    if (P2) {
+      var cur = L[P2.i] || {};
+      if (P2.k === "c") ph = "<div class='qwin'><div class='qwt'>" + (P2.i + 1) + " の条件</div><div class='qgrid'>" + TCONDS.map(function (c) { return "<button class='qopt" + (cur.c === c[0] ? " qcur" : "") + "' data-tv='" + c[0] + "'>" + c[1] + "</button>"; }).join("") + "</div><div class='qwb'><button data-tw='clr'>枠を空にする</button><button class='qok' data-tw='close'>閉じる</button></div></div>";
+      else if (P2.k === "a") ph = "<div class='qwin'><div class='qwt'>" + (P2.i + 1) + " の技</div><div class='qgrid'>" + have.concat(TBASIC).map(function (a) { return "<button class='qopt" + (cur.a === a ? " qcur" : "") + "' data-tv='" + tEsc(a) + "'>" + tEsc(a) + "</button>"; }).join("") + "</div><div class='qwb'><button data-tw='clr'>枠を空にする</button><button class='qok' data-tw='close'>閉じる</button></div></div>";
+      else { var sv = T.saves[P2.i]; ph = "<div class='qwin qsw'><div class='qwt'>カスタム" + (P2.i + 1) + "　" + (sv ? TAC[sv.base].name : "空き") + "</div><div class='qwb' style='flex-direction:column'><button class='qok' data-tw='load'" + (sv ? "" : " disabled") + ">呼び出す</button><button data-tw='save'>いまの作戦を保存</button><button data-tw='close'>閉じる</button></div></div>"; }
+    }
+    h += "<div class='qov" + (P2 ? " qopen" : "") + "' data-tovl='1'>" + ph + "</div>";
+    document.getElementById("tacOv").innerHTML = h;
+  }
+  function tCopy(L) { return L.map(function (s) { return { c: s.c, a: s.a }; }); }
+  function tacClick(e) {
+    var b = e.target; while (b && b.id !== "tacOv" && !(b.dataset && Object.keys(b.dataset).length)) b = b.parentNode;
+    if (!b || b.id === "tacOv" || !tacUI) return;
+    var d = b.dataset, U = tacUI, T = tacOf(U.ci, U.wi);
+    function toCustom() { if (!T.custom) { T.slots = tRec(U.ci, U.wi, T.base); T.custom = true; } }
+    if (d.tsw != null) {   // 番号をタップ→もう1つの番号をタップで入れかえ（同じ番号でやめる）
+      var i = +d.tsw;
+      if (U.swap < 0) U.swap = i; else { if (U.swap !== i) { toCustom(); var x = T.slots[i]; T.slots[i] = T.slots[U.swap]; T.slots[U.swap] = x; } U.swap = -1; }
+      tacDraw(); return;
+    }
+    U.swap = -1;
+    if (d.tbk) { closeTac(); return; }
+    if (d.tch != null) { U.ci = +d.tch; U.wi = CHARS[U.ci].w || 0; U.pop = null; }
+    else if (d.twp != null) { U.wi = +d.twp; }
+    else if (d.tbase) { T.base = d.tbase; }
+    else if (d.trec) { T.custom = false; }
+    else if (d.tsave != null) { U.pop = { k: "s", i: +d.tsave }; }
+    else if (d.tpc != null) { U.pop = { k: "c", i: +d.tpc }; }
+    else if (d.tpa != null) { U.pop = { k: "a", i: +d.tpa }; }
+    else if (d.tv != null && U.pop) { toCustom(); if (U.pop.k === "c") T.slots[U.pop.i].c = d.tv; else T.slots[U.pop.i].a = d.tv; U.pop = null; }
+    else if (d.tw) {
+      if (d.tw === "clr") { toCustom(); T.slots[U.pop.i] = {}; }
+      if (d.tw === "save") T.saves[U.pop.i] = { base: T.base, slots: tCopy(tSlots(U.ci, U.wi)) };
+      if (d.tw === "load") { var sv = T.saves[U.pop.i]; T.base = sv.base; T.slots = tCopy(sv.slots); T.custom = true; }
+      U.pop = null;
+    }
+    else if (d.tovl) { if (e.target === b) U.pop = null; else return; }
+    tacDraw();
+  }
   function btn(act, label, sub, sel, dis, cls) {
     return "<button data-act='" + act + "' class='" + (sel ? "sel " : "") + (cls || "") + "'" + (dis ? " disabled" : "") + ">" + label + (sub ? "<small>" + sub + "</small>" : "") + "</button>";
   }
   function renderMenu() {
+    if (path[0] === "tac" && TAC_ON) { var tc0 = path.length > 1 ? path[1] : (ctrl + 1) % 3; path = []; openTac(tc0); }   // 1-02 作戦は別の画面で
     var h = "", top = path[0], deep = path.length;
     // 1. コマンド
     h += win("⏸ 時間停止中", [
