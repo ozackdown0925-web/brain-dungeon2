@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>知恵の試練</title>
+<!--
+  光の祭壇の「知恵の試練」（2027-01-01、ロードマップ R2-1）。
+  前作 brain-dungeon の知恵の試練（js/game/trial.js・js/drillcore.js など）を、前作の GitHub Pages からそのまま読みこんで使う。
+  出題のルール・答え合わせ・記録（GAS の「記録」シート）はドリルと同じ1つのしくみなので、写さずに前作の最新をいつも使う。
+  ここでは、前作の画面の「ダンジョン」「扉」の言葉を祭壇の言葉にし、結果（教科ごとの小問の正解の割合）を本体（親の画面）に返す。
+-->
+<style>
+html,body{margin:0;height:100%;background:#12141c}
+#trialScreen{min-height:100%}
+.bd2-wait{color:#cfd6ea;font:15px/1.6 sans-serif;text-align:center;padding-top:40vh}
+</style>
+</head>
+<body>
+<div class="bd2-wait" id="bd2Wait">…</div>
+<div id="baseNote" hidden></div>
+<div id="trialScreen" class="screen temple" hidden data-s="math">
+  <div class="temple-wrap">
+    <header class="temple-head">
+      <button type="button" id="trialBack" class="btn small-btn">← 神殿にもどる</button>
+      <button type="button" id="trialHissan" class="btn small-btn hissan-open">メモ・道具</button>
+      <h2>知恵の試練</h2>
+      <p id="trialSub"></p>
+    </header>
+    <div id="trialNotice" class="notice" hidden></div>
+    <div id="trialBody">
+      <nav id="trialTabs" class="ttabs" aria-label="教科"></nav>
+      <p id="trialProgress" class="tprogress"></p>
+      <div id="trialDone" class="tdone" hidden>
+        <h3>4つの問いに答えた！</h3>
+        <p id="trialDoneText"></p>
+        <button type="button" id="trialGo" class="dq-btn">オーブを受け取る</button>
+      </div>
+      <main class="tpage">
+        <article id="trialCard" class="qcard" data-noruby aria-label="問い"></article>
+        <article id="trialAnswer" class="qcard tanswer" data-noruby aria-live="polite" aria-label="答え"></article>
+        <aside class="memo" aria-label="メモ">
+          <div class="mbar">
+            <span class="label">メモ</span>
+            <button class="tool" type="button" id="memoPen" aria-pressed="true">えんぴつ</button>
+            <button class="tool" type="button" id="memoRed" aria-pressed="false">赤</button>
+            <button class="tool" type="button" id="memoErase" aria-pressed="false">消しゴム</button>
+            <button class="tool" type="button" id="memoClear">ぜんぶ消す</button>
+          </div>
+          <div class="canvasbox" id="trialMemoBox"></div>
+        </aside>
+      </main>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var P = window.parent && window.parent !== window ? window.parent : null;
+  var PB = P && P.BD ? P.BD : null;
+  function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  // つなぎ先は本体と同じ（本体で入れたもの、なければ同じ端末で前作に入れたもの）
+  window.BD_CONFIG = { gasUrl: get("bd2-gas-url") || get("bd-gas-url") };
+  var PREV = location.pathname.replace(/\/brain-dungeon2\/.*$/, "/brain-dungeon/");
+  var V = new Date().toISOString().slice(0, 10).replace(/-/g, "");   // 前作の新しい版を1日1回は読みなおす
+  ["css/game.css", "css/drillcore.css", "css/trial.css", "css/hissan.css"].forEach(function (f) {
+    var l = document.createElement("link"); l.rel = "stylesheet"; l.href = PREV + f + "?v=" + V; document.head.appendChild(l);
+  });
+
+  // 前作の画面のほかの部品のかわり（試練が呼ぶものだけ）
+  window.Sound = {
+    bgm: function () { /* 曲は本体が鳴らす */ },
+    play: function (id) { if (P && P.SE && P.SE.play) P.SE.play(id === "trialDone" ? "ui.next" : "ui"); }
+  };
+  window.GameData = { floorLabel: function () { return ""; } };
+  window.Sync = { reconnect: function () { back(); } };
+  window.GameState = { dkTaught: function () { return true; }, markTaught: function () {}, logRefused: function () {} };
+  var refused = false;
+  window.Base = { showBase: function () { if (refused) finish(null); else back(); } };
+  function back() { if (PB && PB.Altar) PB.Altar.close(); }
+
+  // 答えを送るときに、教科ごとの小問の○×を控える（加護の段を決めるため）
+  var got = {};
+  function finish(res) {
+    if (PB && PB.Altar) PB.Altar.done(res ? { correct: res.correct, subjects: res.subjects, got: got } : null);
+  }
+
+  var files = ["js/api.js", "js/game/furigana.js", "js/drillcore.js", "js/game/dialog.js", "js/game/dogu.js", "js/game/hissan.js", "js/game/trial.js"];
+  var i = 0;
+  function next() {
+    if (i >= files.length) { ready(); return; }
+    var s = document.createElement("script"); s.src = PREV + files[i++] + "?v=" + V;
+    s.onload = next;
+    s.onerror = function () { document.getElementById("bd2Wait").textContent = "読みこめませんでした"; };
+    document.body.appendChild(s);
+  }
+  function ready() {
+    // 鍵：本体で入れた鍵があればそれを使う
+    var k = get("bd2-key");
+    if (k) { var g = BDApi.getKey; BDApi.getKey = function (kind) { return kind === "player" ? k : g(kind); }; }
+    var call = BDApi.call, hist = null;
+    BDApi.call = function (action, params, key, opts) {
+      if (action === "saveAnswer" && params && params.record) {
+        var r = params.record; got[r.subject] = (r.parts && r.parts.length ? r.parts : [{ correct: !!r.correct }]).map(function (p) { return !!p.correct; });
+      }
+      // 記録は、何回目の試練かを決めるために先に読んでいるので、それを使う
+      if (action === "history" && hist) { var h = hist; hist = null; return h; }
+      return call.apply(BDApi, arguments);
+    };
+    document.getElementById("bd2Wait").hidden = true;
+    var key = BDApi.getKey("player");
+    // 今日もう解いた回数の次が、今日の何回目か（記録の形は前作と同じ：同じ日・同じ教科の何番目か）
+    hist = call("history", {}, key, { timeout: 60000 });
+    hist.then(function (r) {
+      var d = new Date(), today = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2), n = {}, max = 0;
+      (r.records || []).forEach(function (x) { if (x && x.date === today) { n[x.subject] = (n[x.subject] || 0) + 1; max = Math.max(max, n[x.subject]); } });
+      open(max + 1);
+    }, function () { hist = null; open(1); });
+  }
+  function open(round) {
+    Trial.open(1, function (res) { finish(res); }, { round: round, dungeon: "" });
+    words();
+    var done = document.getElementById("trialDone");
+    new MutationObserver(words).observe(done, { attributes: true, childList: true, subtree: true, characterData: true });
+    new MutationObserver(function () { swap(document.body); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  // 答えの欄の声かけ（急いだときの注意）と、問題が読みこめないときのボタン・確かめの文の言葉を祭壇の言葉に
+  var SWAP = [["扉が開かない", "オーブを授からない"], ["問題をとばしてダンジョンへ（加護なし）", "問題をとばしてオーブを受け取る（加護なし）"],
+    ["問題をとばしてダンジョンに入りますか？", "問題をとばしてオーブを受け取りますか？"], ["加護はつきません。宝玉も出ません", "加護のない銅のオーブになります"], ["とばして入る", "とばして受け取る"]];
+  function swap(root) {
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n;
+    var es = root.querySelectorAll("#trialNotice button, .dlg-panel p, .dlg-panel button"), i;
+    for (i = 0; i < es.length; i++) (function (e) {
+      var t = plain(e), u = t;
+      SWAP.forEach(function (x) { u = u.split(x[0]).join(x[1]); });
+      if (u !== t) e.textContent = u;
+    })(es[i]);
+    while ((n = w.nextNode())) SWAP.forEach(function (x) { if (n.nodeValue.indexOf(x[0]) >= 0) n.nodeValue = n.nodeValue.split(x[0]).join(x[1]); });
+  }
+  // 前作の「扉・ダンジョン」の言葉を、祭壇の言葉に
+  function plain(e) { var c = e.cloneNode(true), r = c.querySelectorAll("rt,.fr-t"), i; for (i = 0; i < r.length; i++) r[i].parentNode.removeChild(r[i]); return c.textContent; }
+  function words() {
+    var sub = document.getElementById("trialSub");
+    if (sub.textContent !== "4つの問いに答えよう。") sub.textContent = "4つの問いに答えよう。";
+    var done = document.getElementById("trialDone"), h = done.querySelector("h3"), t = document.getElementById("trialDoneText"), go = document.getElementById("trialGo");
+    var ht = plain(h), tt = plain(t);
+    if (/扉は開かなかった/.test(ht)) {
+      refused = true;
+      h.textContent = "オーブは授からなかった…";
+      var m = tt.match(/正解 \d+ \/ \d+。/), n = tt.match(/問いが (\d+)つ/);
+      t.textContent = (m ? m[0] : "") + "よく考えずに急いで答えた問いが" + (n ? " " + n[1] + "つ" : "") + "あった。次は1問ずつ、よく考えて答えよう。";
+      go.textContent = "神殿にもどる";
+    } else if (/扉が開いた/.test(ht)) {
+      refused = false;
+      h.textContent = "4つの問いに答えた！";
+      var m2 = tt.match(/正解 \d+ \/ \d+。/);
+      t.textContent = m2 ? m2[0] : "";
+      go.textContent = "オーブを受け取る";
+    }
+  }
+  next();
+})();
+</script>
+</body>
+</html>

@@ -72,10 +72,11 @@ BD.scenes = BD.scenes || {};
           if (s && !sure) { sure = true; nb.innerHTML = "セーブ" + pick + "を消して、はじめから"; return; }
           acts.innerHTML = "";
           acts.appendChild(BD.btn("対戦用ではじめる", function () { begin("play"); }, "gold"));
-          acts.appendChild(BD.btn("デバッグ用ではじめる", function () { begin("debug"); }));
+          if (BD.Save.player() !== "child") acts.appendChild(BD.btn("デバッグ用ではじめる", function () { begin("debug"); }));   // デバッグ用は保護者の鍵だけ（GAS でも確かめる）
           acts.appendChild(BD.btn("戻る", render, "gray"));
         }, s ? "" : "gold");
         acts.appendChild(nb);
+        if (!BD.TRY && !BD.Net.ready()) acts.appendChild(BD.btn("スプレッドシートにつなぐ", connect, "gray"));
         if (/[?&]debug/.test(location.search) || BD.TRY) {   // 作り手用（?debug か claude.ai の試しのページのときだけ）
           acts.appendChild(BD.btn("試し：ささやきの森クリアのあとから", function () {
             BD.Save.use(pick);
@@ -88,8 +89,25 @@ BD.scenes = BD.scenes || {};
         }
       }
       function begin(mode) { BD.Save.use(pick); BD.Save.start(mode); BD.say(T.opening, function () { BD.goHome(); }); }
+      // つなぎ先（GAS の URL とプレイヤー用の鍵）を入れる
+      function connect() {
+        acts.innerHTML = "";
+        var f = BD.el("div", "connect glass", "<label>URL<input type='url' autocomplete='off'></label><label>プレイヤー用の鍵<input type='password' autocomplete='off'></label><p class='cmsg'></p>");
+        var ins = f.querySelectorAll("input"), msg = f.querySelector(".cmsg");
+        acts.appendChild(f);
+        acts.appendChild(BD.btn("つなぐ", function () {
+          var u = String(ins[0].value || "").replace(/\s+/g, ""), k = String(ins[1].value || "").replace(/\s+/g, "");
+          if (!/^https:\/\/\S+$/.test(u) || !k) { msg.textContent = "URL と鍵を入れてください"; return; }
+          msg.textContent = "つないでいます…";
+          BD.Net.connect(u, k).then(function () { return BD.Save.sync(); }).then(render, function (e) {
+            msg.textContent = e && e.kind === "forbidden" ? "鍵がちがいます" : "つながりませんでした";
+          });
+        }, "gold"));
+        acts.appendChild(BD.btn("戻る", render, "gray"));
+      }
       r.appendChild(wrap); r.appendChild(acts);
       render();
+      BD.Save.sync().then(function (ok) { if (ok && BD.sceneName() === "title" && !acts.querySelector(".connect")) render(); });
       BD.music("title");
     }
   };
@@ -112,6 +130,7 @@ BD.scenes = BD.scenes || {};
       if (BD.Train && BD.Train.opened(s))   // 訓練所は 1-1 の主をたおすと開く（talk-region1.md のフラグ4）
         list.appendChild(BD.btn("訓練所" + (BD.Train.isNew(s) ? "<span class='new'>NEW</span>" : ""), function () { BD.go("train"); }, "it"));
       list.appendChild(BD.el("div", "sp"));
+      if (s.mode === "debug" && BD.Debug) list.appendChild(BD.btn("デバッグ", BD.Debug.open, "it"));   // デバッグ用のセーブのときだけ（R1-6）
       list.appendChild(BD.btn("メニュー", function () { BD.openMenu("フェルン村"); }, "it"));
       list.appendChild(BD.btn("霧の神殿へ", function () { BD.go("temple"); }, "it"));
       list.appendChild(BD.btn("地図へ（出発）▶", function () { BD.go("map"); }, "it go"));
@@ -129,9 +148,10 @@ BD.scenes = BD.scenes || {};
       BD.root().appendChild(orbs);
       list.appendChild(BD.el("div", "lh", "霧の神殿"));
       BD.music("temple");
-      // 光の祭壇：R2-1 で前作の知恵の試練につなぐ。いまは教科ごとの正解率を選ぶだけの仮（加護の段とオーブの色が決まる）
+      // 光の祭壇：前作の知恵の試練（game/ui/trial.html。2027-01-01 R2-1）。つながっていないとき（試しのページ）は、教科ごとの正解率を選ぶ仮
       list.appendChild(BD.btn("光の祭壇", function () {
         if (s.orbs.length >= BD.State.ORB_MAX) { BD.note("オーブはこれ以上持てない（" + BD.State.ORB_MAX + "こまで）"); return; }
+        if (BD.Net.ready()) { BD.Altar.open(s, function () { orbs.innerHTML = orbText(s); }); return; }
         var lv = [3, 3, 3, 3];
         var ov = BD.el("div", "ov"), box = BD.el("div", "box glass detail");
         ov.appendChild(box); BD.root().appendChild(ov);
@@ -297,6 +317,41 @@ BD.scenes = BD.scenes || {};
       showQ();
     });
   }
+  // 光の祭壇の知恵の試練（前作の試練を枠で開く。結果は game/ui/trial.html が BD.Altar.done で返す）
+  // 加護の段＝教科ごとの小問の正解：全部 3・半分以上 2・1つ以上 1・0 は 0（祭壇の仮と同じ段）
+  BD.Altar = (function () {
+    var ov = null, cur = null, after = null;
+    function close() { if (ov && ov.parentNode) ov.parentNode.removeChild(ov); ov = null; BD.music("temple"); }
+    function open(s, onOrb) {
+      if (ov) return;
+      cur = s; after = onOrb;
+      ov = BD.el("div", "menuov trialov");
+      var fr = document.createElement("iframe");
+      fr.src = "game/ui/trial.html?v=0101";
+      BD.Frame.fixText(fr);
+      ov.appendChild(fr); document.body.appendChild(ov);
+      BD.music("trial");
+    }
+    function level(list) {
+      if (!list || !list.length) return 0;
+      var n = list.filter(function (x) { return x; }).length;
+      return n === list.length ? 3 : n * 2 >= list.length ? 2 : n > 0 ? 1 : 0;
+    }
+    function done(res) {
+      var s = cur; close();
+      if (!res || !s) return;   // 急いだ問いが多かった：オーブはなし
+      var keys = ["math", "japanese", "science", "social"], got = res.got || {};
+      var o = BD.State.makeOrb(keys.map(function (k) { return level(got[k]); }));
+      s.orbs.push(o); BD.Save.write();
+      if (after) after();
+      var ov2 = BD.el("div", "ov"), box = BD.el("div", "box glass");
+      box.appendChild(BD.el("h2", "", "光の祭壇"));
+      box.appendChild(BD.el("div", "", orbCard(o)));
+      box.appendChild(BD.btn("受け取る", function () { ov2.parentNode.removeChild(ov2); BD.note(ORB[o.c].name + "を入手"); }, "gold"));
+      ov2.appendChild(box); BD.root().appendChild(ov2);
+    }
+    return { open: open, done: done, close: close, level: level };
+  })();
   function firstGem(s, done) {
     (function () {
       var ov = BD.el("div", "ov"), box = BD.el("div", "box glass picker gems");
@@ -319,7 +374,8 @@ BD.scenes = BD.scenes || {};
       box.appendChild(BD.btn("これにする", function () {
         var g = pick;
         ov.parentNode.removeChild(ov);
-        s.items[g.n] = (s.items[g.n] || 0) + 1; s.flags.firstGem = g.n; seen(s).altar = true; BD.Save.write();
+        var mg = ((BD.DATA && BD.DATA.magicGems) || []).filter(function (x) { return x.name === g.n; })[0];
+        if (mg) BD.State.addStone(s, mg.key); s.flags.firstGem = g.n; seen(s).altar = true; BD.Save.write();
         BD.note(g.n + "を入手");
         BD.say(T.altarAfter, done);
       }, "go"));
