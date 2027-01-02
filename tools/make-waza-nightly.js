@@ -99,16 +99,19 @@ put("wh-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
 put("wh-do", "    } else if (d.fx === \"heal\") {\n      healArea(P.sk0hc != null ? P.sk0hc : lowestHp(), lv, 0.35);",
   "    } else if (d.fx === \"heal\" && d.wv) {   // 1/2 ウォーターヒール：えらんだ1人だけ\n" +
   "      var whc = P.sk0hc != null ? P.sk0hc : lowestHp(); if (whc < 0 || CHARS[whc].down) whc = lowestHp();\n" +
-  "      if (whc >= 0) { var WD = CHARS[whc], wv = Math.min(WD.hpMax - WD.hp, Math.round(WD.hpMax * WHEAL_PCT[L])), wp = charPos(whc); WD.hp += wv; pops.push({ x: wp.x + 8, y: wp.y - 14, t: 0, val: \"+\" + wv, lv: 0, heal: true }); var wo = charObj(whc); if (wo) elHit(wo, \"mp\"); effects.push({ type: \"whealE\", ci: whc, lv: L, t: 0, max: 0.95 }); refreshCards(); }\n" +
+  "      if (whc >= 0) { var WD = CHARS[whc], wv = Math.round(WD.hpMax * WHEAL_PCT[L]), wp = charPos(whc); WD.hp = Math.min(WD.hpMax, WD.hp + wv);   // 1-3 保護者：満タンでも回復の数字はいつもと同じだけ出す\n" +
+  "       pops.push({ x: wp.x + 8, y: wp.y - 14, t: 0, val: \"+\" + wv, lv: 0, heal: true }); var wo = charObj(whc); if (wo) elHit(wo, \"mp\"); effects.push({ type: \"whealE\", ci: whc, lv: L, t: 0, max: 1.2 }); refreshCards(); }\n" +
   "    } else if (d.fx === \"heal\") {\n      healArea(P.sk0hc != null ? P.sk0hc : lowestHp(), lv, 0.35);");
 
 put("wh-fn", "  function bauraDraw(e) {",
-  "  function whealDraw(e, p) {   // 水の光：しずくが落ちる → 波紋 → 体のまわりに水の色の光がゆらめいてのぼる\n" +
-  "    var pp = charPos(e.ci), cx = pp.x + 8, fy = pp.y + 15, t = e.t, L = e.lv, i, k, fr = Math.floor(t / 0.05), N = 8 + L * 2;\n" +
-  "    fxc.save();\n" +
-  "    if (t < 0.3) { for (i = 0; i < N; i++) { var dx = ((i * 37) % 24) - 12, dl = (i % 3) * 0.05, q = Math.max(0, Math.min(1, (t - dl) / 0.22)); if (q <= 0 || q >= 1) continue; var dy = fy - 4 - (1 - q) * 60; fxc.globalAlpha = 1; fxc.fillStyle = \"#ffffff\"; fxc.fillRect(Math.round(cx + dx * (1 - q * 0.5)), Math.round(dy), 1, 2); fxc.fillStyle = \"#7ad8ff\"; fxc.fillRect(Math.round(cx + dx * (1 - q * 0.5)), Math.round(dy) - 3, 1, 3); } }   // 光のしずくが落ちる\n" +
-  "    if (t >= 0.22) { var rp = (t - 0.22) / (e.max - 0.22); for (k = 0; k < 2 + L; k++) { var rq = rp * 1.4 - k * 0.2; if (rq <= 0 || rq >= 1) continue; var rr = 4 + rq * (16 + L * 5), n = Math.round(rr * 6); fxc.globalAlpha = 1 - rq; for (i = 0; i < n; i++) { var an = i / n * 6.2832; fxc.fillStyle = (i + k) % 3 ? \"#7ad8ff\" : \"#ffffff\"; fxc.fillRect(Math.round(cx + Math.cos(an) * rr), Math.round(fy + Math.sin(an) * rr * 0.45), 1, 1); } }   // 足もとの波紋\n" +
-  "      fxc.globalCompositeOperation = \"lighter\"; var ca2 = rp < 0.7 ? 1 : 1 - (rp - 0.7) / 0.3; for (i = 0; i < 24 + L * 6; i++) { var h = (i * 11 + fr * 3) % 30, sx = Math.round(cx + Math.sin(i * 1.7 + t * 9) * (6 + (i % 4))), sy = Math.round(fy - 2 - h); fxc.globalAlpha = ca2 * (1 - h / 30); fxc.fillStyle = i % 4 ? \"#5cbcf4\" : \"#e8fbff\"; fxc.fillRect(sx, sy, 1, i % 3 ? 1 : 2); } }   // 体のまわりにゆらめいてのぼる水の色の光\n" +
+  "  function whealDraw(e, p) {   // 水の光：しずくが落ちる → 波紋 → 水の色の光の柱がのぼる（1-3 保護者「出ないことがある」→ 太く明るく・長く）\n" +
+  "    var pp = charPos(e.ci), cx = pp.x + 8, fy = pp.y + 15, t = e.t, L = e.lv, i, k, fr = Math.floor(t / 0.05), N = 10 + L * 3;\n" +
+  "    fxc.save(); fxc.globalCompositeOperation = \"lighter\";\n" +
+  "    if (t < 0.35) { for (i = 0; i < N; i++) { var dx = ((i * 37) % 28) - 14, dl = (i % 4) * 0.05, q = Math.max(0, Math.min(1, (t - dl) / 0.2)); if (q <= 0 || q >= 1) continue; var dy = fy - 6 - (1 - q) * 70; fxc.globalAlpha = 1; fxc.fillStyle = \"#7ad8ff\"; fxc.fillRect(Math.round(cx + dx * (1 - q * 0.5)), Math.round(dy) - 5, 1, 5); fxc.fillStyle = \"#ffffff\"; fxc.fillRect(Math.round(cx + dx * (1 - q * 0.5)) - 1, Math.round(dy), 3, 2); } }   // 光のしずくが落ちる\n" +
+  "    if (t >= 0.2) { var rp = (t - 0.2) / (e.max - 0.2), ca2 = rp < 0.6 ? 1 : 1 - (rp - 0.6) / 0.4;\n" +
+  "      for (k = 0; k < 3; k++) { var rq = rp * 1.5 - k * 0.22; if (rq <= 0 || rq >= 1) continue; var rr = 5 + rq * (20 + L * 6), n = Math.round(rr * 7); fxc.globalAlpha = 1 - rq; for (i = 0; i < n; i++) { var an = i / n * 6.2832; fxc.fillStyle = (i + k) % 3 ? \"#5cc8ff\" : \"#ffffff\"; fxc.fillRect(Math.round(cx + Math.cos(an) * rr), Math.round(fy + Math.sin(an) * rr * 0.45), 2, 1); } }   // 足もとの波紋（太く）\n" +
+  "      var ch = Math.round(30 + L * 8), cw = 7 + L; fxc.globalAlpha = 0.35 * ca2; fxc.fillStyle = \"#3aa0e8\"; fxc.fillRect(cx - cw, fy - ch, cw * 2 + 1, ch); fxc.globalAlpha = 0.45 * ca2; fxc.fillStyle = \"#a6e6ff\"; fxc.fillRect(cx - (cw >> 1), fy - ch, cw + 1, ch);   // 水の色の光の柱\n" +
+  "      for (i = 0; i < 26 + L * 8; i++) { var h = (i * 11 + fr * 4) % (ch + 6), sx = Math.round(cx + Math.sin(i * 1.7 + t * 9) * (cw - 1)), sy = Math.round(fy - 2 - h); fxc.globalAlpha = ca2 * (1 - h / (ch + 6)); fxc.fillStyle = i % 3 ? \"#8fdcff\" : \"#ffffff\"; fxc.fillRect(sx, sy, i % 3 ? 1 : 2, 2); } }   // ゆらめいてのぼる光の粒\n" +
   "    fxc.restore(); }\n" +
   "  function bauraDraw(e) {");
 
@@ -122,6 +125,18 @@ put("ms-fxonly", "  function drawEffects() {\n    var c = pcenter(), i, k;\n", "
 // 1-3 仲間に命じた技のあとのワープの直し（PR 110 と同じ。main に入ったらこの2つは消す）
 if (!APPLY) put("aw-1", "    if (P.fx == null) P.fx = P.x; if (P.fy == null) P.fy = P.y; if (P.lift == null)", "    if (!a.mot || P.fx == null) P.fx = P.x; if (!a.mot || P.fy == null) P.fy = P.y; if (P.lift == null)");
 if (!APPLY) put("aw-2", "      for (k = 0; k < RUN_KEYS.length; k++) { a[RUN_KEYS[k]] = P[RUN_KEYS[k]]; P[RUN_KEYS[k]] = sv[RUN_KEYS[k]]; }", "      for (k = 0; k < RUN_KEYS.length; k++) { a[RUN_KEYS[k]] = P[RUN_KEYS[k]]; P[RUN_KEYS[k]] = sv[RUN_KEYS[k]]; }\n      if (!a.mot) { a.fx = 0; a.fy = 0; }   // 1-3 仲間の fx・fy は歩くときの端数なので、技の動きが終わったら 0 に");
+// 1-3 保護者「それでお願いします」：走りぬける技（居合斬り・水流剣・無双連斬）が終わって敵の体と重なっていたら、走ってきた向きのまま向こうへぬける。向こうがかべなら手前へ。少しずつすべらせる（ワープしない）
+put("do-fn", "  function bauraDraw(e) {",
+  "  function ovFoe(x, y) { for (var i = 0; i < TARGETS.length; i++) { var t = TARGETS[i]; if (inactive(t)) continue; var q = tcenter(t); if (Math.abs(q.x - x - 8) < 13 && Math.abs(q.y - y - 8) < 13) return true; } return false; }\n" +
+  "  function dashOutTo(a) {   // 重なっていなければ null。向こう→手前の順に、かべでなく重ならない所をさがす\n" +
+  "    if (!ovFoe(P.x, P.y)) return null; var ca = Math.cos(a), sa = Math.sin(a), sg, k;\n" +
+  "    for (sg = 1; sg >= -1; sg -= 2) for (k = 1; k <= 40; k++) { var nx = Math.round(P.x + ca * k * sg), ny = Math.round(P.y + sa * k * sg); if (blocked(nx, ny)) break; if (!ovFoe(nx, ny)) return { x: nx, y: ny }; }\n" +
+  "    return null; }\n" +
+  "  function bauraDraw(e) {");
+put("do-mot", "    if (M.t >= M.max) { P.mot = null; P.lift = 0; P.leanX = 0; P.leanY = 0; P.busy = 0.12;",
+  "    if (M.t >= M.max && !M.sld && (M.k === \"iai\" || M.k === \"suiryu\" || M.k === \"musou\")) { M.sld = true; M.sl = dashOutTo(M.k === \"suiryu\" && M.sd != null ? M.sd : M.k === \"musou\" && M.ang2 != null ? M.ang2 : ang); }   // 1-3 走りぬけたあと敵と重なっていたら\n" +
+  "    if (M.sl) { var sdx = M.sl.x - P.x, sdy = M.sl.y - P.y, sdl = Math.sqrt(sdx * sdx + sdy * sdy); if (sdl <= 4) { P.x = M.sl.x; P.y = M.sl.y; M.sl = null; } else { P.x = Math.round(P.x + sdx / sdl * 4); P.y = Math.round(P.y + sdy / sdl * 4); M.max = M.t + dt; } P.fx = P.x; P.fy = P.y; }   // 1コマ4ドットずつすべる\n" +
+  "    if (M.t >= M.max) { P.mot = null; P.lift = 0; P.leanX = 0; P.leanY = 0; P.busy = 0.12;");
 if (!APPLY) put("ms-sets", "    swordA: [MAEN, ANKOKU, SUIRYU]", "    swordA: [MUSOU, MAEN, ANKOKU]");
 if (!APPLY) put("wh-sets", "staffB: [BURN, HEAL, AID]", "staffB: [WHEAL, BURN, HEAL]");
 

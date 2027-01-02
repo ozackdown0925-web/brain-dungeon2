@@ -3619,7 +3619,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       healArea(ctrl, 1, 0.15);
     } else if (d.fx === "heal" && d.wv) {   // 1/2 ウォーターヒール：えらんだ1人だけ
       var whc = P.sk0hc != null ? P.sk0hc : lowestHp(); if (whc < 0 || CHARS[whc].down) whc = lowestHp();
-      if (whc >= 0) { var WD = CHARS[whc], wv = Math.min(WD.hpMax - WD.hp, Math.round(WD.hpMax * WHEAL_PCT[L])), wp = charPos(whc); WD.hp += wv; pops.push({ x: wp.x + 8, y: wp.y - 14, t: 0, val: "+" + wv, lv: 0, heal: true }); var wo = charObj(whc); if (wo) elHit(wo, "mp"); effects.push({ type: "whealE", ci: whc, lv: L, t: 0, max: 0.95 }); refreshCards(); }
+      if (whc >= 0) { var WD = CHARS[whc], wv = Math.round(WD.hpMax * WHEAL_PCT[L]), wp = charPos(whc); WD.hp = Math.min(WD.hpMax, WD.hp + wv);   // 1-3 保護者：満タンでも回復の数字はいつもと同じだけ出す
+       pops.push({ x: wp.x + 8, y: wp.y - 14, t: 0, val: "+" + wv, lv: 0, heal: true }); var wo = charObj(whc); if (wo) elHit(wo, "mp"); effects.push({ type: "whealE", ci: whc, lv: L, t: 0, max: 1.2 }); refreshCards(); }
     } else if (d.fx === "heal") {
       healArea(P.sk0hc != null ? P.sk0hc : lowestHp(), lv, 0.35);
     } else if (d.fx === "pierce") {
@@ -3920,13 +3921,20 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
       fxc.restore(); }
     var endT = MUSOU_IN + e.n * MUSOU_GAP, ep = (e.t - endT) / 0.4; if (ep >= 0 && ep < 1) { var cl = Math.round((60 + e.lv * 10) * (1 - ep * 0.5)), cw = ep < 0.3 ? 3 : 1; fxc.save(); fxc.globalCompositeOperation = "lighter"; fxc.globalAlpha = 1 - ep; fxc.fillStyle = "#ffffff"; fxc.fillRect(Math.round(q.x - cl), Math.round(q.y) - (cw >> 1), cl * 2, cw); fxc.fillRect(Math.round(q.x) - (cw >> 1), Math.round(q.y - cl * 0.7), cw, Math.round(cl * 1.4)); fxc.restore(); }   // 最後：十字の光
   }
-  function whealDraw(e, p) {   // 水の光：しずくが落ちる → 波紋 → 体のまわりに水の色の光がゆらめいてのぼる
-    var pp = charPos(e.ci), cx = pp.x + 8, fy = pp.y + 15, t = e.t, L = e.lv, i, k, fr = Math.floor(t / 0.05), N = 8 + L * 2;
-    fxc.save();
-    if (t < 0.3) { for (i = 0; i < N; i++) { var dx = ((i * 37) % 24) - 12, dl = (i % 3) * 0.05, q = Math.max(0, Math.min(1, (t - dl) / 0.22)); if (q <= 0 || q >= 1) continue; var dy = fy - 4 - (1 - q) * 60; fxc.globalAlpha = 1; fxc.fillStyle = "#ffffff"; fxc.fillRect(Math.round(cx + dx * (1 - q * 0.5)), Math.round(dy), 1, 2); fxc.fillStyle = "#7ad8ff"; fxc.fillRect(Math.round(cx + dx * (1 - q * 0.5)), Math.round(dy) - 3, 1, 3); } }   // 光のしずくが落ちる
-    if (t >= 0.22) { var rp = (t - 0.22) / (e.max - 0.22); for (k = 0; k < 2 + L; k++) { var rq = rp * 1.4 - k * 0.2; if (rq <= 0 || rq >= 1) continue; var rr = 4 + rq * (16 + L * 5), n = Math.round(rr * 6); fxc.globalAlpha = 1 - rq; for (i = 0; i < n; i++) { var an = i / n * 6.2832; fxc.fillStyle = (i + k) % 3 ? "#7ad8ff" : "#ffffff"; fxc.fillRect(Math.round(cx + Math.cos(an) * rr), Math.round(fy + Math.sin(an) * rr * 0.45), 1, 1); } }   // 足もとの波紋
-      fxc.globalCompositeOperation = "lighter"; var ca2 = rp < 0.7 ? 1 : 1 - (rp - 0.7) / 0.3; for (i = 0; i < 24 + L * 6; i++) { var h = (i * 11 + fr * 3) % 30, sx = Math.round(cx + Math.sin(i * 1.7 + t * 9) * (6 + (i % 4))), sy = Math.round(fy - 2 - h); fxc.globalAlpha = ca2 * (1 - h / 30); fxc.fillStyle = i % 4 ? "#5cbcf4" : "#e8fbff"; fxc.fillRect(sx, sy, 1, i % 3 ? 1 : 2); } }   // 体のまわりにゆらめいてのぼる水の色の光
+  function whealDraw(e, p) {   // 水の光：しずくが落ちる → 波紋 → 水の色の光の柱がのぼる（1-3 保護者「出ないことがある」→ 太く明るく・長く）
+    var pp = charPos(e.ci), cx = pp.x + 8, fy = pp.y + 15, t = e.t, L = e.lv, i, k, fr = Math.floor(t / 0.05), N = 10 + L * 3;
+    fxc.save(); fxc.globalCompositeOperation = "lighter";
+    if (t < 0.35) { for (i = 0; i < N; i++) { var dx = ((i * 37) % 28) - 14, dl = (i % 4) * 0.05, q = Math.max(0, Math.min(1, (t - dl) / 0.2)); if (q <= 0 || q >= 1) continue; var dy = fy - 6 - (1 - q) * 70; fxc.globalAlpha = 1; fxc.fillStyle = "#7ad8ff"; fxc.fillRect(Math.round(cx + dx * (1 - q * 0.5)), Math.round(dy) - 5, 1, 5); fxc.fillStyle = "#ffffff"; fxc.fillRect(Math.round(cx + dx * (1 - q * 0.5)) - 1, Math.round(dy), 3, 2); } }   // 光のしずくが落ちる
+    if (t >= 0.2) { var rp = (t - 0.2) / (e.max - 0.2), ca2 = rp < 0.6 ? 1 : 1 - (rp - 0.6) / 0.4;
+      for (k = 0; k < 3; k++) { var rq = rp * 1.5 - k * 0.22; if (rq <= 0 || rq >= 1) continue; var rr = 5 + rq * (20 + L * 6), n = Math.round(rr * 7); fxc.globalAlpha = 1 - rq; for (i = 0; i < n; i++) { var an = i / n * 6.2832; fxc.fillStyle = (i + k) % 3 ? "#5cc8ff" : "#ffffff"; fxc.fillRect(Math.round(cx + Math.cos(an) * rr), Math.round(fy + Math.sin(an) * rr * 0.45), 2, 1); } }   // 足もとの波紋（太く）
+      var ch = Math.round(30 + L * 8), cw = 7 + L; fxc.globalAlpha = 0.35 * ca2; fxc.fillStyle = "#3aa0e8"; fxc.fillRect(cx - cw, fy - ch, cw * 2 + 1, ch); fxc.globalAlpha = 0.45 * ca2; fxc.fillStyle = "#a6e6ff"; fxc.fillRect(cx - (cw >> 1), fy - ch, cw + 1, ch);   // 水の色の光の柱
+      for (i = 0; i < 26 + L * 8; i++) { var h = (i * 11 + fr * 4) % (ch + 6), sx = Math.round(cx + Math.sin(i * 1.7 + t * 9) * (cw - 1)), sy = Math.round(fy - 2 - h); fxc.globalAlpha = ca2 * (1 - h / (ch + 6)); fxc.fillStyle = i % 3 ? "#8fdcff" : "#ffffff"; fxc.fillRect(sx, sy, i % 3 ? 1 : 2, 2); } }   // ゆらめいてのぼる光の粒
     fxc.restore(); }
+  function ovFoe(x, y) { for (var i = 0; i < TARGETS.length; i++) { var t = TARGETS[i]; if (inactive(t)) continue; var q = tcenter(t); if (Math.abs(q.x - x - 8) < 13 && Math.abs(q.y - y - 8) < 13) return true; } return false; }
+  function dashOutTo(a) {   // 重なっていなければ null。向こう→手前の順に、かべでなく重ならない所をさがす
+    if (!ovFoe(P.x, P.y)) return null; var ca = Math.cos(a), sa = Math.sin(a), sg, k;
+    for (sg = 1; sg >= -1; sg -= 2) for (k = 1; k <= 40; k++) { var nx = Math.round(P.x + ca * k * sg), ny = Math.round(P.y + sa * k * sg); if (blocked(nx, ny)) break; if (!ovFoe(nx, ny)) return { x: nx, y: ny }; }
+    return null; }
   function bauraDraw(e) {   // 1-1 保護者「ドットなのになめらかすぎる」：火の筋がらせんの形のまま、コマ送り（0.14秒ごと。1-1 保護者「半分くらいのスピードで」）で立ちのぼる。位置は1ドットにそろえる
     var m = null, pl = partyList(), i, k; for (i = 0; i < pl.length; i++) if (pl[i].ci === e.ci) m = pl[i]; if (!m) return;
     var L = e.lv, K = [3, 4, 5][L], fr = Math.floor(e.t / 0.14), cx = m.x + 8, by = m.y + 16, R = 9 + L * 2, H = 26 + L * 5, COL = ["#fff0a0", "#ffd040", "#ffa020", "#ff7010", "#e84010", "#b82008"], fa = Math.min(1, (e.max - e.t) / 0.4, e.t / 0.15);
@@ -4162,6 +4170,8 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
         M.max = M.t + 0.35;
       }
     }
+    if (M.t >= M.max && !M.sld && (M.k === "iai" || M.k === "suiryu" || M.k === "musou")) { M.sld = true; M.sl = dashOutTo(M.k === "suiryu" && M.sd != null ? M.sd : M.k === "musou" && M.ang2 != null ? M.ang2 : ang); }   // 1-3 走りぬけたあと敵と重なっていたら
+    if (M.sl) { var sdx = M.sl.x - P.x, sdy = M.sl.y - P.y, sdl = Math.sqrt(sdx * sdx + sdy * sdy); if (sdl <= 4) { P.x = M.sl.x; P.y = M.sl.y; M.sl = null; } else { P.x = Math.round(P.x + sdx / sdl * 4); P.y = Math.round(P.y + sdy / sdl * 4); M.max = M.t + dt; } P.fx = P.x; P.fy = P.y; }   // 1コマ4ドットずつすべる
     if (M.t >= M.max) { P.mot = null; P.lift = 0; P.leanX = 0; P.leanY = 0; P.busy = 0.12; P.busyMax = 0.12; P.fx = P.x; P.fy = P.y; if (M.face) P.face = M.face; }
   }
   // 見せ場の暗転：白く光る → 背景だけ暗くなる → 技を出す人だけ動き、ほかは止まって見ている（聖剣3の見せ方）
