@@ -5572,8 +5572,7 @@ details.old summary { font-size: 12px; color: var(--dim); cursor: pointer; margi
           col = FACE[tone(1 - Math.max(0, Math.min(1, lit)), 7, x, y)];
           if (fy < 2) col = fy === 0 ? FACE[5] : RIM;   // 上のふち
           var rc = Math.floor(x / 3);   // 古い根が上から垂れる
-          if (VOL) { var bc = Math.floor(x / 24), bxx = x - bc * 24;   // 1-2 竜の骨：かべにうまった肋骨（白いゆるい弧がならぶ）
-            if (hs(bc, r * 17 + 9) < 0.35) { var arc = Math.round(3 + Math.sin(bxx / 24 * Math.PI) * 9); if (bxx > 2 && bxx < 22 && (bxx % 5 === 1 || bxx % 5 === 2) && fy >= arc && fy < arc + 14) col = ROOT[bxx % 5 === 1 ? 0 : 1]; } }
+          if (VOL) { }   // 1-2 竜の骨の飾りはなし（保護者「縦線に見える」。ダンジョンの詳細を詰めるときに相談）
           else if (ICE) { var ic = Math.floor(x / 4), il = 4 + hs(ic, r * 7 + 3) * 14, ix = x - ic * 4;   // 1-2 つらら：上のふちから下へ細くなる
             if (hs(ic, r * 13 + 1) < 0.45 && fy < il && Math.abs(ix - 1.5) < 1.6 * (1 - fy / il) + 0.3) col = ROOT[ix < 2 ? 0 : 1]; }
           else if (hs(rc, r * 31 + 5) < 0.05) { var rl = 6 + hs(rc, r) * 22, wig = Math.round(Math.sin(fy * 0.5 + rc) * 0.8); if (fy < rl && ((x - wig) % 3 === 1)) col = ROOT[fy > rl - 3 || (x - wig) % 6 === 4 ? 1 : 0]; }
