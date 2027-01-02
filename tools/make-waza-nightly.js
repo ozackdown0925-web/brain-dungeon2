@@ -46,7 +46,8 @@ put("ms-move", "    } else if (M.k === \"spin\") {",
   "        M.wt += dt; if (M.wt >= 0.025) { M.wt = 0; ghost(0.3); }   // 残像\n" +
   "        if (md3 <= 20) { M.ph = \"cut\"; effects.push({ type: \"musou\", tg: M.tg, lv: L, n: MUSOU_N[L], dmg: Math.round(MUSOU_TOT[L] / MUSOU_N[L]), ang: M.ang2 != null ? M.ang2 : ang, done: 0, seed: Math.random() * 6.28, t: 0, max: MUSOU_IN + MUSOU_N[L] * MUSOU_GAP + 0.55 }); shake = Math.max(shake, 0.12); }\n" +
   "        else { var step3 = 380 * dt; M.left -= step3; if (M.left <= 0 || !moveBy(M, mvx3 * step3, mvy3 * step3)) M.max = M.t; } }   // とどかない・かべなら終わり\n" +
-  "      else if (M.ph === \"cut\") { var a4 = M.ang2 != null ? M.ang2 : ang; moveBy(M, Math.cos(a4) * 22, Math.sin(a4) * 22); M.ph = \"end\"; M.max = M.t + 0.15; }   // 斬り終えたら相手のうしろへぬける\n" +
+  "      else if (M.ph === \"cut\") { M.ph = \"pass\"; M.pl = 22; }\n" +
+  "      else if (M.ph === \"pass\") { var a4 = M.ang2 != null ? M.ang2 : ang, pst = Math.min(M.pl, 4); M.pl -= pst; if (!moveBy(M, Math.cos(a4) * pst, Math.sin(a4) * pst)) M.pl = 0; ghost(0.2); if (M.pl <= 0) { M.ph = \"end\"; M.max = M.t + 0.12; } }   // 斬り終えたら相手のうしろへぬける\n" +
   "    } else if (M.k === \"spin\") {");
 
 put("ms-pause", "    if (megAct()) { updateEffects(); refreshSkillButtons(); return; }",
@@ -118,6 +119,9 @@ put("ms-marks", "    if (!dark) drawBodyMarks();", "    if (!dark && !msAct()) d
 put("ms-marks2", "&& !dark && !megAct()) { drawCtrlMark", "&& !dark && !megAct() && !msAct()) { drawCtrlMark");
 put("ms-marks3", "    drawAim();\n    drawHealMark();\n    drawSkillRing();\n    drawCasting();\n", "    if (!msAct()) { drawAim(); drawHealMark(); drawSkillRing(); drawCasting(); }   // 1-2 無双連斬の暗転では ねらいの印・ための輪も出さない\n");
 put("ms-fxonly", "  function drawEffects() {\n    var c = pcenter(), i, k;\n", "  function drawEffects() {\n    var c = pcenter(), i, k;\n    var msE = msAct(); if (msE) { ringQ = []; musouDraw(msE); return; }   // 1-2 無双連斬の暗転のあいだは斬撃だけ（輪や仲間の印は出さない）\n");
+// 1-3 仲間に命じた技のあとのワープの直し（PR 110 と同じ。main に入ったらこの2つは消す）
+if (!APPLY) put("aw-1", "    if (P.fx == null) P.fx = P.x; if (P.fy == null) P.fy = P.y; if (P.lift == null)", "    if (!a.mot || P.fx == null) P.fx = P.x; if (!a.mot || P.fy == null) P.fy = P.y; if (P.lift == null)");
+if (!APPLY) put("aw-2", "      for (k = 0; k < RUN_KEYS.length; k++) { a[RUN_KEYS[k]] = P[RUN_KEYS[k]]; P[RUN_KEYS[k]] = sv[RUN_KEYS[k]]; }", "      for (k = 0; k < RUN_KEYS.length; k++) { a[RUN_KEYS[k]] = P[RUN_KEYS[k]]; P[RUN_KEYS[k]] = sv[RUN_KEYS[k]]; }\n      if (!a.mot) { a.fx = 0; a.fy = 0; }   // 1-3 仲間の fx・fy は歩くときの端数なので、技の動きが終わったら 0 に");
 if (!APPLY) put("ms-sets", "    swordA: [MAEN, ANKOKU, SUIRYU]", "    swordA: [MUSOU, MAEN, ANKOKU]");
 if (!APPLY) put("wh-sets", "staffB: [BURN, HEAL, AID]", "staffB: [WHEAL, BURN, HEAL]");
 
