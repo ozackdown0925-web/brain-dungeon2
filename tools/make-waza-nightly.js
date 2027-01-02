@@ -27,5 +27,94 @@ if (!APPLY) out = out.replace(/<meta name="claude:search" content="[^"]*">/, '<m
 
 // 1-2 オートパリィ・暗黒剣・プロミネンス・魔炎連舞・メギドフレイムも OK が出て崖の部屋の試作に入れた（PR 103 ごろ。差しこみの中身はこのファイルの git の履歴にある）
 
+// ================= 1/2 夕 剣術9 無双連斬（シート「技」10行目。数字は Claude の案） =================
+// 1-2 保護者：残像を残しながら相手へ飛びこむ → ぶつかったら画面が暗転（相手だけシルエットで残す）→ 相手に何回も斬撃。演出のあいだは時間が止まる。
+put("ms-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
+  "  var MUSOU = { g: [60, 80, 100], name: \"無双連斬\", lap: 0.6, max: 3, cd: [20, 20, 20], fx: \"musou\", mv: 0, mp: 14, ps: 0.5, tg: \"enemy\", rg: 120 };   // 1/2 剣術9（毎晩の技）：最強の剣技\n" +
+  "  var MUSOU_TOT = [72, 96, 120], MUSOU_N = [8, 11, 14], MUSOU_REACH = [130, 150, 170], MUSOU_GAP = 0.09, MUSOU_IN = 0.22;   // 合計ダメージ（倍率 3/4/5）・斬る回数・飛びこめる長さ・斬る間の秒・暗くなるまでの秒\n" +
+  "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
+
+put("ms-start", "    } else if (fx === \"spin\") {",
+  "    } else if (fx === \"musou\") {   // 1/2 無双連斬：相手へ飛びこむ\n" +
+  "      var mt = et0 && !inactive(et0) ? et0 : (typeof defaultEnemy === \"function\" ? defaultEnemy() : null);\n" +
+  "      M = { k: \"musou\", tg: mt, max: 9, ph: \"dash\", left: MUSOU_REACH[L], wt: 0 };\n" +
+  "    } else if (fx === \"spin\") {");
+
+put("ms-move", "    } else if (M.k === \"spin\") {",
+  "    } else if (M.k === \"musou\") {   // 1/2 無双連斬\n" +
+  "      if (M.ph === \"dash\") { var mc3 = pcenter(), mvx3 = ca, mvy3 = sa, md3 = 999; if (M.tg && !inactive(M.tg)) { var tq3 = tcenter(M.tg); md3 = Math.sqrt((tq3.x - mc3.x) * (tq3.x - mc3.x) + (tq3.y - mc3.y) * (tq3.y - mc3.y)); if (md3 > 0.5) { mvx3 = (tq3.x - mc3.x) / md3; mvy3 = (tq3.y - mc3.y) / md3; } M.ang2 = Math.atan2(mvy3, mvx3); }\n" +
+  "        M.wt += dt; if (M.wt >= 0.025) { M.wt = 0; ghost(0.3); }   // 残像\n" +
+  "        if (md3 <= 20) { M.ph = \"cut\"; effects.push({ type: \"musou\", tg: M.tg, lv: L, n: MUSOU_N[L], dmg: Math.round(MUSOU_TOT[L] / MUSOU_N[L]), ang: M.ang2 != null ? M.ang2 : ang, done: 0, seed: Math.random() * 6.28, t: 0, max: MUSOU_IN + MUSOU_N[L] * MUSOU_GAP + 0.55 }); shake = Math.max(shake, 0.12); }\n" +
+  "        else { var step3 = 380 * dt; M.left -= step3; if (M.left <= 0 || !moveBy(M, mvx3 * step3, mvy3 * step3)) M.max = M.t; } }   // とどかない・かべなら終わり\n" +
+  "      else if (M.ph === \"cut\") { var a4 = M.ang2 != null ? M.ang2 : ang; moveBy(M, Math.cos(a4) * 22, Math.sin(a4) * 22); M.ph = \"end\"; M.max = M.t + 0.15; }   // 斬り終えたら相手のうしろへぬける\n" +
+  "    } else if (M.k === \"spin\") {");
+
+put("ms-pause", "    if (megAct()) { updateEffects(); refreshSkillButtons(); return; }",
+  "    if (megAct() || msAct()) { updateEffects(); refreshSkillButtons(); return; }   // 1-2 無双連斬の演出のあいだも時間が止まる");
+
+put("ms-dim", "      megDim();   // 1-2", "      msDim(); megDim();   // 1-2");
+
+put("ms-tick", "function fwallTick(dt) { fbombTick();", "function fwallTick(dt) { musouTick(); fbombTick();");
+
+put("ms-fn", "  function bauraDraw(e) {",
+  "  function msAct() { for (var i = 0; i < effects.length; i++) if (effects[i].type === \"musou\") return effects[i]; return null; }\n" +
+  "  var MSC = document.createElement(\"canvas\"), MSX; MSC.width = 160; MSC.height = 160; MSX = MSC.getContext(\"2d\");\n" +
+  "  function msSil(t, col) {   // 相手をひと色のシルエットで描く\n" +
+  "    var rc = ctx, ox = Math.round(t.x) - 72, oy = Math.round(t.y) - 88; MSX.setTransform(1, 0, 0, 1, 0, 0); MSX.globalCompositeOperation = \"source-over\"; MSX.globalAlpha = 1; MSX.clearRect(0, 0, 160, 160); MSX.setTransform(1, 0, 0, 1, -ox, -oy);\n" +
+  "    ctx = MSX; try { if (t.dummy) drawDummy(t); else drawEnemyBody(t, true); } finally { ctx = rc; }\n" +
+  "    MSX.setTransform(1, 0, 0, 1, 0, 0); MSX.globalCompositeOperation = \"source-atop\"; MSX.fillStyle = col; MSX.fillRect(0, 0, 160, 160); MSX.globalCompositeOperation = \"source-over\";\n" +
+  "    ctx.drawImage(MSC, ox, oy); }\n" +
+  "  function msDim() { var e = msAct(); if (!e) return; var a = Math.min(1, e.t / MUSOU_IN), endT = MUSOU_IN + e.n * MUSOU_GAP + 0.25; if (e.t > endT) a = Math.max(0, 1 - (e.t - endT) / 0.3);   // まっ暗（使う人もかくれる）→ 相手だけシルエット\n" +
+  "    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = \"#000000\"; ctx.fillRect(camX - 8, camY - 8, VW + 16, VH + 16); ctx.restore();\n" +
+  "    if (e.tg && a > 0.5) msSil(e.tg, e.t > MUSOU_IN + e.n * MUSOU_GAP && e.t < endT ? \"#ffffff\" : \"#c8d0e0\"); }\n" +
+  "  function musouTick() { effects.forEach(function (e) { if (e.type !== \"musou\" || !e.tg) return; while (e.done < e.n && e.t >= MUSOU_IN + e.done * MUSOU_GAP) { e.done++; var last = e.done === e.n;   // 1回ずつ斬る（最後は大きく）\n" +
+  "    if (!inactive(e.tg)) hitTarget(e.tg, last ? e.dmg * 2 : e.dmg, e.lv, null, \"slash\", e.ang); if (last) shake = Math.max(shake, 0.3); } }); }\n" +
+  "  function musouDraw(e) {   // 相手の上に、白い斬撃の線がつぎつぎに走る（太く光って細くなる）。最後は十字の大きな光\n" +
+  "    if (!e.tg) return; var q = tcenter(e.tg), i, k, fr = Math.floor(e.t / 0.03);\n" +
+  "    for (i = 0; i < e.n; i++) { var t0 = MUSOU_IN + i * MUSOU_GAP, p = (e.t - t0) / 0.16; if (p < 0 || p >= 1) continue; var last = i === e.n - 1, an = e.seed + i * 2.399, L2 = (last ? 60 : 34 + ((i * 7) % 12)) + e.lv * 5, w = p < 0.3 ? (last ? 6 : 4) : p < 0.6 ? 2 : 1, sl = Math.round(L2 * Math.min(1, p / 0.25));\n" +
+  "      fxc.save(); fxc.globalAlpha = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4; for (k = -sl; k <= sl; k++) { var ex = Math.round(q.x + Math.cos(an) * k), ey = Math.round(q.y + Math.sin(an) * k); fxc.fillStyle = Math.abs(k) < sl * 0.6 ? \"#ffffff\" : \"#a8c8ff\"; fxc.fillRect(ex - (w >> 1), ey - (w >> 1), w, w); } fxc.restore();\n" +
+  "      if (p < 0.2) { fxc.save(); fxc.globalAlpha = 0.25; fxc.fillStyle = \"#ffffff\"; fxc.fillRect(q.x - 900, q.y - 900, 1800, 1800); fxc.restore(); } }   // 斬るたびに画面が一瞬光る\n" +
+  "    var endT = MUSOU_IN + e.n * MUSOU_GAP, ep = (e.t - endT) / 0.4; if (ep >= 0 && ep < 1) { var cl = Math.round((60 + e.lv * 10) * (1 - ep * 0.5)), cw = ep < 0.3 ? 3 : 1; fxc.save(); fxc.globalCompositeOperation = \"lighter\"; fxc.globalAlpha = 1 - ep; fxc.fillStyle = \"#ffffff\"; fxc.fillRect(Math.round(q.x - cl), Math.round(q.y) - (cw >> 1), cl * 2, cw); fxc.fillRect(Math.round(q.x) - (cw >> 1), Math.round(q.y - cl * 0.7), cw, Math.round(cl * 1.4)); fxc.restore(); }   // 最後：十字の光\n" +
+  "  }\n" +
+  "  function bauraDraw(e) {");
+
+put("ms-draw", "      } else if (e.type === \"fbomb\") {",
+  "      } else if (e.type === \"musou\") {   // 1/2 無双連斬\n        musouDraw(e);\n" +
+  "      } else if (e.type === \"whealE\") {   // 1/2 ウォーターヒール\n        whealDraw(e, p);\n" +
+  "      } else if (e.type === \"fbomb\") {");
+
+// ================= 1/2 夕 水 初級 ウォーターヒール（シート「術」8行目。数字は Claude の案） =================
+// 仲間1人を回復する水。水の絵は使わず、光でつくる：水の色の光のしずくが上から落ち → 足もとに波紋の輪が広がり、体のまわりに水の色の光がゆらめいてのぼる。
+put("wh-def", "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"",
+  "  var WHEAL = { g: [20, 30, 40], name: \"ウォーターヒール\", lap: 0.8, max: 3, cd: [6, 6, 6], fx: \"heal\", wv: true, mv: 0, mp: 5, ps: 0.3, tg: \"ally\", el: \"water\", spell: true };   // 1/2 水の初級の術（毎晩の術）。fx は いやしの光 と同じ heal（相手のえらび方が同じ）で、wv＝水の回復\n" +
+  "  var WHEAL_PCT = [0.25, 0.37, 0.55];   // 最大 HP の何割を回復（倍率 1/1.5/2.2）\n" +
+  "  var FIRE = { g: [15, 25, 35], name: \"火の玉\"");
+
+put("wh-do", "    } else if (d.fx === \"heal\") {\n      healArea(P.sk0hc != null ? P.sk0hc : lowestHp(), lv, 0.35);",
+  "    } else if (d.fx === \"heal\" && d.wv) {   // 1/2 ウォーターヒール：えらんだ1人だけ\n" +
+  "      var whc = P.sk0hc != null ? P.sk0hc : lowestHp(); if (whc < 0 || CHARS[whc].down) whc = lowestHp();\n" +
+  "      if (whc >= 0) { var WD = CHARS[whc], wv = Math.min(WD.hpMax - WD.hp, Math.round(WD.hpMax * WHEAL_PCT[L])), wp = charPos(whc); WD.hp += wv; pops.push({ x: wp.x + 8, y: wp.y - 14, t: 0, val: \"+\" + wv, lv: 0, heal: true }); var wo = charObj(whc); if (wo) elHit(wo, \"mp\"); effects.push({ type: \"whealE\", ci: whc, lv: L, t: 0, max: 0.95 }); refreshCards(); }\n" +
+  "    } else if (d.fx === \"heal\") {\n      healArea(P.sk0hc != null ? P.sk0hc : lowestHp(), lv, 0.35);");
+
+put("wh-fn", "  function bauraDraw(e) {",
+  "  function whealDraw(e, p) {   // 水の光：しずくが落ちる → 波紋 → 体のまわりに水の色の光がゆらめいてのぼる\n" +
+  "    var pp = charPos(e.ci), cx = pp.x + 8, fy = pp.y + 15, t = e.t, L = e.lv, i, k, fr = Math.floor(t / 0.05), N = 8 + L * 2;\n" +
+  "    fxc.save();\n" +
+  "    if (t < 0.3) { for (i = 0; i < N; i++) { var dx = ((i * 37) % 24) - 12, dl = (i % 3) * 0.05, q = Math.max(0, Math.min(1, (t - dl) / 0.22)); if (q <= 0 || q >= 1) continue; var dy = fy - 4 - (1 - q) * 60; fxc.globalAlpha = 1; fxc.fillStyle = \"#ffffff\"; fxc.fillRect(Math.round(cx + dx * (1 - q * 0.5)), Math.round(dy), 1, 2); fxc.fillStyle = \"#7ad8ff\"; fxc.fillRect(Math.round(cx + dx * (1 - q * 0.5)), Math.round(dy) - 3, 1, 3); } }   // 光のしずくが落ちる\n" +
+  "    if (t >= 0.22) { var rp = (t - 0.22) / (e.max - 0.22); for (k = 0; k < 2 + L; k++) { var rq = rp * 1.4 - k * 0.2; if (rq <= 0 || rq >= 1) continue; var rr = 4 + rq * (16 + L * 5), n = Math.round(rr * 6); fxc.globalAlpha = 1 - rq; for (i = 0; i < n; i++) { var an = i / n * 6.2832; fxc.fillStyle = (i + k) % 3 ? \"#7ad8ff\" : \"#ffffff\"; fxc.fillRect(Math.round(cx + Math.cos(an) * rr), Math.round(fy + Math.sin(an) * rr * 0.45), 1, 1); } }   // 足もとの波紋\n" +
+  "      fxc.globalCompositeOperation = \"lighter\"; var ca2 = rp < 0.7 ? 1 : 1 - (rp - 0.7) / 0.3; for (i = 0; i < 24 + L * 6; i++) { var h = (i * 11 + fr * 3) % 30, sx = Math.round(cx + Math.sin(i * 1.7 + t * 9) * (6 + (i % 4))), sy = Math.round(fy - 2 - h); fxc.globalAlpha = ca2 * (1 - h / 30); fxc.fillStyle = i % 4 ? \"#5cbcf4\" : \"#e8fbff\"; fxc.fillRect(sx, sy, 1, i % 3 ? 1 : 2); } }   // 体のまわりにゆらめいてのぼる水の色の光\n" +
+  "    fxc.restore(); }\n" +
+  "  function bauraDraw(e) {");
+
+put("wh-tint", "    if (d.fx === \"heal\") return [\"150,240,180\", \"30,120,70\"];",
+  "    if (d.fx === \"heal\" && d.wv) return [\"160,220,255\", \"30,80,150\"];   // 1/2 ウォーターヒール：水の色\n    if (d.fx === \"heal\") return [\"150,240,180\", \"30,120,70\"];");
+
+put("ms-marks", "    if (!dark) drawBodyMarks();", "    if (!dark && !msAct()) drawBodyMarks();   // 1-2 無双連斬の暗転では頭の印も出さない");
+put("ms-marks2", "&& !dark && !megAct()) { drawCtrlMark", "&& !dark && !megAct() && !msAct()) { drawCtrlMark");
+put("ms-marks3", "    drawAim();\n    drawHealMark();\n    drawSkillRing();\n    drawCasting();\n", "    if (!msAct()) { drawAim(); drawHealMark(); drawSkillRing(); drawCasting(); }   // 1-2 無双連斬の暗転では ねらいの印・ための輪も出さない\n");
+put("ms-fxonly", "  function drawEffects() {\n    var c = pcenter(), i, k;\n", "  function drawEffects() {\n    var c = pcenter(), i, k;\n    var msE = msAct(); if (msE) { ringQ = []; musouDraw(msE); return; }   // 1-2 無双連斬の暗転のあいだは斬撃だけ（輪や仲間の印は出さない）\n");
+if (!APPLY) put("ms-sets", "    swordA: [MAEN, ANKOKU, SUIRYU]", "    swordA: [MUSOU, MAEN, ANKOKU]");
+if (!APPLY) put("wh-sets", "staffB: [BURN, HEAL, AID]", "staffB: [WHEAL, BURN, HEAL]");
+
 if (APPLY) { fs.writeFileSync(APPLY, out); console.log(APPLY + " に差しこんだ"); }
 else { fs.writeFileSync(path.join(root, "prototype/battle/waza-nightly.html"), out); console.log("prototype/battle/waza-nightly.html を作った（" + out.length + " 文字）"); }
